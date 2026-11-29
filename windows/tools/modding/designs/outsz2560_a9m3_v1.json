@@ -1,0 +1,220 @@
+{
+ "design": "outsz2560_a9m3_v1",
+ "build": "a9m3_400",
+ "camera": "ILCE-9M3 (A9 III), firmware 4.00",
+ "title": "Output size of the stock 4K size class: 3840x2160 to 3840x2560, in the coprocessor's movie size table (RAM) (A9 III 4.00 port)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, RAM only: these bytes are not in the file",
+ "emulated_image_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "generated_by": "build/build_ram_words_a9m3.py",
+ "ported_from": {
+  "design": "outsz2560_v1",
+  "build": "a7iv_602",
+  "also_as": "outsz2560_a1m2_v1 (a1m2_400, the same set-up function relinked and the same reader switch), outsz2560_a7r5_v1 (a7r5_400)"
+ },
+ "status": "addresses from emulating and reading the A9 III's own code; never read or written on an A9 III. The same word change (outsz2560_v1) works on the A7 IV (requests 26 to 29, F688, F698, F700); the A9 III's set-up is the A1 II's function relinked",
+ "table": "movie size table 0x1b02e24 (base 0x1b02da0 + 0x84; 0x508f4c fills it; the reader 0x5291a4, tbh 0x529276 case 3, loads base + 0xcc = 0x1b02e6c)",
+ "summary": {
+  "sites": 1,
+  "bytes": 4,
+  "output_size": [
+   3840,
+   2560
+  ],
+  "picture_bytes_at_format_code_2": 12288000,
+  "stock_output_unit_bytes": 13271040,
+  "goes_with": [
+   "the A9 III sensor-side design (ogsq_a9m3_v1: first stage 6042 x 4020, squeezed into the stock 4384 x 2466 front end; or ogh2560_a9m3_v1, the real-rows variant 4384 x 2560)",
+   "the A9 III encoder-side design (3840 x 2560)",
+   "no raw-write-buffer change: the stock id 0x43e unit holds the 4020-row stage at one byte per stage pixel (38 rows to spare at the 6080 memory width)"
+  ]
+ },
+ "emulated": {
+  "function": "0x508f4c",
+  "bytes": 1042,
+  "base": "0x1b02da0",
+  "table": "0x1b02e24",
+  "stores_into_block": 106,
+  "stores_span": [
+   "0x1b02da0",
+   "0x1b02f18"
+  ],
+  "entries_equal_a1m2_400": true,
+  "entries": [
+   [
+    1920,
+    1080,
+    "0x296"
+   ],
+   [
+    1440,
+    540,
+    "0x296"
+   ],
+   [
+    8192,
+    4320,
+    "0x49e"
+   ],
+   [
+    8192,
+    4320,
+    "0x43f"
+   ],
+   [
+    7680,
+    4320,
+    "0x49e"
+   ],
+   [
+    7680,
+    4320,
+    "0x43f"
+   ],
+   [
+    4096,
+    2160,
+    "0x43e"
+   ],
+   [
+    4096,
+    2160,
+    "0x2d9"
+   ],
+   [
+    3840,
+    2160,
+    "0x43e"
+   ],
+   [
+    3840,
+    2160,
+    "0x2d9"
+   ],
+   [
+    2048,
+    1080,
+    "0x43e"
+   ],
+   [
+    2048,
+    1080,
+    "0x295"
+   ],
+   [
+    1920,
+    1080,
+    "0x43e"
+   ],
+   [
+    1920,
+    1080,
+    "0x295"
+   ],
+   [
+    1920,
+    1080,
+    "0x43e"
+   ],
+   [
+    1920,
+    1080,
+    "0x4fa"
+   ]
+  ],
+  "reader": {
+   "function": "0x5291a4",
+   "caller": "0x52ea3a",
+   "switch": "0x529276",
+   "size_class_at": "[P + 0x9c]",
+   "case_3_code": "0x5292be",
+   "case_3_loads": "0x1b02e6c",
+   "cases_that_load_an_entry": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "their_entry_offsets": [
+    "0x18",
+    "0x28",
+    "0x38",
+    "0x48",
+    "0x58",
+    "0x68",
+    "0x88",
+    "0x98",
+    "0xb8",
+    "0xa8",
+    "0xc8",
+    "0xd8"
+   ],
+   "a1m2_400_switch": "0x5214fe",
+   "a1m2_400_case_3_loads": "0x19384d0",
+   "every_load_of_base_plus_0xcc": [
+    "0x5292c6"
+   ]
+  },
+  "output_buffer_id_0x2d9_units": [
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040,
+   13271040
+  ]
+ },
+ "sites": [
+  {
+   "ram_address": "0x1b02e6c",
+   "old": "000f7008",
+   "new": "000f000a",
+   "note": "the second 3840x2160 entry (output width and height; class 4 of the table as the emulator counts it, the A7 IV's class 3) [A7 IV 0x143c7bc, A1 II 0x19384d0, A7R V 0x1915bb8]"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x1b02e64",
+   "bytes": "000f70083e040000",
+   "note": "the entry before: 3840, 2160, memory id 0x43e [A7 IV 0x143c7b4, A1 II 0x19384c8, A7R V 0x1915bb0]"
+  },
+  {
+   "ram_address": "0x1b02e70",
+   "bytes": "d9020000",
+   "note": "this entry's memory id, 0x2d9 [A7 IV 0x143c7c0, A1 II 0x19384d4, A7R V 0x1915bbc]"
+  }
+ ],
+ "precondition": "a movie mode has run its size set-up (on the A7S III the table is zero before, and the guards then refuse); write it with the camera in stills, as on the A7 IV",
+ "restore": "write the old word back, or cold boot (the set-up fills the table again)",
+ "checked_against": [
+  "build/emu_size_table.py a9m3_400 (the A9 III's set-up run alone; entries equal the A1 II's)",
+  "the tbh switches of the A9 III (0x529276) and A1 II (0x5214fe) readers, decoded from the files: every case that loads an entry picks the same one",
+  "the A9 III's DmmCfg.bin: id 0x2d9 = 17 x 13,271,040 bytes",
+  "build/emu_rcinput_a9m3.py (the resize set-up run alone: output 3840x2560 with this word; first-scaler size always the records' 4384x2466)"
+ ],
+ "not_shown": [
+  "anything on an A9 III",
+  "the A9 III's format code in 4K (2 on the A7 IV camera, request 25; at code 3 a 3840x2560 picture would need 14,745,600 bytes, more than the 13,271,040-byte unit)",
+  "what the table and the settings block 0x1b77c2a hold on a camera (the emulation runs the set-up with zeroed state)",
+  "that the 4K movie request has +0x20 = 0 on the A9 III: for other values the set-up limits the output to the first-scaler size (3840x2466 with the squeeze design; build/emu_rcinput_a9m3.py). By the A1 II / FX2 view-flag conditions and the FX2 camera's saved view (+4/+5 = 1/1, F1019) the movie request of this layout has +0x20 = 0"
+ ]
+}

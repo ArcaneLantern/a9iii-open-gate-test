@@ -1,0 +1,11 @@
+#!/bin/bash
+# A9 III (firmware 4.00): the open gate with the MP4 headers left at 3840x2160 (N19 for L19).
+# UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
+VERSION="0.1"
+printf '\033]0;%s\007' "A9 III open gate apply no meta - kit $VERSION"
+echo "==== A9 III open gate apply no meta, kit $VERSION: a9m3_apply.py apply --no-meta (c569dfa376d6); check a9a0db81 L5 cd35e37e L16 569fe019 N19 d7934519 I19 cef8a746 S16 d0a94843 ===="
+cd "$(dirname "$0")" || exit 1
+"$PWD/run.sh" apply apply --no-meta "$@"
+rc=$?
+echo "(A9 III open gate apply no meta, kit $VERSION, finished)"
+exit $rc

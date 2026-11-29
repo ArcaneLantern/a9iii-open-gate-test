@@ -1,0 +1,298 @@
+"""Write the headers the A7 IV helper (helper/readcheck.c) needs to carry the A9 III 4.00 designs (A9 III port, 2026-11-30).
+
+  work\\venv\\Scripts\\python.exe -I -B gen_a9m3_write.py
+
+Made from helper_a7r5/gen_a7r5_write.py (the A7R V kit's: the sensor design writes two stored drive-parameter records in two timing
+variants, readcheck.c's MULTI_REC switch; the XAVC S-I step, levels 19/20 again). The A9 III's designs (modding/A9M3_PORT.md section 7 and
+its part notes):
+  expected_sites_ogsq_a9m3_v1.h              levels 5/6 (L5/L6): 10 table/record sites and the two stored records (0x820, 0x8c0)
+  expected_sites_ogh2560_a9m3_v1.h           levels 5/6 (R5/R6): the real-rows alternative, the same sites with other picture-record bytes
+  expected_sites_fhband_a9m3_v1.h            levels 5/6 (B5/B6, test0): the column map (9 -> 7) and the read-out rows only, 2 stored records
+  expected_words_outsz2560_a9m3_v1.h         levels 16/17 (L16/L17): the output-size word and its guards
+  expected_words_lcdfill_a9m3_v1.h           levels 16/17 (S16/S17): the 3:2 rear screen filled (fit word) and the three frame rectangles
+  expected_mp_ogfile2560_hs_s_a9m3_v2.h      levels 19/20 (L19): encoder side with the two MP4 header heights (`mov w5` on this body)
+  expected_mp_ogfile2560_hs_s_a9m3_v1.h      levels 19/20 (N19): the same without the heights (--no-meta)
+  expected_mp_ogfile2560_hs_s_a9m3_v3.h      levels 19/20 (M19/M20): v2 plus 29.97p (--rate30). v1's sites are v2's, v2's are v3's, with the same
+                                             bytes (asserted here), so M20 puts back any of the three
+  expected_mp_ogfilesi2560_a9m3_v1.h         levels 19/20 (I19): XAVC S-I 4K at 3840x2560
+  expected_mp_ogfilesi2560_a9m3_v2.h         levels 19/20 (J19/J20): the same plus 29.97p (--rate30); v1's sites are v2's (asserted), so J20 puts back either
+No bottom-band design on this body (no ogbb / T5), no raw-write-buffer step (the stock unit holds the 4,020-row stage:
+evidence/a9m3/dmm/raw_write_buffer_a9m3.json), no C-key routine and no playback step (A9M3_PORT_ENCODER.md). Every stock byte is compared
+with the 4.00 files here.
+
+THE STORED RECORDS' TIMING VARIANT, AND EACH SENSOR STEP AGAINST THE OTHERS. readcheck.c (MULTI_REC) accepts a camera only if exactly one
+timing variant (NTSC 60 Hz or PAL 50 Hz table) fits every stored record at the listed offsets. On the A9 III NONE of the record bytes any
+sensor design changes differs between the two variants (the window, read-out and phase-detect fields are the same in the 60 Hz and the
+50 Hz table), so every header lists VARIANT_GUARDS as well: +0xd0, +0xd1, +0x13c, +0x13d, the low half of the frame-period word in both
+halves of the record (0x820: 4,270,934 at 29.97p NTSC, 5,120,000 at 25p PAL; 0x8c0: 5,338,667 at 23.976p NTSC, 5,333,334 at 24.00p
+PAL), which no design changes. And the band diagnostic's seven changed bytes are a subset of the full designs' twenty, with the same new
+values, so a step listing only its own bytes would take the other's records for its own (B6 would then put back two of L5's ten sites
+and leave the rest). So every sensor step lists the SAME offsets: every byte any sensor design of this kit changes, plus the variant
+guards (24). A step checks the bytes it does not change and writes them back unchanged; they make it refuse a camera whose records hold
+another sensor step's bytes. (The A7R V kit added variant guards to its band step only: there the full design changed them.)
+"""
+import hashlib
+import json
+import struct
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / "helper"
+ROOT = HERE.parents[2]
+EX = ROOT / "work/extracted/a9m3_400/0700_part_image/dev"
+DES = ROOT / "modding/designs"
+BASE = 0x108000
+IMAGE = (EX / "nflasha8/cpapp-b.bin").read_bytes()
+IMAGE_END = BASE + len(IMAGE)
+CP_DATA_LO = 0xD00000                                 # every cpapp-b.bin site of the sensor designs lies in its tables (records 0xdfbde0 on, column map 0x13aecd4)
+SIZE_TABLE = (0x1B02E24, 0x1B02E24 + 0x80)             # the movie size table (build/emu_size_table.py a9m3_400: base 0x1b02da0 + 0x84)
+DESC, DSIZE, UNIT, CLIP, COMB = 0x39268C, 0x90, 0x3925EC, 0x390510, 0x2CE3D8     # build_ogfile (a9m3_400: the A7 IV block + 0xed50; A9M3_PORT_ENCODER.md)
+PROFILE_END = 0x3D5C1C                                # the second profile table's end
+LM_SEG0 = 0x2E4DD4                                    # libmpr.so's first loadable segment (file size)
+REC = 0x170
+MODES = (0x820, 0x8C0)
+SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1")
+N_SITES = {"fhband_a9m3_v1": 2}                        # the band diagnostic (B5): the column map + the read-out rows; the others 10
+VARIANT_GUARDS = (0xD0, 0xD1, 0x13C, 0x13D)             # see the docstring
+ENCODER = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
+hx = lambda b: ", ".join("0x%02x" % x for x in b)
+HEAD = "/* Generated by helper_a9m3/gen_a9m3_write.py from modding/designs/%s.json (A9 III 4.00). Do not edit. */"
+
+
+def design(name):
+    d = json.loads((DES / f"{name}.json").read_text(encoding="utf8"))
+    assert d.get("build") == "a9m3_400", name
+    return d
+
+
+def record_offsets():
+    """The stored-record offsets every sensor step lists: each byte any sensor design of this kit changes, and the variant guards."""
+    every = set()
+    for n in SENSOR:
+        for sr in design(n)["stored_records"].values():
+            every |= {int(x, 16) for x in sr["offsets_that_differ"]}
+    assert not every & set(VARIANT_GUARDS), "a variant guard is a design's byte"
+    return sorted(every | set(VARIANT_GUARDS))
+
+
+def sites_header(name):
+    """Levels 5/6: the table/record sites and the two stored records (MULTI_REC, NTSC and PAL variants)."""
+    d = design(name)
+    assert d["artifact_sha256"] == hashlib.sha256(IMAGE).hexdigest() and d["record_size"] == REC
+    assert [int(m, 16) for m in d["modes"]] == list(MODES)
+    sites = sorted((int(p["addr"], 16), bytes.fromhex(p["old"]), bytes.fromhex(p["new"])) for p in d["patches"])
+    out = [HEAD % name, "/* %d sites, %d bytes. Stock bytes were compared with cpapp-b.bin %s. */" % (len(sites), sum(len(o) for _, o, _ in sites), d["artifact_sha256"][:16])]
+    rows = []
+    for k, (a, old, new) in enumerate(sites):
+        assert len(old) == len(new) and old != new and IMAGE[a - BASE:a - BASE + len(old)] == old
+        lo, hi = a & ~63, (a + len(old) + 63) & ~63
+        assert hi - lo <= 4096 and CP_DATA_LO <= lo and hi <= IMAGE_END, "span outside the image's tables"
+        for tag, data in (("old", old), ("new", new)):
+            out.append("static const u8 site%d_%s[%d] = { %s };" % (k, tag, len(data), hx(data)))
+        rows.append("    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k))
+    assert all(a + len(o) <= b for (a, o, _), (b, _, _) in zip(sites, sites[1:])), "sites overlap"
+    assert len(sites) == N_SITES.get(name, 10)
+    squeeze = bool(d["stored_record_extra"])                # +6/+7: the vertical sampling ratio 27/32 (L5 and R5; not test0)
+    srs = d["stored_records"]
+    changed = None
+    for m in MODES:                                         # the offsets the design changes: the same in both modes and both variants
+        sr = srs[hex(m)]
+        o = [int(x, 16) for x in sr["offsets_that_differ"]]
+        assert changed is None or o == changed, "the modes' record sites differ"
+        changed = o
+        for v in ("ntsc", "pal"):
+            s, n = bytes.fromhex(sr[v]["stock"]), bytes.fromhex(sr[v]["design"])
+            assert len(s) == len(n) == REC and s[4:8] == b"\x01\x01\x01\x01"        # unbinned: H 1/1, V 1/1
+            assert n[4:8] == (b"\x01\x01\x1b\x20" if squeeze else b"\x01\x01\x01\x01"), n[4:8].hex()
+            assert [k for k in range(REC) if s[k] != n[k]] == o, "the changed bytes are not the design's list"
+    told = lambda offs: all(len({bytes(bytes.fromhex(srs[hex(m)][v][w])[k] for k in offs) for v in ("ntsc", "pal") for w in ("stock", "design")}) == 4 for m in MODES)
+    assert not told(changed), "this body's changed record bytes tell the variant by themselves: the guards would not be needed"
+    offs = record_offsets()
+    kept = [k for k in offs if k not in changed]            # checked and written back unchanged
+    guards, others = [k for k in kept if k in VARIANT_GUARDS], [k for k in kept if k not in VARIANT_GUARDS]
+    for m in MODES:
+        st = {v: bytes.fromhex(srs[hex(m)][v]["stock"]) for v in ("ntsc", "pal")}
+        for v in ("ntsc", "pal"):
+            assert all(st[v][k] == bytes.fromhex(srs[hex(m)][v]["design"])[k] for k in kept)
+        assert all(st["ntsc"][k] != st["pal"][k] for k in VARIANT_GUARDS), "a variant guard is the same in both variants"
+    assert told(offs), "a variant's bytes equal another's: the variant could not be told"
+    assert offs[:2] == [6, 7] and 2 < len(offs) <= 128
+    stock, new = [], []
+    for m in MODES:
+        sr = srs[hex(m)]
+        stock.append([bytes(bytes.fromhex(sr[v]["stock"])[k] for k in offs) for v in ("ntsc", "pal")])
+        new.append([bytes(bytes.fromhex(sr[v]["design"])[k] for k in offs) for v in ("ntsc", "pal")])
+    arr = lambda t: "{ " + ", ".join("{ " + ", ".join("{ %s }" % hx(v) for v in m) + " }" for m in t) + " }"
+    out.append("/* The stored records: %d bytes change (%s); %d more are checked and written back unchanged: %d variant guards that tell the timing "
+               "variant (%s)%s. */" % (len(changed), ", ".join("+0x%x" % k for k in changed), len(kept), len(guards), ", ".join("+0x%x" % k for k in guards),
+                                       ", and %d bytes another sensor step of this kit changes (%s), so that this step refuses that step's records"
+                                       % (len(others), ", ".join("+0x%x" % k for k in others)) if others else ""))
+    out += ["#define MULTI_REC 1",
+            "#define N_RECS %d" % len(MODES), "#define REC_VARIANTS 2",
+            '#define REC_VARIANTS_TEXT "NTSC 60 Hz or PAL 50 Hz"',
+            "#define REC_BYTES %d" % len(offs),
+            "static const u32 rec_modes[N_RECS] = { %s };" % ", ".join("0x%x" % m for m in MODES),
+            "static const char *const rec_mode_text[N_RECS] = { %s };" % ", ".join('"%#x"' % m for m in MODES),
+            'static const char *const rec_variant_name[REC_VARIANTS] = { "NTSC (60 Hz)", "PAL (50 Hz)" };',
+            "static const unsigned short rec_offs[REC_BYTES] = { %s };" % ", ".join("0x%x" % k for k in offs),
+            "/* per mode (rec_modes order), per variant (NTSC, PAL): the bytes at rec_offs before and after */",
+            "static const u8 rec_stock[N_RECS][REC_VARIANTS][REC_BYTES] = %s;" % arr(stock),
+            "static const u8 rec_new[N_RECS][REC_VARIANTS][REC_BYTES] = %s;" % arr(new),
+            '#define SITES_TEXT "%d"' % len(sites), '#define ALL_TEXT "%d"' % (len(sites) + len(MODES)),
+            "/* offs: null for a site whose `length` bytes all change; else the offsets, inside `length` bytes, of the noffs bytes that change. */",
+            "struct cp_site { u64 address; u32 length; const u8 *stock; const u8 *changed; const unsigned short *offs; u32 noffs; };",
+            "static const struct cp_site cp_sites[] = {"] + rows + ["};"]
+    (OUT / f"expected_sites_{name}.h").write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
+    return len(sites), len(changed), len(guards), len(others), [hex(m) for m in MODES], hashlib.sha256((DES / f"{name}.json").read_bytes()).hexdigest()[:16]
+
+
+def refusal_checks():
+    """Each sensor step refuses every other's state: where two designs' stored records are not told apart (L5 and R5 write the same record
+    bytes) a table site of one holds bytes that are neither stock nor the other's; elsewhere the records at the common offsets differ."""
+    offs = record_offsets()
+    recs = {n: {(m, v, w): bytes(bytes.fromhex(design(n)["stored_records"][hex(m)][v][w])[k] for k in offs)
+                for m in MODES for v in ("ntsc", "pal") for w in ("stock", "design")} for n in SENSOR}
+    sites = {n: {int(p["addr"], 16): (p["old"], p["new"]) for p in design(n)["patches"]} for n in SENSOR}
+    out = {}
+    for a in SENSOR:
+        for b in SENSOR:
+            if a == b:
+                continue
+            same_recs = all(recs[a][(m, v, "design")] == recs[b][(m, v, "design")] for m in MODES for v in ("ntsc", "pal"))
+            if same_recs:              # b's step on a's state: some site of b's holds a's new bytes, which are neither b's stock nor b's new
+                hit = [hex(s) for s, (o, n) in sites[b].items() if s in sites[a] and sites[a][s][1] not in (o, n)]
+                assert hit, (a, b)
+                out[(a, b)] = "a site (%s)" % ", ".join(hit)
+            else:                      # b's step on a's state: a's new records are neither b's stock nor b's new (in either variant)
+                assert all(recs[a][(m, v, "design")] not in (recs[b][(m, v2, "stock")], recs[b][(m, v2, "design")])
+                           for m in MODES for v in ("ntsc", "pal") for v2 in ("ntsc", "pal")), (a, b)
+                out[(a, b)] = "the stored records"
+    return len(out)
+
+
+def regions(name):
+    if name == "outsz2560_a9m3_v1":
+        return (SIZE_TABLE,), ()
+    r = design(name)["word_regions"]                   # lcdfill_a9m3_v1 (build/build_lcd_a9m3.py): sites only in FIT and FRAMES
+    to = lambda p: (int(p[0], 16), int(p[1], 16))
+    return (to(r["FIT"]),) + tuple(to(p) for p in r["FRAMES"]), tuple(to(p) for p in r["guard_only"])
+
+
+def words_header(name):
+    d = design(name)
+    assert d["kind"] == "ram_words"
+    sites = [(int(s["ram_address"], 16), bytes.fromhex(s["old"]), bytes.fromhex(s["new"])) for s in d["sites"]]
+    guards = [(int(g["ram_address"], 16), bytes.fromhex(g["bytes"])) for g in d["guards"]]
+    site_regions, guard_only = regions(name)
+    within = lambda a, n, rs: any(lo <= a and a + n <= hi for lo, hi in rs)
+    assert sites and all(len(o) == len(n) == 4 and o != n and a % 4 == 0 and within(a, 4, site_regions) for a, o, n in sites), name
+    assert guards and all(0 < len(b) <= 16 and within(a, len(b), site_regions + guard_only) for a, b in guards), name
+    in_image = 0
+    for a, o, _ in sites:                                  # words inside the loaded image: the file's bytes
+        if BASE <= a < IMAGE_END:
+            assert IMAGE[a - BASE:a - BASE + 4] == o
+            in_image += 1
+    for a, b in guards:
+        if BASE <= a < IMAGE_END:
+            assert IMAGE[a - BASE:a - BASE + len(b)] == b
+    # the screen words are all bytes of the file; the size table is RAM above the image's end (filled by the set-up 0x508f4c)
+    assert in_image == (len(sites) if name.startswith("lcd") else 0), name
+    assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
+    out = [HEAD % name, "/* Words of the coprocessor's tables (cpapp-b.bin 4.00): %d site(s), %d guard(s). */" % (len(sites), len(guards)),
+           '#define WORDS_DESIGN "%s"' % name, "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
+    out += ["    { 0x%x, { %s }, { %s } }," % (a, hx(o), hx(n)) for a, o, n in sites]
+    out += ["};", "/* bytes beside the sites that must be as listed before anything is written */",
+            "struct ram_guard { u32 address; u32 len; u8 bytes[16]; };", "static const struct ram_guard ram_guards[] = {"]
+    out += ["    { 0x%x, %d, { %s } }," % (a, len(b), hx(b.ljust(16, b"\0"))) for a, b in guards]
+    out += ["};"]
+    (OUT / f"expected_words_{name}.h").write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
+    return len(sites), len(guards)
+
+
+def mp_header(name):
+    """helper_a7r5/gen_a7r5_write.mp_header with this build's tables (the encoder side, and the S-I step)."""
+    d = design(name)
+    av, lm = (EX / "nflasha3/av-cam.bin").read_bytes(), (EX / "nflasha15/lib/libmpr.so").read_bytes()
+    assert d["artifact_sha256"] == {"libmpr.so": hashlib.sha256(lm).hexdigest(), "av-cam.bin": hashlib.sha256(av).hexdigest()}
+    code_ok = {int(g["site"], 16): g["guards"] for g in d.get("libmpr_code_guards", [])}
+    assert all(not p["code"] or (p["binary"] == "libmpr.so" and int(p["file_off"], 16) in code_ok) for p in d["patches"]), \
+        "not a data-only encoder-side design (a code site must be in libmpr.so and named in libmpr_code_guards)"
+    tabs = {"av-cam.bin": [], "libmpr.so": []}
+    for p in d["patches"]:
+        off, old, new = int(p["file_off"], 16), bytes.fromhex(p["old"]), bytes.fromhex(p["new"])
+        data = av if p["binary"] == "av-cam.bin" else lm
+        assert len(old) == len(new) <= 16 and old != new and data[off:off + len(old)] == old
+        tabs[p["binary"]].append((off, 1, old, new))
+    # the two standard guards, as THIS build's file holds them (read, then asserted): unit-type row 2 = the 4K class's ids (CD 0x486,
+    # LD 0x474, multi 0x477, ES 0x47a), which the design copies into row 3 (stock: 0, 0x473, 0x476, 0x479, the 8K class, which has no
+    # memory on the A9 III); clip-format row 5 = 3840x2160 code 23 (this build numbers the codes as the A1 / A7R V: 3 / 23), which the
+    # design's row 1 site becomes
+    g_av = [(UNIT + 0x20, av[UNIT + 0x20:UNIT + 0x30]), (CLIP + 0x50, av[CLIP + 0x50:CLIP + 0x60])]
+    assert struct.unpack("<4I", g_av[0][1]) == (0x486, 0x474, 0x477, 0x47A) and struct.unpack("<4I", g_av[1][1]) == (1, 3840, 2160, 23)
+    assert struct.unpack_from("<4I", av, UNIT + 0x30) == (0, 0x473, 0x476, 0x479) and struct.unpack_from("<4I", av, CLIP + 0x10) == (1, 8192, 4320, 3)
+    for x in d["descriptors"]:
+        o = DESC + x["descriptor"] * DSIZE + 0x28
+        assert struct.unpack_from("<I", av, o)[0] == x["profile_key"]
+        g_av.append((o, av[o:o + 4]))
+    g_lm = [(0, lm[:16])]
+    for off, _, old, new in tabs["libmpr.so"]:
+        if off in code_ok:
+            for g in code_ok[off]:
+                a, b = int(g["file_off"], 16), bytes.fromhex(g["bytes"])
+                assert lm[a:a + len(b)] == b and len(b) <= 16
+                g_lm.append((a, b))
+            continue
+        assert (off - 6 - COMB) % 0x18 == 0 and struct.unpack_from("<H", lm, off - 2)[0] == 3840 and (old, new) == (struct.pack("<H", 2160), struct.pack("<H", 2560))
+        g_lm.append((off - 6, lm[off - 6:off]))
+    for binary, guards in (("av-cam.bin", g_av), ("libmpr.so", g_lm)):
+        sites = tabs[binary]
+        assert not any(a < s + len(o) and s < a + len(b) for a, b in guards for s, _, o, _ in sites), "a guard overlaps a site"
+        tabs[binary] = sorted(sites + [(a, 0, b, b"") for a, b in guards])
+        assert all(tabs[binary][k][0] + len(tabs[binary][k][2]) <= tabs[binary][k + 1][0] for k in range(len(tabs[binary]) - 1)), "entries overlap"
+    first = tabs["av-cam.bin"][0][0] & ~0xFFF
+    last = max(a + len(o) for a, _, o, _ in tabs["av-cam.bin"])
+    span = ((last - first) + 0xFFF) & ~0xFFF
+    assert (CLIP & ~0xFFF) <= first and first + span <= ((PROFILE_END + 0xFFF) & ~0xFFF), "an av-cam.bin site lies outside the pages of its tables"
+    phoff, phentsize, phnum = struct.unpack_from("<Q", lm, 0x20)[0], *struct.unpack_from("<HH", lm, 0x36)
+    load0 = next(struct.unpack_from("<IIQQQQQQ", lm, phoff + k * phentsize) for k in range(phnum) if struct.unpack_from("<I", lm, phoff + k * phentsize)[0] == 1)
+    assert load0[2] == 0 and load0[3] == 0 and load0[5] == LM_SEG0 and max(a + len(o) for a, _, o, _ in tabs["libmpr.so"]) <= load0[5], \
+        "a libmpr.so site lies outside the first segment"
+    h16 = lambda b: hx(b.ljust(16, b"\0"))
+    out = [HEAD % name,
+           "/* av-cam.bin %s..., libmpr.so %s... (4.00). kind 1: a site of the design; kind 0: a guard, bytes that must be as in the file. */"
+           % (d["artifact_sha256"]["av-cam.bin"][:16], d["artifact_sha256"]["libmpr.so"][:16]),
+           '#define MP_DESIGN "%s"' % name,
+           "#define MP_AV_FIRST 0x%xUL                 /* file offset of the first page read of av-cam.bin */" % first,
+           "#define MP_AV_BYTES 0x%xUL                  /* whole pages: every entry of mp_av lies inside */" % span,
+           "struct mp_site { u32 off; u8 len; u8 kind; u8 stock[16]; u8 changed[16]; };"]
+    longest = max(len(tabs["av-cam.bin"]), len(tabs["libmpr.so"]))
+    if longest > 96:
+        out.insert(-1, "#define MP_MAX %d                          /* room for the entries of the longer table (levels 19 and 20) */" % ((longest + 31) & ~31))
+    for binary, var in (("av-cam.bin", "mp_av"), ("libmpr.so", "mp_lm")):
+        out.append("static const struct mp_site %s[] = {      /* %s: file offsets */" % (var, binary))
+        out += ["    { 0x%x, %d, %d, { %s }, { %s } }," % (a, len(o), kind, h16(o), h16(n)) for a, kind, o, n in tabs[binary]]
+        out.append("};")
+    (OUT / f"expected_mp_{name}.h").write_text("\n".join(out) + "\n", encoding="utf8", newline="\n")
+    return {b: (sum(1 for e in t if e[1] == 1), sum(1 for e in t if e[1] == 0)) for b, t in tabs.items()}, hex(first), hex(span)
+
+
+def subset_checks():
+    """v1's sites are v2's and v2's are v3's, S-I v1's are S-I v2's (the same bytes), and no S-I site is an HS/S site: so the put back of
+    the largest (M20, J20) puts back any of them, and the S-I steps and the HS/S steps never write the same byte."""
+    st = {n: {(p["binary"], p["file_off"]): (p["old"], p["new"]) for p in design(n)["patches"]} for n in ENCODER}
+    v2, v1, v3, s1, s2 = (st[n] for n in ENCODER)
+    assert all(k in v2 and v2[k] == v for k, v in v1.items()) and all(k in v3 and v3[k] == v for k, v in v2.items())
+    assert all(k in s2 and s2[k] == v for k, v in s1.items()) and not (set(s2) & set(v3))
+    return {n: len(v) for n, v in st.items()}
+
+
+if __name__ == "__main__":
+    print("stored-record offsets every sensor step lists (%d):" % len(record_offsets()), ", ".join("+0x%x" % k for k in record_offsets()))
+    for n in SENSOR:
+        print("sites header %s: (sites, record bytes changed, variant guards, other steps' bytes, modes, design)" % n, sites_header(n))
+    print("each sensor step refuses every other's state:", refusal_checks(), "ordered pairs")
+    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1"):
+        print("words header %s:" % n, words_header(n))
+    for n in ENCODER:
+        print("mp header", n, mp_header(n))
+    print("encoder designs, sites each (v1 in v2 in v3; S-I v1 in v2; S-I and HS/S disjoint):", subset_checks())

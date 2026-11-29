@@ -1,0 +1,274 @@
+{
+ "label": "a9m3read_v1",
+ "cp_lo": 786432,
+ "cp_hi": 41943040,
+ "avcam_phys": 17196646400,
+ "avcam_reserve": "@0x401000000",
+ "id_files": {
+  "/libmpr.so": "b06e09a6bccb70e5a18fd3210a9b27717c932e16ee38b24e8539bb38d7c9aefd",
+  "/libsencore.so": "d4cc7054c946679829a9d556216667491923afe2f9c3197bcdc63f955cdc2705",
+  "/libJiritsu.so": "c68b1ea9ab6213591344afa8073eb3670288c521ac2e70b356753eee183f10ce"
+ },
+ "id_pages": {
+  "0x128000": "3fb95991fcc68fd74a33956ccc1973a1ba225e3a1259295b5331f7955304dede",
+  "0x27c000": "614e3e3550b3b9f66a7c0d6c6b164b4f23d99b0eda5197bcee1661e48e9a1d71",
+  "0x3d8000": "676e992bb7f6789b9cf251043402401f6a9a425dd95f94c8dbaf7fc647cd1db6",
+  "0xa11000": "14e1c41233c92593d7ee4324cfd00e68b99dafeac0cff61d22ee2b1f32fda2ee",
+  "0x13ac000": "032213a5e3ca7feb194dc688245b234aa49951502517de79233fd7306d94aa56",
+  "0x508000": "dd1e0dce147f20840cf36c4612720d8e2f3d60f49df8024ee0050c1b525f1843"
+ },
+ "cp_sites": [
+  {
+   "name": "record_left",
+   "address": "0xdfbde0",
+   "length": 3000,
+   "soft": 0
+  },
+  {
+   "name": "record_right",
+   "address": "0xdfc998",
+   "length": 3000,
+   "soft": 0
+  },
+  {
+   "name": "pd_layout_a",
+   "address": "0xe15710",
+   "length": 688,
+   "soft": 0
+  },
+  {
+   "name": "pd_layout_b",
+   "address": "0xe159c0",
+   "length": 688,
+   "soft": 0
+  },
+  {
+   "name": "geometry",
+   "address": "0x1017dc0",
+   "length": 24,
+   "soft": 0
+  },
+  {
+   "name": "readout",
+   "address": "0x1082f04",
+   "length": 64,
+   "soft": 0
+  },
+  {
+   "name": "window",
+   "address": "0x117a168",
+   "length": 76,
+   "soft": 0
+  },
+  {
+   "name": "pdaf",
+   "address": "0x117aa76",
+   "length": 76,
+   "soft": 0
+  },
+  {
+   "name": "lc",
+   "address": "0x117b1d4",
+   "length": 28,
+   "soft": 0
+  },
+  {
+   "name": "colmap",
+   "address": "0x13aecd4",
+   "length": 8,
+   "soft": 0
+  },
+  {
+   "name": "stored_record_0x820",
+   "address": "0x26f94c0",
+   "length": 368,
+   "soft": 1
+  },
+  {
+   "name": "stored_record_0x8c0",
+   "address": "0x26f9630",
+   "length": 368,
+   "soft": 1
+  },
+  {
+   "name": "outsize",
+   "address": "0x1b02e6c",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "outsize_guard0",
+   "address": "0x1b02e64",
+   "length": 8,
+   "soft": 1
+  },
+  {
+   "name": "outsize_guard1",
+   "address": "0x1b02e70",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen0",
+   "address": "0x1fb678",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen1",
+   "address": "0x115d44c",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen2",
+   "address": "0x115d450",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen3",
+   "address": "0x115d4c4",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen4",
+   "address": "0x115d4c8",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen5",
+   "address": "0x115d53c",
+   "length": 4,
+   "soft": 1
+  },
+  {
+   "name": "screen6",
+   "address": "0x115d540",
+   "length": 4,
+   "soft": 1
+  }
+ ],
+ "lm_sites": 6,
+ "av_sites": 101,
+ "av_guards": [
+  "unit_rows_0_2",
+  "clip_rows_2_7",
+  "descriptors_0_3"
+ ],
+ "dump_ranges": [
+  [
+   "shadow",
+   "0x149c000",
+   2
+  ],
+  [
+   "matrix",
+   "0x13ac000",
+   3
+  ],
+  [
+   "sizetable",
+   "0x1b02000",
+   2
+  ],
+  [
+   "records",
+   "0x26f7000",
+   6
+  ],
+  [
+   "kprint",
+   "0xe0000",
+   32
+  ],
+  [
+   "bootlog",
+   "0xc0000",
+   8
+  ],
+  [
+   "dmmglobals",
+   "0x1b3c000",
+   1
+  ],
+  [
+   "dmmrecs",
+   "0x269b000",
+   1
+  ],
+  [
+   "sensorobject",
+   "0x1955000",
+   1
+  ],
+  [
+   "view",
+   "0x17cb000",
+   1
+  ],
+  [
+   "resizeobject",
+   "0x17dc000",
+   1
+  ],
+  [
+   "resizestate",
+   "0x1b19000",
+   1
+  ],
+  [
+   "rcwork",
+   "0x17df000",
+   2
+  ],
+  [
+   "paneltype",
+   "0x1be9000",
+   1
+  ],
+  [
+   "fitratio",
+   "0x1fb000",
+   1
+  ],
+  [
+   "display1",
+   "0x115d000",
+   1
+  ]
+ ],
+ "kemco_sha256": "ab62ebb0dac730b8673a7591efadb518d0babe8b636fa766245595cae184c002",
+ "logs": {
+  "klog": [
+   "0x400040000",
+   262144
+  ],
+  "ulog_reserve": "memrsv=0x01000000@0x405000000",
+  "ulog_subsystem": [
+   "0x40510ffc4",
+   747320
+  ],
+  "camlogs": [
+   [
+    "camlog_last",
+    "0x405150054",
+    8228
+   ],
+   [
+    "camlog_first",
+    "0x40517209c",
+    41028
+   ]
+  ]
+ },
+ "designs": {
+  "ogsq_a9m3_v1": "ebe5995df0dfe50e2270e803093b1ccb7094f2e764b4b9a4ba31649d9c1597c2",
+  "outsz2560_a9m3_v1": "9bb235167b22d85cdd911a245e84abb20abdb6d074d6efcc15d288ba3cd1f267",
+  "ogfile2560_hs_s_a9m3_v2": "3467f715cc113d1049d04c4917b1ce384c40eddc63734e25ed14d08cdb0458d9",
+  "lcdfill_a9m3_v1": "a7a8f4fda0093ec457e7129cd93515e35c0fd20f9597b98b2424fa527a8a85fa",
+  "ogh2560_a9m3_v1": "2e195cb72ccbdbedd50fa1399e28f2bb0bbc1dc62f76a9714a3c516fba53693b"
+ }
+}

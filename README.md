@@ -1,0 +1,163 @@
+# Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
+
+**UNTESTED. Nothing in this kit has run on an A9 III.** Every step was built from the A9 III's own firmware 4.00 files and checked in
+emulation only. It is a test kit for people who accept that. This is kit 0.1; every launcher shows the kit version when it starts.
+
+What it aims for: a true **3840 x 2560 (3:2) recording of the whole sensor** in XAVC HS 4K, XAVC S 4K and XAVC S-I 4K at 24p (23.98p), or
+25p on a PAL camera, with the rear screen showing the picture at 3:2. 29.97p is a separate, later option (`open_gate_apply_rate30`).
+(The 4K movie modes read the 6000 x 4000 global-shutter sensor at full width without binning, but only a 16:9 band of it: 6018 x 3372. One
+stock mode of the camera reads 6000 x 3996, the whole height, in the same sensor mode.)
+
+Everything is written into the running camera's **memory** over USB. Nothing is written to the firmware or to the settings. A cold boot
+(battery out for 10 seconds) returns the camera to stock.
+
+## Read this first: what to expect
+
+The same open gate works on the A7 IV, A7S III and FX3, and the A9 III has the A7 IV's picture pipeline and encoder tables. The A9 III
+looks like the A7 IV in the way that matters: its 4K mode reads a 16:9 band, and one stock mode reads the full height **in the same
+sensor setting**. The kit switches the 4K movie modes to that full-height setting, which is what the A7 IV's working open gate does. What
+nobody has seen yet:
+
+- **Whether the camera core runs that full-height setting in a movie mode.** In stock it is used by another mode. On the A1 and A1 II (a
+  different sensor) a full-height change applied cleanly, and then the camera core restarted itself as soon as the 4K movie view ran. That
+  restart is harmless (the change is in memory only, and the camera comes back completely stock), but it is quick and easy to miss.
+
+So please run, in this order: **`check_readonly`**, **`dump_info`**, **`test0_sensor_band`** first, and only then **`open_gate_apply`**.
+Report what you see after each.
+
+**test0 is the gentle one.** It changes only which sensor setting the 4K modes use (and its read-out rows); the rest of the camera keeps
+asking for its usual 3840 x 2160 picture. **Expected: the stock 3840 x 2160 picture moves UP by about 9 % of its height** (more visible
+above, less below): the sensor then reads the full 3:2 height, and the camera keeps its usual window from the top of it. **If the camera
+restarts instead, stop there and send the dump** (the test ends with a read-only session that saves it).
+
+**A restart is easy to miss.** Watch the screen when you set Movie (an odd or black picture for a few seconds, then a normal one). The
+tests end with a read-only session that reads the camera's logs and prints `THE CAMERA RESTARTED BY ITSELF` with the reason when that
+happened. After a restart the camera is stock again; nothing needs putting back.
+
+## Requirements
+
+- A9 III with firmware **4.00** exactly (Menu, Setup, Version).
+- A charged battery, a USB cable that carries data, a memory card in the camera.
+- Camera: **USB Connection Mode = Mass Storage (MSC)**, the Still/Movie/S&Q dial on **Still**, mode dial on P, A, S or M, SteadyShot **Off**.
+- Start from a cold boot (battery out for 10 seconds) that has not been in Movie since.
+
+## Setup
+
+| System | Do once | Launchers |
+|---|---|---|
+| Windows | `windows\setup.cmd` (Python 3.10+ and the libusb driver: it explains) | `windows\*.cmd` |
+| macOS | `macos/setup.command` | `macos/*.command` |
+| Linux | `linux/setup.sh` | `linux/*.sh` (live runs ask for your password: the card's USB driver has to be taken over) |
+| Android | install `android/A9III-OpenGate.apk`, connect the camera with a USB-C cable (phone as host) | buttons in the app |
+
+The Android app (0.1) sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on
+2026-11-29). It has not run on a phone with an A9 III.
+
+Every launcher accepts `--dry-run` (shows what would be sent; sends nothing) and `--selftest`.
+
+**Windows driver (once):** install the libusb-win32 driver for the camera with [Zadig](https://zadig.akeo.ie): Options, List All
+Devices, pick the camera, choose libusb-win32, Replace Driver. The first run switches the camera to service mode, where it shows up as a
+new device: install the driver for that one too, then run the step again.
+
+**macOS:** each live run asks for your Mac password (it hands the camera's USB connection to the script). If macOS refuses to open a
+`.command` file: System Settings, Privacy & Security, "Open Anyway".
+
+**The desktop window:** `windows/open_gate_window.cmd`, `macos/open_gate_window.command` and `linux/open_gate_window.sh` open a window
+with every write launcher as a button, the boxes *Replug between steps* and *Movie check after apply*, the extra options, Self-test and
+Dry run. It runs the same script as the launchers and asks its questions in dialogs. It needs a Python with Tk; more in
+`desktop/README.md`.
+
+If a run stops, it prints the reason and whether anything was sent. Two common ones: *the camera is in service mode but that device has
+no libusb driver yet* (do the Zadig step for the new device and run again); *a libJit.so is already on the service partition* (a session
+broke half-way: replug and run the same step with `--remove-only`).
+
+## One USB connection
+
+Every write launcher sends all its steps in **one** USB connection: plug in once and leave the cable in until the script says it is
+finished. It starts with this kit's read-only check (the program `check_readonly` runs) in that connection and writes nothing unless it
+says `VERDICT READY`. Each step is one pinned program, checked against its hash before it is sent, and the run stops at the first step
+that does not end in DONE or NOTHING TO DO. If a run stops at its second step saying the camera may not take a second program in one
+session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
+READY check).
+
+## Order of work
+
+1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
+   expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
+2. **`dump_info`**: reads only. It saves the camera's logs and some tables: the stock state, to compare later dumps with.
+3. **`test0_sensor_band`** (run this first of the tests). In Movie (XAVC HS 4K or XAVC S 4K at 24p, or 25p on PAL; full frame), on a
+   tripod, compare the framing with the stock view of the same scene:
+   - **Expected:** the normal 16:9 picture moved **up** by about 9 % of its height (more visible above, less below): the sensor reads
+     its full height in this setting. Go on to the open gate.
+   - Exactly the stock framing: the camera did not take the full-height setting in this mode. Report it.
+   - **A restart** (an odd or black picture for a few seconds, then a normal one): **stop, and send the dump**. A band, lines or a colour
+     cast: report them too.
+
+   Put back with `test0_putback` or a cold boot. Optional, after test0: `test1_sensor_only` (the open gate's sensor step alone: the whole
+   3:2 picture squeezed into the 16:9 view) and `test2_real_rows_only`. There is no test5 on this camera.
+4. **`open_gate_apply`**: the full state: the read-only check and five steps in ONE USB connection (leave the cable in); with
+   `--movie-check` (or the window's box) then one closing read-only session in Movie. Variants: `open_gate_apply_no_screen`,
+   `open_gate_apply_real_rows` (the first scaler makes a 4384 x 2560 picture; only after the default has worked, or if the default's file
+   comes out 3840 x 2466), `open_gate_apply_no_meta` (MP4 headers left at 3840x2160), and `open_gate_apply_rate30` (29.97p as well: **only
+   after the 23.98p / 25p result is known**).
+5. **`open_gate_putback`** (or a cold boot) returns to stock.
+
+The screen step is sent only if the check reads **rear panel type 3** (3:2). If it reads anything else the run stops before writing
+anything and tells you to use `open_gate_apply_no_screen`; please report the panel line.
+
+If the camera restarts or freezes: do **not** pull the battery or switch it off (that wipes the logs). Replug USB and run `dump_info`,
+then send the folder (see below). The dump copies the camera's own logs, which name the cause and show whether a restart happened.
+
+## While it is applied
+
+- Use only XAVC HS 4K, XAVC S 4K or XAVC S-I 4K, **full frame**, at **24p (23.98p)** on an NTSC camera or **25p** on a PAL camera.
+- **29.97p (30p) will not record correctly** after `open_gate_apply`: it shares the sensor's full-height read-out, but its encoder is not
+  set up. `open_gate_apply_rate30` sets it up as well (untested like everything else; try it only after 23.98p / 25p).
+- The changed formats' other frame rates (50p, 59.94p, 100p/120p, S&Q) find no encoder set-up: their recordings are refused when they
+  start. Do not record them, nor with APS-C S35 Shooting or with Proxy Recording. Other formats are not touched.
+- The camera's second pair of 4K settings (drive modes 0x2820 / 0x28c0, which the firmware also has) stays stock. If a recording comes out
+  3840 x 2160 at 16:9 while the kit is applied, the camera used that pair: please report your settings.
+- **De-Squeeze Display stays off.** This kit has no De-Squeeze menu; the screen step shows the whole picture at 3:2.
+- Keep the camera switched on between the steps. A cold boot clears the patch, and so does a restart of the camera core. The power
+  switch is expected to clear it as well (as on the other bodies), but that is not confirmed on an A9 III.
+- With the screen step every 16:9 picture on the rear screen is stretched over the 3:2 panel (the open-gate live view is then right;
+  other movie formats and 16:9 playback look stretched until the put back). The viewfinder is not changed: it shows the open-gate picture
+  squeezed into 16:9.
+- The MP4 headers say 3840x2560; Sony's XML metadata still says 3840x2160.
+- Playing the 3840x2560 clips in the camera is **expected** to work (the A9 III's playback code is the A7 IV's, which plays them), but it
+  was never shown on an A9 III: try one clip, and if the camera says it cannot display it, check clips on a computer.
+
+## What nobody knows yet
+
+These come from the port notes (`PORT_NOTES.md`); a camera run answers them:
+
+- whether the camera core runs the full-height sensor setting under a movie mode (test0);
+- the sensor's second timing pair: the full-height mode uses 660 x 1820, the 4K modes 330 x 3640 (the same product). The kit keeps the 4K
+  modes' pair; if test0 fails, a variant with the other pair is the next thing to try;
+- a few dark columns at the left and right edges are possible (the full-height setting was made for a 6000-wide read-out);
+- autofocus at full height (the phase-detect layouts were extended by rule; a few fields that follow no rule were kept), and heat;
+- the default (squeezed) design's output could come out **3840 x 2466** instead of 3840 x 2560, if the camera's 4K movie request takes a
+  path the emulation did not (the dump's resize view then says `OUTPUT LIMITED`): use `open_gate_apply_real_rows` then;
+- the raw buffer holds the taller picture with only 38 rows to spare;
+- whether the power switch removes the patch; the panel type bytes; 29.97p; in-camera playback.
+
+## What to send back
+
+Zip `windows/camera_private` (every OS writes there; the Android app has an Export logs button) and say:
+
+- what the screen showed in Movie after test0 (a phone photo helps), and whether the camera restarted,
+- for a recording: the file's resolution and whether the picture is the whole 3:2 frame,
+- the `panel types:` line.
+
+## What is inside
+
+`windows/tools` holds everything every OS runs: the session scripts, 21 pinned helper libraries with their C source and build scripts,
+the designs (JSON: every byte each step changes, with the stock bytes it must find first), the builders and emulations that produced
+them, and a pinned copy of Sony-PMCA-RE for the USB service login. `PORT_NOTES.md` has the technical summary.
+
+Safety rules the scripts keep: each library is checked against its pinned hash before it is sent; each step first compares the camera's
+bytes with the stock firmware's and writes nothing if anything differs; a step that fails half way puts back what it wrote; every sensor
+step refuses a camera that holds another sensor step's state; the camera's identity is checked by six code pages unique to A9 III 4.00
+(another camera, or another firmware version, is refused).
+
+Licence: GPL-3.0 (see `LICENSE`). Use at your own risk.

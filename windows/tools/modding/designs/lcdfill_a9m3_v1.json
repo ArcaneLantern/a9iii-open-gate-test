@@ -1,0 +1,424 @@
+{
+ "build": "a9m3_400",
+ "camera": "ILCE-9M3 (A9 III), firmware 4.00",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin 4.00 (ILCE-9M3), its loaded image in coprocessor RAM: the words are in the file, the change is made in RAM only",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "generated_by": "build/build_lcd_a9m3.py",
+ "design": "lcdfill_a9m3_v1",
+ "title": "Rear screen (LCD) at 3:2 in movie mode with the focus frames: VDF fills the 3:2 panel with the 16:9 live view, and the frame widgets expect the live view there (A9 III 4.00 port)",
+ "ported_from": {
+  "design": "lcdfill_c2_v2",
+  "build": "a7c2_201",
+  "status": "the A7 IV's lcdfill_v2 (works on an A7 IV: F791, F969) in the A7C II's form, whose VDF block this body holds (+0x272c); the same old and new words and the same guard bytes, in the same order, as lcdfill_c2_v2, lcdfill_v2, lcdfill_a7r5_v1, lcdfill_a7cr_v1 and lcdfill_a1m2_v1"
+ },
+ "table": "VDF fit-mode table 0x1f8f48 and the frame widgets' rectangle tables 0xec4310, 0xec4388, 0xec4400 (entry: rear panel, 16:9) [A7C II addresses; A9 III: fit function 0x1fb624, fit table 0x1fb674, frame tables 0x115d40c, 0x115d484, 0x115d4fc; A7 IV: 0x1e4bc8, 0xd7b560, 0xd7b5d8, 0xd7b650]",
+ "summary": {
+  "sites": 7,
+  "bytes": 28,
+  "guards": 11,
+  "panel": "rear LCD, 3:2 (panel code 1 from type byte 3 at RAM 0x1be9a94, expected)",
+  "picture": "16:9 live view (picture code 2)",
+  "fit_stock": "letterbox (3)",
+  "fit_new": "fill (0)",
+  "frame_rectangle_stock": [
+   0,
+   38,
+   640,
+   404
+  ],
+  "frame_rectangle_new": [
+   0,
+   0,
+   640,
+   480
+  ],
+  "viewfinder": "unchanged: a 4:3 panel (panel code 0) keeps the 16:9 letterbox and shows the squeezed frame, as on the A7 IV (lcdfill_a9m3_v2 adds it)",
+  "address_moves": {
+   "fit function and tables from the A7C II": "+0x272c",
+   "frame tables": "A7C II 0xec4310 -> 0x115d40c, A1 II 0xf823c4 -> 0x115d40c"
+  },
+  "goes_with": [
+   "the A9 III open-gate state (a 16:9 live view holding the whole 3:2 sensor area, squeezed 32/27), when built"
+  ]
+ },
+ "while_applied": "every 16:9 picture on the rear screen is stretched over the 3:2 panel (other movie formats and 16:9 playback look wrong there until the step is put back); the viewfinder and HDMI are unchanged; a 2.35:1 recording keeps its forced 100/235 letterbox",
+ "checked_in_the_image": {
+  "vdf_block_vs_a7c2": {
+   "bytes": 2968,
+   "instructions": 1178,
+   "differing": {
+    "movw": 8,
+    "movt": 8,
+    "bl": 45,
+    "blx": 1,
+    "ldr.w": 34
+   },
+   "call_target_shifts": {
+    "0x576ba": 18,
+    "0x57270": 14,
+    "0x574d0": 3,
+    "0x5777c": 2,
+    "0x56ab4": 2,
+    "0x576ce": 2,
+    "0x577c6": 2,
+    "0x14d0": 1,
+    "0x568bc": 1,
+    "0x28f0": 1
+   },
+   "accessor_slot_shifts": {
+    "+0x10": 13,
+    "+0x18": 7,
+    "-0x18": 4,
+    "-0x20": 10
+   },
+   "a7c2": [
+    "0x1f8ef8",
+    "0x1f9a90"
+   ],
+   "a9m3": [
+    "0x1fb624",
+    "0x1fc1bc"
+   ],
+   "move": "0x272c"
+  },
+  "ratio_constants_169": [
+   "0x1fb880",
+   "0x1fb884"
+  ],
+  "layout": {
+   "function": "0x1fb950",
+   "panel_code_call": "0x1fbaca",
+   "fit_call": "0x1fbbee",
+   "forced_letterbox_test_call": "0x1fbbfc",
+   "desqueeze_switch_call": "0x1fbc06",
+   "desqueeze_calculator_call": "0x1fbc22",
+   "ratio_call": "0x1fbc32",
+   "panel_wrap": "0x724b64",
+   "forced_letterbox_test": "0x72549a",
+   "desqueeze_switch": "0x73a7ee",
+   "desqueeze_calculator": "0x7255ae",
+   "note": "the A7C II's layout order (panel code, picture code, fit, forced-letterbox test, De-Squeeze switch, then the calculator or the ratio); the forced-letterbox test is called once more in the branch for output 4 at the top (0x1fba70)"
+  },
+  "forced_letterbox_size_test": "0x73a78a",
+  "panel": {
+   "wrapper": "0x724b64",
+   "function": "0x1fc0f4",
+   "type_to_index": "0x1fc198",
+   "index_to_code": "0xdc7b8c",
+   "code_by_type": {
+    "1": 2,
+    "2": 0,
+    "3": 1
+   },
+   "type_bytes": {
+    "rear": {
+     "byte": "0x1be9a94",
+     "structure": "0x1be9a78",
+     "getter": "0x70a1d2",
+     "counts": "4 or more counts as 1",
+     "movw_movt_references": 78,
+     "direct_byte_stores_after_a_reference": 0,
+     "beyond_the_image": true,
+     "literal_in_the_image": 0
+    },
+    "viewfinder": {
+     "byte": "0x1be9bc4",
+     "structure": "0x1be9ba8",
+     "getter": "0x70a1e4",
+     "counts": "2 or more counts as 2",
+     "movw_movt_references": 102,
+     "direct_byte_stores_after_a_reference": 0,
+     "beyond_the_image": true,
+     "literal_in_the_image": 0
+    }
+   },
+   "writer": {
+    "rear": {
+     "copy_at": "0x1e2734",
+     "to": "0x1be9a78",
+     "from_staging": "0x14ddcd0",
+     "bytes": "0x130",
+     "staging_in_the_file": "all zero",
+     "type_byte_in_staging": "0x14ddcec"
+    },
+    "viewfinder": {
+     "copy_at": "0x1e27fe",
+     "to": "0x1be9ba8",
+     "from_staging": "0x14ddf90",
+     "bytes": "0x180",
+     "staging_in_the_file": "all zero",
+     "type_byte_in_staging": "0x14ddfac"
+    },
+    "function": "0x1e25e4 (backup reads through 0xc83b10, parsed by 0x5b2024 with a descriptor table chosen by the panel-type-detect byte)",
+    "backup_items": "rear: item 0x5f0007, viewfinder: item 0x600000 (decompiled text of 0x1e25e4)"
+   },
+   "a7r5_type_bytes": {
+    "rear": "0x19e5ba8",
+    "viewfinder": "0x19e5cd8"
+   },
+   "a7c2_type_bytes": {
+    "rear": "0x1b329c8",
+    "viewfinder": "0x1b32af8"
+   }
+  },
+  "frame_tables": [
+   "0x115d40c",
+   "0x115d484",
+   "0x115d4fc"
+  ],
+  "table_loads": [
+   "0x128644",
+   "0x128e18",
+   "0x12985a"
+  ],
+  "entries_across_64_byte_lines": {
+   "row 1 entry 0x115d53c": [
+    "0x115d500",
+    "0x115d540"
+   ],
+   "note": "the tracking table's row 1 entry: its x, y word ends line 0x115d500 and its w, h word starts line 0x115d540 (each site word lies in one line; this matters for a later C-key routine that reads and writes per line, as the A1 II's lcdcycle_a1m2_v1 handles its split entry)"
+  },
+  "af_window_check_stretch_vs_a1m2": {
+   "bytes": 2080,
+   "instructions": 698,
+   "differing": {
+    "bl": 32,
+    "movw": 2,
+    "movt": 1,
+    "b.w": 6
+   },
+   "call_target_shifts": {
+    "0x4b08": 18,
+    "0x4ed8": 17,
+    "0x4b66": 2,
+    "0x2690": 1
+   },
+   "accessor_slot_shifts": {}
+  },
+  "checks": {
+   "cpActAfWindow": {
+    "check": "0x128530",
+    "form": "the A1 II's (output kind 0x6a71c8 first; rectangle 0x698396 reads the live-view record's +0xb8 + 8s; anything but 1 from it = accept; panel query 0x698616 = AF record +0x1cc: 0 -> row 0, else row 1, an 800 x 600 output with query 1 accepted at once); model aspect +0x1e58"
+   },
+   "cpActAfWindowRemoteSend": {
+    "check": "0x128d50",
+    "form": "the A7 IV's 0x128d60 (accept-anything 0x69a7e0 = AF record +0x1f0; rectangle 0x69a894 reads +0 + 8s with selector 0 only; query 0x69aa6c = +0x1cc: rows 0 / 1; no second output); model aspect +0x4d8"
+   },
+   "cpActTrackingFrame": {
+    "check": "0x1296f8",
+    "form": "the A7 IV's 0x1297e8 (output kind 0x6a71c8; rectangle 0x6a4aa8 reads +0xb8 + 8s on the grid; size 0x6a4b12; query 0x6a4e28 = tracking record +4; aspect 0x6a4e36 = +8; a 640 x 480 output with query 1 accepted at once)"
+   },
+   "record_accessors": {
+    "live_view": "0x6a929e",
+    "af_widgets": "0x698806",
+    "tracking": "0x6a4e94"
+   },
+   "column_map": "0xd68140",
+   "grid": [
+    640,
+    480
+   ],
+   "tolerance": 5
+  },
+  "appfw": {
+   "appfw_sha256": "81a40044a4a2f5ec498a3666d0ba4c1a9256d9ec9fa4cceb08227e42ea6d211d",
+   "desqueeze_names": {
+    "setting_de_squeeze_disp": 0,
+    "PRM_setting_de_squeeze_disp": 0,
+    "set_de_squeeze_disp": 0,
+    "de_squeeze_ratio": 0,
+    "sequence_set_anamo_desqueeze_scale": 0,
+    "EXTERN_VAL_DE_SQUEEZE_DISP_OFF": 1,
+    "extern_de_squeeze_disp": 2
+   },
+   "desqueeze_note": "no De-Squeeze Display setting or menu item (as the A1 4.00): only the shared EXTERN_VAL / extern names; nothing is known to turn the coprocessor's De-Squeeze switch on",
+   "panel_aspect": {
+    "getter": "0x19019e4",
+    "table": "0x348c628",
+    "values_by_index": [
+     2,
+     2,
+     2,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     2,
+     2,
+     2,
+     2,
+     1,
+     2,
+     2,
+     1,
+     2,
+     1,
+     1,
+     2
+    ],
+    "codes": {
+     "0": "16:9",
+     "1": "4:3",
+     "2": "3:2"
+    },
+    "classes_3x2": 11,
+    "classes": 21,
+    "product_index": "global 0x54d5500, set at run time by 0x1901804 from 0x7b723a0 (bss) through the jump table 0x348be60; the file holds 20",
+    "note": "which product class the A9 III runs as is not in the files, so this table does not settle its panel (11 of 21 classes are 3:2, 6 are 4:3, 4 are 16:9)"
+   },
+   "c_key_cycle": {
+    "process_input_event": "0x1f618bc (sub sp, sp, #0x480)",
+    "dlsym_plt": "0x17bc4e0 (GOT 0x54d3bc0)",
+    "system_mode_accessor": "0x28490ac (+0xd508, 26 of 29 votes in 25 callers)",
+    "vdf_set_yuv_layout_wrapper": "0x32c2fbc (the A7 IV wrapper's 16 instructions with lock id 0x1f; the only bl to detail::vdf_set_yuv_layout 0x32edf9c)",
+    "tail_cave": "0x4978d80..0x4979000 = 640 bytes (first segment ends 0x4978d7d)",
+    "routine_sizes": "A7 IV lcdcycle_v7 1,440 bytes (its cave full), A7C II 1,484, A1 II 1,676"
+   }
+  }
+ },
+ "sites": [
+  {
+   "ram_address": "0x1fb678",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "VDF fit mode for a 16:9 picture on a 3:2 panel (table for picture code 2, entry for panel code 1): 3 letterbox to 0 fill. The rear screen then shows the squeezed 16:9 live view over the whole 3:2 panel, i.e. stretched x32/27 vertically [A7C II 0x1f8f4c, A7 IV 0x1e4bcc]"
+  },
+  {
+   "ram_address": "0x115d44c",
+   "old": "00002600",
+   "new": "00000000",
+   "note": "cpActAfWindow (focus area frames), check 0x128530: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), x, y: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec4350, A7 IV 0xd7b5a0]"
+  },
+  {
+   "ram_address": "0x115d450",
+   "old": "80029401",
+   "new": "8002e001",
+   "note": "cpActAfWindow (focus area frames), check 0x128530: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), w, h: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec4354, A7 IV 0xd7b5a4]"
+  },
+  {
+   "ram_address": "0x115d4c4",
+   "old": "00002600",
+   "new": "00000000",
+   "note": "cpActAfWindowRemoteSend (the same frames for a remote viewer), check 0x128d50: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), x, y: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec43c8, A7 IV 0xd7b618]"
+  },
+  {
+   "ram_address": "0x115d4c8",
+   "old": "80029401",
+   "new": "8002e001",
+   "note": "cpActAfWindowRemoteSend (the same frames for a remote viewer), check 0x128d50: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), w, h: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec43cc, A7 IV 0xd7b61c]"
+  },
+  {
+   "ram_address": "0x115d53c",
+   "old": "00002600",
+   "new": "00000000",
+   "note": "cpActTrackingFrame (tracking and face frames), check 0x1296f8: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), x, y: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec4440, A7 IV 0xd7b690]"
+  },
+  {
+   "ram_address": "0x115d540",
+   "old": "80029401",
+   "new": "8002e001",
+   "note": "cpActTrackingFrame (tracking and face frames), check 0x1296f8: expected live-view rectangle for a 16:9 picture on the rear panel (row 1), w, h: stock letterbox (0, 38, 640, 404) to the whole panel (0, 0, 640, 480) [A7C II 0xec4444, A7 IV 0xd7b694]"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x1fb624",
+   "bytes": "02468a4201d1002070470020052918d8",
+   "note": "first 16 bytes of the fit-mode function (the fit-mode function), as in the file [A7C II 0x1f8ef8, A7 IV 0x1e4b78]"
+  },
+  {
+   "ram_address": "0x1fb664",
+   "bytes": "022070470020032a38bf0320704700bf",
+   "note": "last 16 bytes of the fit-mode function before its tables, as in the file [A7C II 0x1f8f38, A7 IV 0x1e4bb8]"
+  },
+  {
+   "ram_address": "0x1fb674",
+   "bytes": "03000000",
+   "note": "picture code 2 (16:9), panel code 0 (4:3): 3 letterbox (the EVF's entry, left alone) [A7C II 0x1f8f48, A7 IV 0x1e4bc8]"
+  },
+  {
+   "ram_address": "0x1fb67c",
+   "bytes": "00000000000000000000000002000000",
+   "note": "picture code 2, panel codes 2 to 5: 0, 0, 0, 2 [A7C II 0x1f8f50, A7 IV 0x1e4bd0]"
+  },
+  {
+   "ram_address": "0x1fb68c",
+   "bytes": "03000000000000000200000000000000",
+   "note": "the table for picture code 1 (3:2), panel codes 0 to 3: 3, 0, 2, 0 [A7C II 0x1f8f60, A7 IV 0x1e4be0]"
+  },
+  {
+   "ram_address": "0x115d444",
+   "bytes": "6b000000aa01e001",
+   "note": "the entry before (1:1 on the rear panel: 107, 0, 426, 480), as in the file [A7C II 0xec4348, A7 IV 0xd7b598]"
+  },
+  {
+   "ram_address": "0x115d454",
+   "bytes": "0000320080027c01",
+   "note": "the entry after (fifth aspect on the rear panel: 0, 50, 640, 380), as in the file [A7C II 0xec4358, A7 IV 0xd7b5a8]"
+  },
+  {
+   "ram_address": "0x115d4bc",
+   "bytes": "6b000000aa01e001",
+   "note": "the entry before (1:1 on the rear panel: 107, 0, 426, 480), as in the file [A7C II 0xec43c0, A7 IV 0xd7b610]"
+  },
+  {
+   "ram_address": "0x115d4cc",
+   "bytes": "0000320080027c01",
+   "note": "the entry after (fifth aspect on the rear panel: 0, 50, 640, 380), as in the file [A7C II 0xec43d0, A7 IV 0xd7b620]"
+  },
+  {
+   "ram_address": "0x115d534",
+   "bytes": "6b000000aa01e001",
+   "note": "the entry before (1:1 on the rear panel: 107, 0, 426, 480), as in the file [A7C II 0xec4438, A7 IV 0xd7b688]"
+  },
+  {
+   "ram_address": "0x115d544",
+   "bytes": "0000320080027c01",
+   "note": "the entry after (fifth aspect on the rear panel: 0, 50, 640, 380), as in the file [A7C II 0xec4448, A7 IV 0xd7b698]"
+  }
+ ],
+ "word_regions": {
+  "FIT": [
+   "0x1fb674",
+   "0x1fb68c"
+  ],
+  "FRAMES": [
+   [
+    "0x115d40c",
+    "0x115d484"
+   ],
+   [
+    "0x115d484",
+    "0x115d4fc"
+   ],
+   [
+    "0x115d4fc",
+    "0x115d574"
+   ]
+  ],
+  "guard_only": [
+   [
+    "0x1fb624",
+    "0x1fb6b8"
+   ]
+  ],
+  "note": "for a helper header in the gen_*_write.py WORD_REGIONS form (helper_a1m2 reads these keys): sites only inside FIT and FRAMES, guards also in the fit function"
+ },
+ "checked_against": [
+  "cpapp-b.bin 4.00 (ILCE-9M3): every site and guard byte; the fit function and tables byte-identical to the A7C II's (0x1f8ef8 -> 0x1fb624, match_thumb: one hit), the A7 IV's 0x1e4b78 and the A1 II's 0x1fac50; the whole VDF block the A7C II's but for calls, MOVW/MOVT and accessor slots; the frame tables byte-identical to the A7C II's, A7 IV's and A1 II's (0x115d40c, each the only table its check loads: ['0x128644', '0x128e18', '0x12985a']); column map 0xd68140 = 2,1,0,3,0,3,0,4",
+  "lcdfill_c2_v2.json (every byte also asserted on the A7C II file), lcdfill_v2.json, lcdfill_a7r5_v1.json, lcdfill_a7cr_v1.json, lcdfill_a1m2_v1.json: the same old and new words and the same guard bytes, in the same order",
+  "emulated: build/emu_lcd_a9m3.py (the A9 III's own panel-code function, fit function, picture-ratio function, forced-letterbox test and the three frame checks with their own getters)"
+ ],
+ "not_checked": [
+  "on a camera: nothing of this design has run on an A9 III",
+  "rear LCD type byte RAM 0x1be9a94 (expected 3 = 3:2: Sony gives 3.2-type 2,095,104 dots = 1024 x 682 x 3), viewfinder type byte 0x1be9bc4 (expected 2 = 4:3: 9,437,184 dots = 2048 x 1536 x 3): RAM beyond the image that 0x1e25e4 fills at start-up from the body's backup memory (factory data), NOT in the files and not read on a camera. If the rear byte reads 2 (4:3) the fit word is not read and the screen stays letterboxed",
+  "that the frame widgets use row 1 for the rear panel (the checks ask the AF record's +0x1cc / the tracking record's +4; row 1 is the only row that takes the stock 16:9 view of a 3:2 panel: emulated, and it is the A7 IV's row)",
+  "the AF-window and tracking checks read the live-view rectangle from the record's +0xb8 + 8s fields, the remote-send check from +0 + 8s (as on the A7C II / A7CR): that the camera keeps both at the layout's rectangle, as the emulation does, is assumed",
+  "that the open-gate live view of the A9 III port is a 16:9 frame (picture code 2) holding the whole 3:2 area, as on the A7 IV: if the sensor-side design gives a native 3:2 live view instead, this step is not needed (3:2 on a 3:2 panel fills already)",
+  "the layout's De-Squeeze switch 0x73a7ee: if anything turned it on, the layout would use the calculator 0x7255ae instead of the picture-ratio function (appFw 4.00 has no De-Squeeze Display setting)",
+  "that a write into the loaded image at these addresses takes effect on this body (it does on the A7 IV)"
+ ]
+}
