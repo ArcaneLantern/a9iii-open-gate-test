@@ -150,6 +150,15 @@ OTHER_BUILDS = {
     # DmmCfg (the A7 IV's / A7C II's case; the A9 III records no 8K), so the generic unit-type text applies.
     "a9m3_400": {"suffix": "_a9m3", "comb": 0x2CE3D8, "av_shift": 0xED50, "clip": 0x390510, "clip_8k": 3, "clip_4k": 23,
                  "mp4_imm": {"hs": 0x21FE54, "s": 0x21FD24}, "mp4_reg": 5},
+    # ZV-E10 II 1.02 (ZV-E10M2, 2026-11-30, modding/ZVE10M2_PORT_ENCODER.md): the ZV-E1's compile on both files, NOT the A6700's (although its
+    # coprocessor's sensor tables are the A6700's). av-cam: the ZV-E1's 0x88-byte descriptor shape (dtail 8), 644 descriptors (the ZV-E1 647) at
+    # 0x3a8538, straight after the unit-type table 0x3a8498 (the ZV-E1's 0xa0 bytes, byte for byte); profile tables 0x3bdb58 (348 rows) and 0x3d3758
+    # (298 rows), each ending with a key-0 row (found as the ZV-E1's 647/350/299 are, which the same probe finds on the ZV-E1); clip table 0x3a643c
+    # (the ZV-E1's / A6700's 0x200 bytes, once; codes 3 / 23). libmpr g_videoParamComb 0x2a7f80 (the ZV-E1's 14 rows; ZV-E1 - 0xad78); the MP4
+    # writer is the ZV-E1's moved by -0xa6fc = the A7 IV's by -0x25500 (track config 0x1fd618): `mov w6, #0x870` at 0x1fd6dc (HEVC), 0x1fd690 (AVC).
+    "zve10m2_102": {"suffix": "_zve10m2", "comb": 0x2A7F80, "unit": 0x3A8498, "desc": 0x3A8538, "ndesc": 644, "dsize": 0x88, "dtail": 8,
+                    "profiles": ((0x3BDB58, 348), (0x3D3758, 298)), "clip": 0x3A643C, "clip_8k": 3, "clip_4k": 23,
+                    "mp4_imm": {"hs": 0x1FD6DC, "s": 0x1FD690}},
 }
 # the A1's words for the unit-type site (every other build keeps its text, below, as it was)
 A1_UNIT_NOTE = ("unit-type table row 3 (above 8,847,360 pixels; the A1's 8K class: CD id 0, LD 0x473, multi buffer 0x476, ES 0x479, which DO have memory "
@@ -342,7 +351,8 @@ def main():
         # 2026-11-29: and the A7R V 4.00 (ogfile2560_hs_s_a7r5_v2): the A7 IV's writer moved by -0x15c (mp4_meta_sites.SHIFTED).
         # 2026-11-29: and the A7CR 2.01 (ogfile2560_hs_s_a7cr_v2): its libmpr.so is the A7C II's (the writer at the A7C II's offsets, -0x390c).
         # 2026-11-30: and the A9 III 4.00 (ogfile2560_hs_s_a9m3_v2): its writer is the A6700's compile (track config 0x21fcb8, height in w5).
-        assert not level6 and SUFFIX in ("", "_fx3", "_fx2", "_c2", "_fx30", "_a1m2", "_a6700", "_a1", "_a7r5", "_a7cr", "_a9m3"), "--meta: the A7 IV, FX3, FX2, A7C II, FX30, A1 II and A6700 3840x2560 union designs only"
+        # 2026-11-30: and the ZV-E10 II 1.02 (ogfile2560_hs_s_zve10m2_v2): the ZV-E1's writer moved by -0xa6fc (A7 IV - 0x25500; mp4_meta_sites.SHIFTED).
+        assert not level6 and SUFFIX in ("", "_fx3", "_fx2", "_c2", "_fx30", "_a1m2", "_a6700", "_a1", "_a7r5", "_a7cr", "_a9m3", "_zve10m2"), "--meta: the A7 IV, FX3, FX2, A7C II, FX30, A1 II and A6700 3840x2560 union designs only"
         import mp4_meta_sites
         fam, fmt, du, picked_u = built[-1]
         dm = Design(f"ogfile2560_hs_s{SUFFIX}_v{3 if RATE30 else 2}", du.title + "; the MP4 headers (tkhd, stsd, Sony's PROF) say 3840x2560")
@@ -360,7 +370,7 @@ def main():
                                                                                                     "fx30_601": "0x21fef0", "a1m2_400": "0x2240dc",
                                                                                                     "a6700_200": "0x1ec14c", "a1_400": "0x21ebdc",
                                                                                                     "a7r5_400": "0x2229bc", "a7cr_201": "0x21f20c",
-                                                                                                    "a9m3_400": "0x21fcb8"}[BUILD],
+                                                                                                    "a9m3_400": "0x21fcb8", "zve10m2_102": "0x1fd618"}[BUILD],
                                             "sites": [{"file_off": hex(a), "stock": f"{w[0]} {w[1]}", "note": why} for a, _, w, why in meta],
                                             "checked": {"a7iv_602": "build/emu_mp4_meta.py -> evidence/pipeline/mp4_meta_emu.json",
                                                         "fx3_702": "build/emu_mp4_meta.py --build fx3_702 -> evidence/fx3/mp4_meta_emu_fx3.json",
@@ -372,7 +382,8 @@ def main():
                                                         "a1_400": "build/emu_mp4_meta.py --build a1_400 -> evidence/a1/encoder/mp4_meta_emu_a1.json",
                                                         "a7r5_400": "build/emu_mp4_meta.py --build a7r5_400 -> evidence/a7r5/encoder/mp4_meta_emu_a7r5.json",
                                                         "a7cr_201": "build/emu_mp4_meta.py --build a7cr_201 -> evidence/a7cr/mp4_meta_emu_a7cr.json",
-                                                        "a9m3_400": "build/emu_mp4_meta.py --build a9m3_400 -> evidence/a9m3/encoder/mp4_meta_emu_a9m3.json"}[BUILD]}}
+                                                        "a9m3_400": "build/emu_mp4_meta.py --build a9m3_400 -> evidence/a9m3/encoder/mp4_meta_emu_a9m3.json",
+                                                        "zve10m2_102": "build/emu_mp4_meta.py --build zve10m2_102 -> evidence/zve10m2/encoder/mp4_meta_emu_zve10m2.json"}[BUILD]}}
         built.append(("hs_s", fmt, dm, picked_u))
     if RATE30:                                       # only the union design with the header heights: the v1 / v2 files keep their 24p/25p content
         # 2026-11-29: the A7R V 4.00 as well (ogfile2560_hs_s_a7r5_v3): its 29.97p 3840x2160 long-GOP descriptors are all UseCore 0, as the FX3's

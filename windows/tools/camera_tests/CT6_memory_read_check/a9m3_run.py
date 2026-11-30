@@ -42,8 +42,8 @@ import ct6_level1_run as R  # noqa: E402
 
 FIRMWARE, MODEL, BUILD = "4.00", "ILCE-9M3", "a9m3_400"
 S3 = HERE / "helper_a9m3"                      # this kit's folder (the name S3 is kept from s3_run.py)
-PINS = {"check": ("libJit_a9m3_check.so", "a9a0db814ab69a433e237f9195014c17a5e423a2d022d1b434963e8a395d7433"),      # a9m3read_v1 (2026-11-30)
-        "dump": ("libJit_a9m3_dump.so", "46f6d453e27c76580c1e11a2c6557b50097a3b959ccbad577f44a31339e97ce0")}       # + the pages and the two logs
+PINS = {"check": ("libJit_a9m3_check.so", "105a68bb599af7fd42aa0c8240af012205c565d273c4173e8ecff4b0219257d9"),      # a9m3read_v1 (2026-11-30)
+        "dump": ("libJit_a9m3_dump.so", "d15dbab525cb69ef6b792eadf3c05e48dea41ae06bafa848d0e0caaef7bf5f78")}       # + the pages and the two logs
 LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.

@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.1)",
- "version": "0.1",
+ "title": "A9 III open gate (kit 0.2)",
+ "version": "0.2",
  "subtitle": "Firmware 4.00 · UNTESTED on an A9 III · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",

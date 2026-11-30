@@ -1,6 +1,6 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-11-30 (kit 0.1): built from the firmware 4.00 files and emulated. **Not run on a camera.**
+Status 2026-11-30 (kit 0.2): built from the firmware 4.00 files and emulated. A first tester ran kit 0.1's read-only check only: NOT READY because identity page 0x13ac000 holds run-time variables (kit 0.2 uses 0x13ad000). **No write step has run on a camera.**
 
 ## The camera's software, in one paragraph
 

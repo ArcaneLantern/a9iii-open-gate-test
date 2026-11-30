@@ -39,7 +39,7 @@ ID_FILES = {"/libmpr.so": "nflasha15/lib/libmpr.so", "/libsencore.so": "nflasha1
 # drive-parameter calculator's (0x3d8a70), the drive-parameter constructor caller's (0xa1195c), the register matrix's first page
 # (0x13acd7c) and the movie size-table set-up's (0x508f4c); each differs from the same address in the 16 other builds on disk
 # (evidence/a9m3/helper_constants.json ID_PAGES). Not the column map's page 0x13ae000: it holds the design's column-map site.
-ID_PAGES = (0x128000, 0x27C000, 0x3D8000, 0xA11000, 0x13AC000, 0x508000)
+ID_PAGES = (0x128000, 0x27C000, 0x3D8000, 0xA11000, 0x13AD000, 0x508000)
 # The A9 III sensor's register matrices (IMG_Update_P2SModePreset_DrvMode 0x3d4f48): rows of 36 bytes (the register shadow's address, two
 # more pointers = shadow + 1, + 2, then one byte per column, 24 columns), each matrix ended by a zero row. FULL (113 rows) is walked when
 # the mode changes, PART (33 rows) when it does not. The column map (50 words, one per drive mode) and the override list (0x5200 -> 22,

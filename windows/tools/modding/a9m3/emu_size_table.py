@@ -54,7 +54,12 @@ CONSTS = {"a7iv_602": (0x4293C8, 874, 0x143C734, 0x50), "a7s3_501": (0x40AF34, 9
           # match_seed 384 votes over 1,000 bytes; diff_consts 317 of 325 aligned: relocated targets, the base 0x1938404 -> 0x1b02da0 and the
           # settings block 0x19acc14 -> 0x1b77c2a), the same 0x412 bytes to its pop at 0x50935c. NOT the A7R V's / A7 IV's 0x50-offset form
           # (match_thumb from 0x499534: no hit). Table at base + 0x84 = 0x1b02e24, the A1 II's 16 entries (modding/A9M3_PORT_DMM_SIZE.md).
-          "a9m3_400": (0x508F4C, 0x412, 0x1B02DA0, 0x84)}
+          "a9m3_400": (0x508F4C, 0x412, 0x1B02DA0, 0x84),
+          # ZV-E10 II 1.02 (2026-11-30, ZV-E10 II port): NOT the A6700's 0x4ab69c relinked (match_thumb: no hit) but the A9 III's / FX2's longer
+          # form: 0x4798d8 (found by the MOVW/MOVT load of its base 0x15fedd8 at 0x4798fe, 0x26 into the function as in the A6700's; diff_consts
+          # 217 of 295 aligned against the A6700's, push.w {r8, sb, fp}, sub sp #0x18, the fields after +0x1c 4 bytes later), 0x412 bytes to its
+          # pop at 0x479ce8. Table at base + 0x84 = 0x15fee5c (modding/ZVE10M2_PORT_DMM_SIZE.md).
+          "zve10m2_102": (0x4798D8, 0x412, 0x15FEDD8, 0x84)}
 
 
 def table(build):

@@ -1,9 +1,9 @@
 #!/bin/bash
 # A9 III (firmware 4.00): read-only check of the open-gate sites and the panel types. Verdict READY / NOT READY.
 # READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
-VERSION="0.1"
+VERSION="0.2"
 printf '\033]0;%s\007' "A9 III open gate check readonly - kit $VERSION"
-echo "==== A9 III open gate check readonly, kit $VERSION: a9m3_run.py check; check a9a0db81 ===="
+echo "==== A9 III open gate check readonly, kit $VERSION: a9m3_run.py check; check 105a68bb ===="
 cd "$(dirname "$0")" || exit 1
 case " $* " in
   *" --dry-run "*|*" --selftest "*) "$PWD/run.sh" run check "$@"; rc=$?; echo "(A9 III open gate check readonly, kit $VERSION, finished)"; exit $rc ;;

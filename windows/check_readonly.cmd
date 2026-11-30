@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.1"
+set "VERSION=0.2"
 title A9 III open gate check readonly - kit %VERSION%
 rem A9 III (firmware 4.00): read-only check of the open-gate sites and the panel types. Verdict READY / NOT READY.
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
 cd /d "%~dp0"
-echo ==== A9 III open gate check readonly, kit %VERSION%: a9m3_run.py check; check a9a0db81 ====
+echo ==== A9 III open gate check readonly, kit %VERSION%: a9m3_run.py check; check 105a68bb ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

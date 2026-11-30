@@ -93,6 +93,11 @@ SHIFTED["a7r5_400"] = -0x15C
 # constants at 0x95c08..0x9647c and the build time), so the writer is the A7C II's, at the A7C II's offsets: the A7 IV's moved by -0x390c. All nine
 # size sites hold the A7 IV's instructions there (check()). Checked by build/emu_mp4_meta.py --build a7cr_201.
 SHIFTED["a7cr_201"] = -0x390C
+# ZV-E10 II 1.02 (ZV-E10M2, 2026-11-30, modding/ZVE10M2_PORT_ENCODER.md): libmpr.so is the ZV-E1's compile; the writer is the ZV-E1's moved by
+# -0xa6fc, the A7 IV's by -0x25500 (track config 0x1fd618, stsd entry 0x1febcc, PROF entry 0x2008b8: 362 / 374 / 384 of the ZV-E1's first 384 words
+# the same, the others relocated page offsets and branch targets). All nine size sites hold the A7 IV's instructions there (check()). Checked by
+# build/emu_mp4_meta.py --build zve10m2_102.
+SHIFTED["zve10m2_102"] = -0x25500
 
 
 # A6700 2.00 (2026-11-26, modding/A6700_PORT_ENCODER.md): the same writer source in another compile (libmpr.so 3,180,832 bytes). Track config

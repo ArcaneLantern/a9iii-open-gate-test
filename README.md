@@ -1,7 +1,13 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
 **UNTESTED. Nothing in this kit has run on an A9 III.** Every step was built from the A9 III's own firmware 4.00 files and checked in
-emulation only. It is a test kit for people who accept that. This is kit 0.1; every launcher shows the kit version when it starts.
+emulation only. It is a test kit for people who accept that. This is kit 0.2; every launcher shows the kit version when it starts.
+
+**Kit 0.2 (2026-11-30):** fixes kit 0.1's `VERDICT NOT READY` on a stock A9 III 4.00. The camera has to show six code pages that
+prove it is an A9 III 4.00. One of them (0x13ac000) holds a few bytes the firmware writes while it runs, so it never matched on a
+real camera: the first tester's check said `identity: 8 same, 1 differ` with every other site stock. Kit 0.2 uses the next page
+(0x13ad000), which matched on that camera. Only the read-only check and dump programs changed; every write step is the same as in 0.1.
+If you ran 0.1: nothing was written (a NOT READY check stops before any write). Run `check_readonly` again with 0.2.
 
 What it aims for: a true **3840 x 2560 (3:2) recording of the whole sensor** in XAVC HS 4K, XAVC S 4K and XAVC S-I 4K at 24p (23.98p), or
 25p on a PAL camera, with the rear screen showing the picture at 3:2. 29.97p is a separate, later option (`open_gate_apply_rate30`).

@@ -64,6 +64,9 @@ OTHER["a7r5_400"] = {"name": "A7R V 4.00", "design": "ogfile2560_hs_s_a7r5_v2", 
 # -0x390c; build/mp4_meta_sites.py SHIFTED); first segment as the A7C II's. main_other() checks the 3840x2560 heights against the A7 IV's stock writer.
 FUNCS["a7cr_201"] = dict(FUNCS["a7c2_201"])
 OTHER["a7cr_201"] = {"name": "A7CR 2.01", "design": "ogfile2560_hs_s_a7cr_v2", "dst": "evidence/a7cr/mp4_meta_emu_a7cr.json"}
+# ZV-E10 II 1.02 (ZV-E10M2, 2026-11-30, modding/ZVE10M2_PORT_ENCODER.md): the ZV-E1's writer moved by -0xa6fc, the A7 IV's by -0x25500
+# (build/mp4_meta_sites.py SHIFTED); first segment 0x2bcf54 bytes. Run as main_c2 (`--build zve10m2_102 --both`): both sizes beside the A7 IV's writer.
+FUNCS["zve10m2_102"] = {"config": 0x222B18 - 0x25500, "stsd": 0x2240CC - 0x25500, "prof": 0x225DB8 - 0x25500, "span": 0x2BD000}
 # A9 III 4.00 (ILCE-9M3, 2026-11-30, modding/A9M3_PORT_ENCODER.md): the A6700's compile of the writer (build/mp4_meta_sites.py A9M3): track config
 # 0x21fcb8, stsd entry 0x22120c, PROF entry 0x222d80; the same request and config layout and arguments; first segment 0x2e4dd4 bytes.
 # main_a6700("a9m3_400") runs both sizes and comb 9 as for the A6700, against the A7 IV's and the A6700's stock writers.
@@ -253,7 +256,10 @@ def main_other(build):
 BOTH = {"a7c2_201": {"name": "A7C II 2.01", "short": "A7C II", "combs": (0, 2, 5, 7), "dst": "evidence/a7c2/mp4_meta_emu_c2.json", "gen": "--build a7c2_201"},
         "fx2_101": {"name": "FX2 1.01", "short": "FX2", "combs": (0, 2, 5, 7, 9), "dst": "evidence/fx2/mp4_meta_emu_fx2_both.json", "gen": "--build fx2_101 --both"},
         # 2026-11-28: the FX30 6.01, both sizes (its 5.7K step); XAVC S 4K and XAVC HS 4K
-        "fx30_601": {"name": "FX30 6.01", "short": "FX30", "combs": (0, 2, 5, 7), "dst": "evidence/fx30/encoder/mp4_meta_emu_fx30_both.json", "gen": "--build fx30_601 --both"}}
+        "fx30_601": {"name": "FX30 6.01", "short": "FX30", "combs": (0, 2, 5, 7), "dst": "evidence/fx30/encoder/mp4_meta_emu_fx30_both.json", "gen": "--build fx30_601 --both"},
+        # 2026-11-30: the ZV-E10 II 1.02, both sizes; XAVC S 4K, XAVC HS 4K and comb 9 (XAVC S-I 4K, whose AVC size immediates the sites share)
+        "zve10m2_102": {"name": "ZV-E10 II 1.02", "short": "ZV-E10 II", "combs": (0, 2, 5, 7, 9), "dst": "evidence/zve10m2/encoder/mp4_meta_emu_zve10m2_both.json",
+                        "gen": "--build zve10m2_102 --both"}}
 
 
 def main_c2(build="a7c2_201"):

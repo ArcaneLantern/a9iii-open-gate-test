@@ -136,8 +136,11 @@ def ulog_blob(header_ok=True):
 ALL = ("sensor", "size", "enc", "screen")
 
 
+LIVE = Path(__file__).resolve().parents[3] / "evidence/a9m3/tester_2026-11-29/dump/CT6_20261129T205441Z_a9m3_dump"
+
+
 def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), system="ntsc", sensor="ogsq_a9m3_v1", logs=True, log_header_ok=True,
-          panel=(3, 2)):
+          panel=(3, 2), live=False):
     """parts: which of the designs hold their new bytes ("sensor", "size", "enc", "screen"); enc: the encoder designs applied with "enc"."""
     cp = bytearray(ex(build, "nflasha8/cpapp-b.bin"))
     av = bytearray(ex(build, "nflasha3/av-cam.bin"))
@@ -154,6 +157,10 @@ def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), sys
         ram[PANEL_REAR], ram[PANEL_EVF] = bytes([panel[0]]), bytes([panel[1]])      # the panel-type bytes (expected: rear 3 = 3:2, viewfinder 2 = 4:3)
         for s in oz["sites"]:
             ram[int(s["ram_address"], 16)] = bytes.fromhex(s["new" if "size" in parts else "old"])
+    if live:                     # the first tester's A9 III (2026-11-29 dump): its matrix pages over the file image. Their run-time
+        for f in sorted(LIVE.glob("cp_matrix_*.bin")):     # variables (0x13ac3e0..0x13ac418) made kit 0.1's identity page 0x13ac000 differ
+            a = int(f.stem.split("_")[-1], 16)
+            cp[a - BASE:a - BASE + 4096] = f.read_bytes()
     if "sensor" in parts:
         for p in og["patches"]:
             a, new = int(p["addr"], 16), bytes.fromhex(p["new"])
@@ -274,7 +281,9 @@ def main():
                  ("test0", {"parts": ("sensor",), "sensor": "fhband_a9m3_v1"}, ("VERDICT READY", "TARGET")),
                  ("test0-pal", {"parts": ("sensor",), "sensor": "fhband_a9m3_v1", "system": "pal"}, ("VERDICT READY", "TARGET")),
                  ("panel-4x3", {"panel": (2, 2)}, ("VERDICT READY", "panel rear 2 viewfinder 2\n")),
-                 ("panel-odd", {"panel": (0, 7)}, ("VERDICT READY", "panel rear 0 viewfinder 7\n"))]
+                 ("panel-odd", {"panel": (0, 7)}, ("VERDICT READY", "panel rear 0 viewfinder 7\n")),
+                 ("tester-live", {"live": True}, ("VERDICT READY", "STOCK")),
+                 ("tester-live-applied", {"live": True, "parts": ALL}, ("VERDICT READY", "TARGET"))]
         cases += [(name, {"build": build}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")) for name, build in FOREIGN_BUILDS]
         cases += [("no-reserve", {"reserve": False}, ("VERDICT NOT READY", "av-cam.bin is not read")),
                   ("no-logs", {"logs": False}, ("VERDICT READY",)), ("log-header-bad", {"log_header_ok": False}, ("VERDICT READY",)),
