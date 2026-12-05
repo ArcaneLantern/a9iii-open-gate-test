@@ -19,8 +19,10 @@
  *      address this build assumes (AVCAM_PHYS)
  *   E  dump build only: whole 4 KB pages of coprocessor memory at fixed addresses, as hex (state for the port:
  *      register shadow, stored records, size table, the coprocessor's own log)
- *   F  dump build only (kit v3): the main processor's kernel log buffer and two areas of the camera core's print log, raw,
- *      through read-only mappings of /dev/mem, each only if the kernel command line names or reserves it (see log_part)
+ *   F  dump build only: the main processor's kernel log buffer, raw, and (kit 0.3) the camera core's log memory: the whole window
+ *      the kernel command line reserves for it, mapped once read-only, searched for RBUF area headers and for printable lines holding
+ *      "FW:" (the camera core's stage errors), and each RBUF area's data copied (512 KB at most); each only if the kernel command line
+ *      names or reserves it (see log_part)
  * Coprocessor memory is read with the camera's transfer function, direction 0 (coprocessor to buffer) only: this
  * file contains no call with another direction, no writable mapping, no write to any file but the result.
  * If the result file already exists it does nothing at all.
@@ -35,7 +37,7 @@
 #define RESULT_PATH "/tmp_wbshd/readcheck_result.txt"
 #define FILE_CAP   (64 * 1024)
 #define MAPS_CAP   (384 * 1024)
-#define TOTAL_CAP  (DUMP ? 1536 * 1024 : 640 * 1024)
+#define TOTAL_CAP  (DUMP ? 2560 * 1024 : 640 * 1024)      /* kit 0.3: the dump holds up to 512 KB of camera-core log more (GET_FILE2's first tier is 5 MB) */
 #define CP_PAGE 4096U
 #define RAM_LO 0x400000000UL
 #define RAM_HI 0x500000000UL
@@ -483,13 +485,21 @@ static void mp_part(void)
 }
 
 #if DUMP
-/* ------------------------------------------------------------------ F (dump build, kit v3): the two logs, read-only through /dev/mem
- * The main processor's kernel log buffer (klog.addr/klog.size on the command line, as the A7 IV helper's level 9 copies it) and two
- * areas of the camera core's print log (osal_ulogio.ko keeps it in the memory /setting/ulogio.bin names; subsystem 3: area 1 = the ring
- * of the latest lines, area 3 = the first lines after start-up). Every address and size is in the generated header: the kernel log's
- * from the update's kemco.txt, the camera core's from the ulogio.bin layout (inferred for this body: never read on an A9 III). Each area
- * starts with a 0x24-byte header ("RBUF", data address as the core sees it, data size = size - 0x24, ...). The data is copied raw
- * whatever the header says; the header is printed with it. */
+/* ------------------------------------------------------------------ F (dump build): the logs, read-only through /dev/mem
+ * The main processor's kernel log buffer (klog.addr/klog.size on the command line, as the A7 IV helper's level 9 copies it), and
+ * (kit 0.3) the camera core's log memory as a whole. The camera core prints its `FW: <stage> Error 0x..` lines through 0xbdf3e2: each
+ * line goes as a message to the main processor (0xbdd956, queue 0x8f013a, channels 1 and 3), where osal_ulogio.ko keeps it in the main
+ * memory the command line reserves for it (memrsv=0x01000000@0x405000000, wbimem=0x00780000@0x405000000; /setting/ulogio.bin: LOGB
+ * 0x5000000, 0x778000 bytes). Kit 0.1 / 0.2 read three addresses inside it INFERRED from other bodies and got zeros on the A9 III (and on
+ * the A1 and A1 II). This build maps the whole window 0x405000000..0x405780000 once, read-only, and
+ *   (a) lists every 4-byte-aligned "RBUF" area header in it (offset, the 0x24 header bytes: magic, data address as the core sees it,
+ *       data size, ..., write position at +0x14),
+ *   (b) prints the last FW_KEEP printable runs holding "FW:" anywhere in the window, with their physical addresses (a fallback that
+ *       needs no layout), and
+ *   (c) copies the data of each RBUF area raw, at most ULOG_BUDGET bytes in all (an area that does not fit is cut to the part that
+ *       ends at its write position).
+ * The window is read with aligned 8-byte loads only (reserved memory may be mapped uncached). If nothing is found it says so: the log
+ * may not survive the restart. */
 static u32 le32(const u8 *p) { return p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
 static const u8 *map_phys(int fd, u64 phys, u64 size, i64 *m, u64 *len)
 {
@@ -509,6 +519,94 @@ static void copy_phys(int fd, const char *name, u64 phys, u64 size)
     puts_("\n== "); puts_(name); puts_(" end\n");
     sys_munmap((void *)m, len);
 }
+#define RBUF_MAGIC 0x46554252u              /* "RBUF" */
+#define RBUF_MAX 64
+#define FW_KEEP 200
+#define FW_SPAN 200                          /* at most this many characters of a line */
+#define ULOG_BUDGET (512 * 1024)
+static u32 rb_off[RBUF_MAX];
+static u32 fw_from[FW_KEEP], fw_to[FW_KEEP];
+static void ulog_part(int fd)
+{
+    puts_("== camera core log memory: RBUF areas and FW: lines, read-only\n");
+    if (!cmdline_has(ULOG_RESERVE)) {
+        puts_("!! the kernel command line does not reserve memory as " ULOG_RESERVE "; the camera core's log is not read\n");
+        return;
+    }
+    i64 m; u64 len;
+    const u8 *w = map_phys(fd, ULOG_PHYS, ULOG_SIZE, &m, &len);
+    puts_("camlog window "); putaddr(ULOG_PHYS); puts_(" size "); putaddr(ULOG_SIZE);
+    puts_(cmdline_has(ULOG_WBIMEM) ? " (" ULOG_WBIMEM " named)" : " (" ULOG_WBIMEM " NOT named)");
+    if (!w) { puts_(" NOT MAPPED\n"); return; }
+    puts_(" mapped\n");
+    /* one pass over the window, 8 bytes at a time */
+    u32 nrb = 0, nfw = 0, start = 0, run = 0, at = 0, hit = 0;
+    u8 p1 = 0, p2 = 0;
+    const u64 *q = (const u64 *)w;
+    for (u32 i = 0; i <= ULOG_SIZE / 8; i++) {
+        u64 v = i < ULOG_SIZE / 8 ? q[i] : 0;            /* one zero word past the end closes the last run */
+        if (i < ULOG_SIZE / 8) {
+            if ((u32)v == RBUF_MAGIC) { if (nrb < RBUF_MAX) rb_off[nrb] = 8 * i; nrb++; }
+            if ((u32)(v >> 32) == RBUF_MAGIC) { if (nrb < RBUF_MAX) rb_off[nrb] = 8 * i + 4; nrb++; }
+        }
+        for (u32 k = 0; k < 8; k++) {
+            u8 c = (u8)(v >> (8 * k));
+            u32 off = 8 * i + k;
+            if (c >= 0x20 && c < 0x7f) {
+                if (!run++) { start = off; hit = 0; p1 = p2 = 0; }
+                if (!hit && c == ':' && p1 == 'W' && p2 == 'F') { hit = 1; at = off - 2; }
+                p2 = p1; p1 = c;
+            } else if (run) {
+                if (hit) {
+                    u32 s = at - start > 48 ? at - 48 : start, e = off - s > FW_SPAN ? s + FW_SPAN : off;
+                    fw_from[nfw % FW_KEEP] = s; fw_to[nfw % FW_KEEP] = e; nfw++;
+                }
+                run = 0;
+            }
+        }
+    }
+    puts_("rbuf headers found "); putnum(nrb); puts_(nrb > RBUF_MAX ? " (the first 64 listed)\n" : "\n");
+    u32 nl = nrb < RBUF_MAX ? nrb : RBUF_MAX;
+    for (u32 r = 0; r < nl; r++) {
+        u32 o = rb_off[r];
+        puts_("rbuf "); putnum(r); puts_(" at "); putaddr(ULOG_PHYS + o); puts_(" header ");
+        if (o + 0x24 <= ULOG_SIZE) puthex(w + o, 0x24); else puts_("(cut by the window's end)");
+        puts_("\n");
+    }
+    puts_("fw lines found "); putnum(nfw); puts_(nfw > FW_KEEP ? ", the last 200 follow (window order)\n" : "\n");
+    for (u32 j = nfw > FW_KEEP ? nfw - FW_KEEP : 0; j < nfw; j++) {
+        u32 s = fw_from[j % FW_KEEP], e = fw_to[j % FW_KEEP];
+        puts_("fwline "); putaddr(ULOG_PHYS + s); puts_(" ");
+        put(w + s, e - s); puts_("\n");
+    }
+    if (!nrb && !nfw)
+        puts_("!! no RBUF header and no FW: line in the camera core's log memory: nothing found (the log may not survive the restart, or it is kept elsewhere)\n");
+    u32 used = 0;
+    for (u32 r = 0; r < nl; r++) {
+        u32 o = rb_off[r];
+        if (o + 0x24 > ULOG_SIZE) continue;
+        u32 size = le32(w + o + 8), room = ULOG_SIZE - (o + 0x24);
+        u32 wp = le32(w + o + 20) - le32(w + o + 4);
+        puts_("rbuf "); putnum(r); puts_(" data size "); putaddr(size);
+        if (!size || size > ULOG_SIZE) { puts_(" not plausible: not copied\n"); continue; }
+        if (size > room) size = room;
+        u32 n = size, from = 0;
+        if (n > ULOG_BUDGET - used) {
+            n = ULOG_BUDGET - used;
+            if (wp <= size && wp > n) from = wp - n;
+        }
+        puts_(" written up to "); putaddr(wp); puts_(" copied from +"); putaddr(from); puts_(" "); putnum(n); puts_(" bytes\n");
+        if (!n) continue;
+        char name[16] = "rbuf"; u32 k = 4;
+        if (r >= 10) name[k++] = (char)('0' + r / 10);
+        name[k++] = (char)('0' + r % 10); name[k] = 0;
+        puts_("== "); puts_(name); puts_(" at "); putaddr(ULOG_PHYS + o + 0x24 + from); puts_(" raw "); putnum(n); puts_(" bytes follow\n");
+        put(w + o + 0x24 + from, n);
+        puts_("\n== "); puts_(name); puts_(" end\n");
+        used += n;
+    }
+    sys_munmap((void *)m, len);
+}
 static void log_part(void)
 {
     puts_("== logs: the main processor's kernel log and the camera core's print log\n");
@@ -516,31 +614,7 @@ static void log_part(void)
     if (fd < 0) { puts_("!! /dev/mem open failed "); putnum(fd); puts_("\n"); return; }
     if (cmdline_has(KLOG_ADDR_TEXT) && cmdline_has(KLOG_SIZE_TEXT)) copy_phys((int)fd, "klog", KLOG_PHYS, KLOG_SIZE);
     else puts_("!! the kernel command line does not name " KLOG_ADDR_TEXT " " KLOG_SIZE_TEXT "; the kernel log is not read\n");
-    if (!cmdline_has(ULOG_RESERVE)) {
-        puts_("!! the kernel command line does not reserve memory as " ULOG_RESERVE "; the camera core's log is not read\n");
-    } else {
-        i64 m; u64 len;
-        const u8 *h = map_phys((int)fd, ULOG_SUB_PHYS, 12, &m, &len);
-        puts_("camlog subsystem "); putaddr(ULOG_SUB_PHYS);
-        if (!h) puts_(" NOT MAPPED\n");
-        else {
-            puts_(" header "); puthex(h, 12);
-            puts_(le32(h + 4) == 3 && le32(h + 8) == ULOG_SUB_TOTAL ? "  as expected\n" : "  NOT AS EXPECTED\n");
-            sys_munmap((void *)m, len);
-        }
-        for (u64 i = 0; i < sizeof camlogs / sizeof camlogs[0]; i++) {
-            const struct camlog_area *a = &camlogs[i];
-            h = map_phys((int)fd, a->phys, 0x24, &m, &len);
-            puts_("camlog area "); puts_(a->name); puts_(" "); putaddr(a->phys);
-            if (!h) { puts_(" NOT MAPPED\n"); continue; }
-            puts_(" header "); puthex(h, 0x24);
-            int good = le32(h) == 0x46554252u && le32(h + 8) == a->size - 0x24;
-            puts_(good ? "  as expected, written up to " : "  NOT AS EXPECTED\n");
-            if (good) { putaddr((u64)(u32)(le32(h + 20) - le32(h + 4))); puts_("\n"); }
-            sys_munmap((void *)m, len);
-            copy_phys((int)fd, a->name, a->phys + 0x24, a->size - 0x24);
-        }
-    }
+    ulog_part((int)fd);
     sys_close((int)fd);
 }
 #endif

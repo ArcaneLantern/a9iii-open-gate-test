@@ -1,13 +1,61 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
-**UNTESTED. Nothing in this kit has run on an A9 III.** Every step was built from the A9 III's own firmware 4.00 files and checked in
-emulation only. It is a test kit for people who accept that. This is kit 0.2; every launcher shows the kit version when it starts.
+**UNTESTED as a whole.** Only test0 and test1 (kit 0.2) have run, on one A9 III (2026-12-04); everything else was built from the A9
+III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.3; every launcher
+shows the kit version when it starts.
 
-**Kit 0.2 (2026-11-30):** fixes kit 0.1's `VERDICT NOT READY` on a stock A9 III 4.00. The camera has to show six code pages that
+## Kit 0.3 (2026-12-06): two new tests, and a dump that catches the camera's own error line
+
+**What the run of 2026-12-04 showed** (kit 0.2, thank you):
+
+- **test0 survived Movie** and a recording, with a magenta colour cast. So the camera core accepts the full-height sensor setting in a 4K
+  movie mode. Your report did not say whether **the picture moved up** (about 9 %): that is what test0 is for. Please tell us if you
+  remember, or check it again with test3 below.
+- **test1 restarted the camera on Movie.** The restart is the firmware's own 'S-Ele Refresh ng force exception' (pc 0x51118a). It is
+  **not** rows that never arrived: one of the camera core's set-up stages (`CAM_ParamSetL0/L1/L2`, `CLV_ParamSet`, `Sync_SetCAM_IIFPre`,
+  `Sync_SetCLV_IIFPre`, `CLV_Start`, `CAM_StartL1`, `CAM_startL0`, ...) **refused the parameters of test1's sensor step** on 11 frames in
+  a row, and the firmware then forces the restart. Each stage first prints a line `FW: <stage> Error 0x..` that names it. Kit 0.2's dump
+  looked for that log in the wrong place and found zeros.
+
+**What 0.3 changes:**
+
+- **`dump_info` (and the closing session of every test) now searches the camera core's whole log memory** for `FW:` lines and log areas,
+  and prints them first in the report, the ones naming a stage or an `Error` at the top. If it finds nothing it says so plainly (the log
+  may not survive the restart).
+- **Two new tests split test1 in two:**
+  - **`test3_tables_only`**: test1's sensor tables and stored records, with the camera's STOCK picture records. **Expected:** a normal
+    16:9 picture moved **up** by about 9 %, as test0. A restart here means the tables themselves are what the camera refuses.
+  - **`test4_timing_pair`**: all of test1 plus the sensor's second timing pair in the form the camera's own full-height mode uses.
+    **Expected if the camera takes it:** the whole 3:2 picture squeezed into the 16:9 view (things look about 16 % shorter).
+  - Put back with `test3_putback` / `test4_putback`, or a cold boot (needed anyway between the two tests).
+- All the step programs that change the sensor were rebuilt (each now also refuses test3's and test4's state); the encoder, output-size
+  and screen programs are byte for byte the same as in 0.2. The read-only check program is the same too; only the dump changed.
+
+**New order of work for 0.3 (please do not run `open_gate_apply` until these are known):**
+
+1. `check_readonly` (must say `VERDICT READY`).
+2. `test3_tables_only` from a cold boot, SteadyShot off, on a tripod. Set **Movie**, look at the rear screen, **record 2 seconds**. The
+   script then asks for an unplug and replug in Movie and runs the read-only dump itself (or run `dump_info` before you switch off).
+3. **Cold boot** (battery out for 10 seconds).
+4. `test4_timing_pair`: the same (Movie, look, record 2 seconds, the dump).
+5. Send **both dumps** (the newest folders in `windows/camera_private`, or the app's Export logs).
+
+**For EVERY test, please report:**
+
+- whether the picture **moved up** compared with stock, or what the framing looked like;
+- the **format and frame rate** you used (24p / 25p / 30p; XAVC HS or XAVC S);
+- a **photo** of the rear screen;
+- whether the camera **restarted** (an odd or black picture for a few seconds, then a normal one).
+
+## Kit 0.2 (2026-11-30)
+
+Kit 0.2 fixed kit 0.1's `VERDICT NOT READY` on a stock A9 III 4.00. The camera has to show six code pages that
 prove it is an A9 III 4.00. One of them (0x13ac000) holds a few bytes the firmware writes while it runs, so it never matched on a
 real camera: the first tester's check said `identity: 8 same, 1 differ` with every other site stock. Kit 0.2 uses the next page
 (0x13ad000), which matched on that camera. Only the read-only check and dump programs changed; every write step is the same as in 0.1.
 If you ran 0.1: nothing was written (a NOT READY check stops before any write). Run `check_readonly` again with 0.2.
+
+## What the kit is for
 
 What it aims for: a true **3840 x 2560 (3:2) recording of the whole sensor** in XAVC HS 4K, XAVC S 4K and XAVC S-I 4K at 24p (23.98p), or
 25p on a PAL camera, with the rear screen showing the picture at 3:2. 29.97p is a separate, later option (`open_gate_apply_rate30`).
@@ -28,8 +76,7 @@ nobody has seen yet:
   different sensor) a full-height change applied cleanly, and then the camera core restarted itself as soon as the 4K movie view ran. That
   restart is harmless (the change is in memory only, and the camera comes back completely stock), but it is quick and easy to miss.
 
-So please run, in this order: **`check_readonly`**, **`dump_info`**, **`test0_sensor_band`** first, and only then **`open_gate_apply`**.
-Report what you see after each.
+(Kit 0.3: test0 has run; test1's restart is explained above. The order now is the one in "Kit 0.3" above.)
 
 **test0 is the gentle one.** It changes only which sensor setting the 4K modes use (and its read-out rows); the rest of the camera keeps
 asking for its usual 3840 x 2160 picture. **Expected: the stock 3840 x 2160 picture moves UP by about 9 % of its height** (more visible
@@ -56,7 +103,7 @@ happened. After a restart the camera is stock again; nothing needs putting back.
 | Linux | `linux/setup.sh` | `linux/*.sh` (live runs ask for your password: the card's USB driver has to be taken over) |
 | Android | install `android/A9III-OpenGate.apk`, connect the camera with a USB-C cable (phone as host) | buttons in the app |
 
-The Android app (0.1) sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on
+The Android app (0.3; it has the Test 3 and Test 4 buttons) sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on
 2026-11-29). It has not run on a phone with an A9 III.
 
 Every launcher accepts `--dry-run` (shows what would be sent; sends nothing) and `--selftest`.
@@ -86,7 +133,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work
+## Order of work (kit 0.2; for kit 0.3 see "Kit 0.3" at the top: test3, cold boot, test4, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
@@ -138,8 +185,9 @@ then send the folder (see below). The dump copies the camera's own logs, which n
 These come from the port notes (`PORT_NOTES.md`); a camera run answers them:
 
 - whether the camera core runs the full-height sensor setting under a movie mode (test0);
-- the sensor's second timing pair: the full-height mode uses 660 x 1820, the 4K modes 330 x 3640 (the same product). The kit keeps the 4K
-  modes' pair; if test0 fails, a variant with the other pair is the next thing to try;
+- the sensor's second timing pair: the full-height mode uses 660 x 1820, the 4K modes 330 x 3640 (the same product). The open gate keeps
+  the 4K modes' pair; `test4_timing_pair` tries the other one;
+- which camera-core stage refused test1 (the `FW:` line kit 0.3's dump looks for);
 - a few dark columns at the left and right edges are possible (the full-height setting was made for a 6000-wide read-out);
 - autofocus at full height (the phase-detect layouts were extended by rule; a few fields that follow no rule were kept), and heat;
 - the default (squeezed) design's output could come out **3840 x 2466** instead of 3840 x 2560, if the camera's 4K movie request takes a
@@ -151,13 +199,14 @@ These come from the port notes (`PORT_NOTES.md`); a camera run answers them:
 
 Zip `windows/camera_private` (every OS writes there; the Android app has an Export logs button) and say:
 
-- what the screen showed in Movie after test0 (a phone photo helps), and whether the camera restarted,
+- for each test: whether the picture moved up / the framing, the format and frame rate, a phone photo of the screen, and whether the
+  camera restarted,
 - for a recording: the file's resolution and whether the picture is the whole 3:2 frame,
 - the `panel types:` line.
 
 ## What is inside
 
-`windows/tools` holds everything every OS runs: the session scripts, 21 pinned helper libraries with their C source and build scripts,
+`windows/tools` holds everything every OS runs: the session scripts, 25 pinned helper libraries with their C source and build scripts,
 the designs (JSON: every byte each step changes, with the stock bytes it must find first), the builders and emulations that produced
 them, and a pinned copy of Sony-PMCA-RE for the USB service login. `PORT_NOTES.md` has the technical summary.
 

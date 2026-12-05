@@ -459,10 +459,7 @@ static const struct dump_range dump_ranges[] = {
 #define KLOG_ADDR_TEXT "klog.addr=0x400040000"
 #define KLOG_SIZE_TEXT "klog.size=0x40000"
 #define ULOG_RESERVE "memrsv=0x01000000@0x405000000"
-#define ULOG_SUB_PHYS 0x40510ffc4UL
-#define ULOG_SUB_TOTAL 0xb6738U
-static const struct camlog_area { const char *name; unsigned long phys; unsigned int size; } camlogs[] = {
-    { "camlog_last", 0x405150054UL, 0x2024 },
-    { "camlog_first", 0x40517209cUL, 0xa044 },
-};
+#define ULOG_WBIMEM "wbimem=0x00780000@0x405000000"
+#define ULOG_PHYS 0x405000000UL
+#define ULOG_SIZE 0x780000UL
 #endif

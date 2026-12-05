@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=0.2"
+set "VERSION=0.3"
 title A9 III window - kit %VERSION%
 echo ==== A9 III window, kit %VERSION% ====
 rem The desktop window of this kit: the launchers' applies with buttons and boxes (desktop\README.md). Run setup.cmd first.

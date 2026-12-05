@@ -128,6 +128,20 @@ SIZES_BY_BUILD["fx2_101"] = {
                           "goes_with": "the FX2 kit's real 5760x3840 open-gate state (dmmwb4688_fx2_v1, og57n_fx2_v1 or og57n880_fx2_v1, og57cp_fx2_v3 in "
                                        "coprocessor RAM; ogfile57r300m1_fx2_v4 or _v3 on the main processor), applied as one more level 19 step after it",
                           "after": "ogfile57r300m1_fx2_v4"}}
+# A7C II 2.01 (2026-12-01, fork F2 SI, modding/OGSI_PORT.md): both designs, as the FX2's. Tables as build_ogfile.OTHER_BUILDS["a7c2_201"] (the A7 IV's
+# 689 descriptors and profiles byte for byte, + 0xdf50; the A7CR's tables are these at the same offsets); m_vpcSt found by content (the A7 IV's 14 rows
+# at 0x2e3738, once: the same place as the A7CR's). The A7C II's matcher 0x222960 is the A7 IV's 0x21b780 whole body (the A7CR's, see
+# run_ogfile_emu_a7cr.py), so first_match() is its scan.
+VPCS["a7c2_201"] = 0x2E3738
+SIZES_BY_BUILD["a7c2_201"] = {
+    "ogfilesi2560_c2_v1": {"raster": (3840, 2560), "shape": "ogfile2560_hs_s_c2_v2",
+                           "goes_with": "the A7C II kit's 3840x2560 open-gate state (ogsq_c2_v1 or ogsq880_c2_v1, outsz2560_c2_v1 in coprocessor RAM; "
+                                        "ogfile2560_hs_s_c2_v2 or _v1 on the main processor), applied as one more level 19 step after it",
+                           "after": "ogfile2560_hs_s_c2_v2"},
+    "ogfilesi57_c2_v1": {"raster": (5760, 3840), "shape": "ogfile57_v1",
+                         "goes_with": "the A7C II kit's real 5760x3840 open-gate state (og57n_c2_v1 or og57n880_c2_v1, og57cp_c2_v3 in coprocessor RAM; "
+                                      "ogfile57r300m1_c2_v4 on the main processor), applied as one more level 19 step after it",
+                         "after": "ogfile57r300m1_c2_v4"}}
 # A1 4.00 (ILCE-1, 2026-11-28, modding/A1_PORT_ENCODER.md): the 3840x2560 design only. Tables as build_ogfile.OTHER_BUILDS["a1_400"] (the A7 IV's
 # and A7S III's 689 descriptors and profiles byte for byte); m_vpcSt found by content (the A7 IV's and the A1 II's 14 rows at 0x2e32d8, once).
 # The A1's matcher 0x2213f4 is the A7 IV's whole body (build/avcam_fnport.py), so first_match() is its scan.
@@ -421,6 +435,15 @@ def main():
             out["while_applied"][3] = ("the MP4 headers say what the kit's encoder step makes them say for AVC 3840-wide formats (%dx%d with %s; "
                                        "3840x2160 with its --no-meta form); Sony's XML says 3840x2160" % (W1, H1, cfg["after"]))
             out["status"] = "built from the FX2 1.01 files and emulated on its own code (build/run_ogfile_emu_fx2.py); never run on an FX2"
+        elif BUILD == "a7c2_201":                         # the A7C II's words (2026-12-01)
+            out = {**{"build": BUILD, "camera": "ILCE-7CM2 (A7C II), firmware 2.01"}, **out}
+            if W1 == W0:
+                out["level"] = "the stock level bytes are kept (51, Level 5.1), as the A7C II's ogfile2560_hs_s_c2_v1 / v2 keep XAVC S 4K's"
+            out["memory"]["unit_type"] = ("4 (intra above 8,847,360 pixels; the A7C II's memory function 0x21a8a8 is the A7 IV's 0x2136c4 whole, emulated in "
+                                          "build/run_ogfile_emu_c2.py)")
+            out["while_applied"][3] = ("the MP4 headers say what the kit's encoder step makes them say for AVC 3840-wide formats (%dx%d with %s; "
+                                       "3840x2160 with its --no-meta form); Sony's XML says 3840x2160" % (W1, H1, cfg["after"]))
+            out["status"] = "built from the A7C II 2.01 files and emulated on its own code (build/run_ogfile_emu_c2.py); never run on an A7C II"
         elif BUILD == "a6700_200":                        # the A6700's words (2026-11-26)
             out = {**{"build": BUILD, "camera": "ILCE-6700 (A6700), firmware 2.00"}, **out}
             out["level"] = "the stock level bytes are kept (51, Level 5.1), as the A6700's ogfile2560_hs_s_a6700_v1 / v2 keep XAVC S 4K's"

@@ -7,10 +7,11 @@
 #   level 5/6   IMAGER 0x19555cc (the getter 0xa0f008 returns it; the A1 II's 0xa0b200 / 0x1790350), drive-parameter pointer at control
 #            +0x6bc (the constructor caller 0xa1195c builds the object in place at +0x6c4 and stores its pointer at 0xa11b84), stored record
 #            0x170 bytes (0xa134e6, the A1 II's). The headers set MULTI_REC: two stored records (0x820, 0x8c0), each in an NTSC and a PAL
-#            variant; every sensor step lists the same 24 record offsets (gen_a9m3_write.py).
+#            variant; every sensor step lists the same 28 record offsets (gen_a9m3_write.py; 24 before kit 0.3).
 #   level 19/20  av-cam.bin at physical 0x401000000 (kemco.txt: memrsv=0x01000000@0x401000000:ex)
 # Steps: L = open gate (5/6 sensor side ogsq_a9m3_v1, 16/17 output size, 19/20 encoder side with the MP4 header heights), R5/R6 = the
-# real-rows sensor step, B5/B6 = the band diagnostic (test0), N19 = the encoder side without the header heights, I = XAVC S-I 4K (19/20),
+# real-rows sensor step, B5/B6 = the band diagnostic (test0), F5/F6 = test3 (fhtab_a9m3_v1: L5's tables and stored records with the stock
+# picture records and phase-detect layouts, kit 0.3), Q5/Q6 = test4 (ogsqt_a9m3_v1: L5 plus the timing rows' second pair, kit 0.3), N19 = the encoder side without the header heights, I = XAVC S-I 4K (19/20),
 # M = the encoder side with 29.97p as well (19/20, in L19's place), J = XAVC S-I 4K with 29.97p as well (19/20, in I19's place), S = the
 # screen words for the 3:2 rear panel (16/17, lcdfill_a9m3_v1). M20 puts back L19's and N19's state too, J20 I19's (their sites are M19's /
 # J19's with the same bytes). No bottom-band design (no T5) on this body, no raw-write-buffer step (the stock buffer holds the 4,020-row
@@ -23,7 +24,7 @@ CC=(../../../work/venv_zig/Scripts/python.exe -m ziglang cc -target aarch64-linu
     -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -g0 -s -Wl,-z,max-page-size=4096)
 SENSOR=(-DIMAGER=0x19555ccUL -DCTRL_DRVPARAM=0x6bcU -DREC=0x170U)
 for L in 5 6; do
-  for PAIR in L:ogsq_a9m3_v1 R:ogh2560_a9m3_v1 B:fhband_a9m3_v1; do
+  for PAIR in L:ogsq_a9m3_v1 R:ogh2560_a9m3_v1 B:fhband_a9m3_v1 F:fhtab_a9m3_v1 Q:ogsqt_a9m3_v1; do
     S="${PAIR%%:*}"; D="${PAIR##*:}"
     "${CC[@]}" -DLEVEL=$L "-DSITES_H=\"expected_sites_$D.h\"" "-DDESIGN_LABEL=\"$D\"" "${SENSOR[@]}" readcheck.c "$SEN" -o "$H/libJit_a9m3_$S$L.so"
   done
@@ -40,4 +41,4 @@ for L in 19 20; do
 done
 "${CC[@]}" -DLEVEL=19 '-DMP_H="expected_mp_ogfile2560_hs_s_a9m3_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_N19.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 L16 L17 S16 S17 L19 L20 N19 I19 I20 M19 M20 J19 J20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 L16 L17 S16 S17 L19 L20 N19 I19 I20 M19 M20 J19 J20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

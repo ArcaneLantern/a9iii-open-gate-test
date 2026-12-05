@@ -1,6 +1,8 @@
 """A9 III (ILCE-9M3) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
 
-  python a9m3_apply.py test0 | test1 | test2  [--dry-run]                         (the diagnostics: run test0 first)
+  python a9m3_apply.py test3 | test4  [--dry-run]                                (kit 0.3: the next diagnostics, test3 first)
+  python a9m3_apply.py putback-test3 | putback-test4  [--dry-run]                 (F6 / Q6: put back that test only)
+  python a9m3_apply.py test0 | test1 | test2  [--dry-run]                         (the first diagnostics, run 2026-12-04)
   python a9m3_apply.py putback-test0  [--dry-run]                                 (B6: put back test0 only)
   python a9m3_apply.py apply    [--no-screen] [--no-meta] [--no-si] [--real-rows] [--rate30] [--dry-run]
   python a9m3_apply.py putback  [--no-screen] [--no-si] [--real-rows] [--dry-run]
@@ -37,10 +39,19 @@ and its part notes):
   - No raw-write-buffer step (the stock buffer holds the taller first stage, with a margin of 38 rows), no C-key preview routine, no
     De-Squeeze menu on this kit.
 
-  WHY test0 COMES FIRST. The camera core has never been seen running 0x5002's full-height set-up under a movie mode. On the A1 and A1 II
-  (another sensor) a full-height change applied cleanly, and then the camera core restarted itself as soon as the 4K movie pipeline ran:
-  the image stage waited for rows that never arrived ('S-Ele Refresh ng'). A restart is harmless (the patch is memory only; the camera
-  comes back stock). test0 asks the question with the least change:
+  WHAT THE FIRST RUN SHOWED (2026-12-04, kit 0.2). test0 survived Movie and a recording (with a magenta cast): the camera core accepts
+  0x5002's full-height set-up (column 7) under a 4K movie mode. test1 (L5) restarted the camera on Movie at pc 0x51118a, 'S-Ele Refresh
+  ng force exception': that is NOT rows that never came. The function counts frames on which a camera-core set-up stage (one of
+  CAM_ParamSetL0/L1/L2, CLV_ParamSet, Sync_SetCAM_IIFPre, Sync_SetCLV_IIFPre, CLV_Start, CAM_StartL1, CAM_startL0, ...) refused its
+  parameters, and forces the restart on the 11th. Each stage first logs `FW: <stage> Error 0x..`; kit 0.2's dump did not capture it.
+  KIT 0.3: the dump searches the camera core's whole log memory for those lines, and two tests split L5 in two:
+    test3  F5 only (fhtab_a9m3_v1): L5's tables and stored records (column map, read-out, stream-0 vertical, stream-1 678 phase-detect
+           rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. EXPECTED: a 16:9 picture moved up about 9%,
+           as test0. A restart: the tables are what a camera-core stage refuses.
+    test4  Q5 only (ogsqt_a9m3_v1): all of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz timing tables;
+           stored record +0x34 / +0x38 follow). A restart: send the dump, its FW: line names the stage.
+  Run test3, cold boot, then test4, each followed by the closing dump; do not run apply until these are known.
+  The first tests (kit 0.1 / 0.2), kept: A restart is harmless (the patch is memory only; the camera comes back stock).
     test0  B5 only (fhband_a9m3_v1): only the column map (9 -> 7) and 0x5002's read-out rows; the picture records and every other table
            stay stock, so the image stage asks only for its stock 3,396 rows and takes them from the top. EXPECTED if the sensor reads
            its full height: the stock 3840x2160 picture moves UP by about 9% of its height (more visible above, less below). Exactly the
@@ -48,6 +59,7 @@ and its part notes):
     test1  L5 only (the squeezed full-height sensor step, nothing else)
     test2  R5 only (the same read-out, the first scaler makes 4384x2560)
   each followed by the closing read-only dump (the launchers pass --movie-check). There is no bottom-band test (test5) on this body.
+  Every sensor step refuses a camera that holds another sensor step's state: put a test back (or cold boot) before the next.
 
   apply    L5 sensor side (ogsq_a9m3_v1), L16 output size (outsz2560_a9m3_v1), L19 encoder side (ogfile2560_hs_s_a9m3_v2), I19 XAVC S-I 4K
            (ogfilesi2560_a9m3_v1), S16 screen at 3:2 (lcdfill_a9m3_v1), after the read-only check in the same session. --no-screen leaves
@@ -87,12 +99,14 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.2"                           # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.3"                           # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
-         "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",)}
+         "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
+         # kit 0.3: L5 split in two (fhtab_a9m3_v1: its tables and stored records only; ogsqt_a9m3_v1: L5 with 0x5002's timing pair)
+         "test3": ("F5",), "putback-test3": ("F6",), "test4": ("Q5",), "putback-test4": ("Q6",)}
 WHOLE = ("apply", "putback")
-APPLYING = ("apply", "screen", "test0", "test1", "test2")
+APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4")
 RUNNER = HERE / "a9m3_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "still images (the Still/Movie/S&Q dial under the mode dial on Still; the mode dial on P, A, S or M)"
@@ -212,6 +226,8 @@ def movie_session(what):
         say("camera core returns the camera to stock, so the camera is now STOCK and what you saw after it was the stock picture.")
         for ln in a9m3_run.restart_lines(rs)[2:]:
             say(ln)
+        for ln in a9m3_run.fw_report_lines(f.get("fw"), limit=15):     # kit 0.3: the FW: line names the stage that refused
+            say(ln)
         say("This is a result, not a fault of the run: please send the newest folders in camera_private and say what the screen did")
         say("right after you set Movie (a few seconds of an odd picture, then black, then a normal picture is what a restart looks like).")
         say("!" * 78)
@@ -239,6 +255,10 @@ def movie_session(what):
     for ln in a9m3_run.panel_lines(f.get("panel")):
         say(ln)
     state = f.get("sensor_state") or ""
+    fw = f.get("fw")
+    if fw is not None:
+        for ln in a9m3_run.fw_report_lines(fw, limit=15):
+            say(ln)
     if what == "test2" or state.endswith("(R5)"):
         say("(After test2 or --real-rows the read-only check counts the two picture records as OTHER and says NOT READY: that is")
         say(" expected, they hold that step's bytes; the report names the design.)")
@@ -468,9 +488,11 @@ def main():
     if applying:
         say("NOTHING OF THIS KIT HAS RUN ON AN A9 III YET. The same method works on the A7 IV, A7S III and FX3; on the A9 III every step was")
         say("  checked against the A9 III's own firmware code and tables in emulation only. Possible outcomes are listed in README.md.")
-        if a.what in ("apply", "test1", "test2"):
-            say("  The camera core has never been seen running 0x5002's full-height sensor set-up in a movie mode. On the A1 and A1 II (another")
-            say("  sensor) a full-height change made the camera core restart itself in Movie. Run test0 first if you have not, and report it.")
+        if a.what in ("apply", "test1", "test2", "test3", "test4"):
+            say("  On 2026-12-04 test1 (L5) made the camera restart on Movie: a camera-core set-up stage refused L5's parameters. test3 and")
+            say("  test4 split L5 to find which part; the closing dump reads the camera core's FW: lines, which name the stage.")
+            if a.what in ("apply", "test1", "test2"):
+                say("  Run test3 and test4 first, and report them, before this.")
             say("  A restart is harmless (memory only: the camera comes back stock).")
         if a.real_rows:
             say("  --real-rows: the first scaler makes a 4384x2560 picture. Try it only after the default (squeezed) apply has worked on your camera,")
@@ -481,7 +503,7 @@ def main():
         say("It has to follow an apply or a test of this kit (with the same --real-rows choice; the encoder and screen steps put back whatever was applied).")
     say("A cold boot (battery out for 10 seconds) returns the camera to stock. The power switch is expected to do the same, but that is not")
     say("confirmed on an A9 III: so KEEP THE CAMERA SWITCHED ON from now until the script says it is finished.")
-    if a.what in ("apply", "test0", "test1", "test2"):
+    if a.what in ("apply", "test0", "test1", "test2", "test3", "test4"):
         say("SteadyShot: set it to OFF for every test (and say so in your report if you also try Active).")
         say("Before you go on: %s, a charged battery," % STILL)
         say("and a camera that was cold booted and has not been in Movie or S&Q since. (If it starts in Movie: set the dial to Still,")
@@ -524,6 +546,16 @@ def main():
         say("  SAME: exactly the stock framing -> the camera did not take the full-height set-up in this mode.")
         say("  A RESTART (an odd or black picture for a few seconds, then a normal one): stop here, and send the dump (the closing session")
         say("  reads why). Also report a dark band, lines or a colour cast. To put test0 back: test0_putback, or a cold boot.")
+    if a.what in ("test3", "test4"):
+        say("%s: only the sensor step %s is applied. Set MOVIE (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame, SteadyShot OFF; note which" % (a.what, steps[0]))
+        say("  format and frame rate you use), look at the rear screen and compare the framing with the stock view of the same scene (tripod):")
+        if a.what == "test3":
+            say("  EXPECTED: a normal 16:9 picture moved UP by about 9% of its height, as test0 (the picture records are stock).")
+        else:
+            say("  EXPECTED if the camera core takes it: the WHOLE 3:2 sensor picture squeezed into the 16:9 view (things look about 16% shorter).")
+        say("  Then record 2 seconds. The closing session (dump) follows: it reads whether the camera restarted and the camera core's FW: lines.")
+        say("  Please report: did the picture move up / what framing, the format and frame rate, a photo of the screen, and whether it restarted.")
+        say("  To put it back: %s_putback, or a cold boot (needed anyway before the next test)." % a.what)
     if a.what in ("test1", "test2"):
         say("%s: only the sensor step is applied. In Movie (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame), with SteadyShot OFF, look at the rear screen:" % a.what)
         if a.what == "test1":

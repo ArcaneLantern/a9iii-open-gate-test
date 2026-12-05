@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=0.2"
+set "VERSION=0.3"
 title A9 III open gate check readonly - kit %VERSION%
 rem A9 III (firmware 4.00): read-only check of the open-gate sites and the panel types. Verdict READY / NOT READY.
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest

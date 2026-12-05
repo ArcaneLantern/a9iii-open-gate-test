@@ -17,14 +17,22 @@ whole page, direction 0, into the allocated buffer is accepted). Cases, for both
                another body's files and coprocessor image                           -> identity DIFFERS, verdict NOT READY
   no-reserve   a command line without the av-cam reservation                        -> av-cam.bin not read, NOT READY
   no-logs      a command line that names neither log                                -> dump: both logs "not read", no log mapping, READY
-  log-header-bad the two log areas without their "RBUF" header                      -> dump: NOT AS EXPECTED printed, data still copied, READY
+  log-zeros    the camera core's log window all zeros                               -> dump: "nothing found" said plainly, READY
+  log-fw-only  FW: lines in the window but no RBUF header                           -> dump: the FW: lines listed (the fallback scan), READY
+  log-many-fw  250 FW: lines                                                        -> dump: "found 250", the last 200 listed, READY
+  test3, test4 (kit 0.3) the test3 (fhtab_a9m3_v1) / test4 (ogsqt_a9m3_v1) state    -> L5's table sites TARGET (test3: layouts and picture
+               records STOCK), the stored records OTHER (not counted), READY
   exists       a result file already present                                        -> nothing done
-Every case of the dump build also checks its log part: the 256 KB kernel log and the camera core's two areas copied raw and exactly, six
-read-only mappings all inside the two logs and all unmapped; the check build has no log part.
+Every case of the dump build also checks its log part (kit 0.3): the 256 KB kernel log copied raw and exactly; the camera core's whole
+log window 0x405000000..0x405780000 mapped once read-only, every RBUF header listed, the FW: lines found (the last 200), each RBUF area's
+data copied within the 512 KB budget (the large one cut to the part ending at its write position): the helper's text must equal what
+expected_ulog() (the same rules in Python) gives for the model's window, byte for byte; two read-only mappings, both unmapped. The check
+build has no log part.
 And the other way round, the check libraries of the other kits run on a stock A9 III: each must say NOT READY (an A9 III owner might run one
 of those kits, the A7R V's above all, whose files the A9 III's resemble; their apply scripts start only after a READY check).
 """
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -89,6 +97,10 @@ class Run(E.Run):
         uc.reg_write(R.UC_ARM64_REG_X0, ret)
         uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(R.UC_ARM64_REG_X30))
 
+    def on_map_read(self, uc, access, addr, size, value, _):
+        """Not noted here (kit 0.3): the dump reads the camera core's whole 7.5 MB log window, and noting every byte of it took gigabytes.
+        This kit's checks judge the mappings (map_log) and the result, not the bytes read."""
+
     def go(self):
         self.uc.reg_write(R.UC_ARM64_REG_SP, E.STACK - 0x1000)
         self.uc.reg_write(R.UC_ARM64_REG_X30, E.RET)
@@ -98,39 +110,104 @@ class Run(E.Run):
         return self
 
 
-# The dump build's two logs (a9m3read.c log_part), at the addresses the generated header carries (a9m3_expected.json "logs"): the kernel
-# log buffer, and the camera core's log subsystem with its two areas.
+# The dump build's logs (a9m3read.c log_part), at the addresses the generated header carries (a9m3_expected.json "logs"): the kernel
+# log buffer, and (kit 0.3) the camera core's whole log window, searched for RBUF headers and FW: lines.
 KLOG, KLOG_N = int(FACTS["logs"]["klog"][0], 16), FACTS["logs"]["klog"][1]
-ULOG_SUB, ULOG_TOTAL = int(FACTS["logs"]["ulog_subsystem"][0], 16), FACTS["logs"]["ulog_subsystem"][1]
-ULOG_LO = ULOG_SUB & ~0xFFF
-CAMLOGS = tuple((n, int(p, 16), s) for n, p, s in FACTS["logs"]["camlogs"])
-ULOG_END = max(p + s for _, p, s in CAMLOGS)
-ULOG_RESERVE = FACTS["logs"]["ulog_reserve"].encode()
-LOG_CMDLINE = b"klog.addr=%#x klog.size=%#x " % (KLOG, KLOG_N) + ULOG_RESERVE + b" "
-assert (KLOG, KLOG_N, ULOG_RESERVE) == (0x400040000, 0x40000, b"memrsv=0x01000000@0x405000000")       # kemco.txt of the 4.00 update
+ULOG_LO, ULOG_N = int(FACTS["logs"]["ulog_window"][0], 16), FACTS["logs"]["ulog_window"][1]
+ULOG_BUDGET, FW_KEEP, RBUF_MAX = FACTS["logs"]["ulog_budget"], FACTS["logs"]["fw_keep"], FACTS["logs"]["rbuf_max"]
+ULOG_RESERVE, ULOG_WBIMEM = FACTS["logs"]["ulog_reserve"].encode(), FACTS["logs"]["ulog_wbimem"].encode()
+LOG_CMDLINE = b"klog.addr=%#x klog.size=%#x " % (KLOG, KLOG_N) + ULOG_RESERVE + b" " + ULOG_WBIMEM + b" "
+assert (KLOG, KLOG_N, ULOG_RESERVE, ULOG_LO, ULOG_N) == (0x400040000, 0x40000, b"memrsv=0x01000000@0x405000000", 0x405000000, 0x780000)   # kemco.txt of the 4.00 update
+# The model's log window. "rbuf": three RBUF areas (the A1 II's two offsets and a large third one that the 512 KB budget cuts to the part
+# ending at its write position), lines of the form 0xbdf3e2 prints, a CamCore line, and one FW: line in free memory outside any area;
+# "fw-only": the FW: lines without any RBUF header; "zeros": nothing at all; "many-fw": 250 FW: lines (the last 200 are printed).
+FW_TEXT = (b"[  12.345] FW: CAM_ParamSetL1 Error 0x5\r\n", b"FW: Sync_SetCAM_IIFPre Error 0x12\r\n", b"[CamCore] FW: S_Ele Refresh ng\r\n")
+AREAS = ((0x150054, 0x2000, 0x180), (0x17209C, 0xA020, 0x9000), (0x300000, 0x80000, 0x7F000))     # (offset of the header, data size, write position)
 
 
 def klog_bytes():
     return bytes((k * 31 + 7) & 0xFF for k in range(KLOG_N))
 
 
-def camlog_text(name):
-    line = b"[%s] CamCore: AIF0 out[3840x2560] > memsize[3840x2462]\r\nFW: S-Ele Refresh ng\r\n" % name.encode()
-    return line
+_ULOG = {}
 
 
-def ulog_blob(header_ok=True):
-    """Physical ULOG_LO up to the end of area 3: the subsystem header, each area's 0x24-byte header and some text in its data."""
-    blob = bytearray(ULOG_END - ULOG_LO)
-    struct.pack_into("<III", blob, ULOG_SUB - ULOG_LO, 0x11223344, 3, ULOG_TOTAL)
-    for name, phys, size in CAMLOGS:
-        o = phys - ULOG_LO
-        data_va = 0x05000000 + (phys + 0x24 - 0x405000000)              # the data address as the camera core sees it (any value: printed, not checked)
-        magic = 0x46554252 if header_ok else 0
-        struct.pack_into("<IIIIII", blob, o, magic, data_va, size - 0x24, 0x40, 0, data_va + 0x100)
-        t = camlog_text(name)
-        blob[o + 0x24:o + 0x24 + len(t)] = t
-    return bytes(blob)
+def ulog_blob(kind="rbuf"):
+    """The whole window 0x405000000..0x405780000 as the model camera holds it."""
+    if kind in _ULOG:
+        return _ULOG[kind]
+    blob = bytearray(ULOG_N)
+    if kind in ("rbuf", "fw-only"):
+        for k, (o, size, wp) in enumerate(AREAS):
+            data_va = 0x05000000 + o + 0x24                     # the data address as the camera core sees it (any value: printed, not checked)
+            if kind == "rbuf":
+                struct.pack_into("<IIIIII", blob, o, 0x46554252, data_va, size, 0x40, 0, data_va + wp)
+            d = o + 0x24
+            for n in range(40):                                  # filler text, and the camera core's lines
+                line = b"\x00[%4d.%03d] area %d task CAM_VD_SEQUENCE frame %d\r\n" % (n, k, k, n)
+                blob[d:d + len(line)] = line
+                d += len(line)
+            for t in FW_TEXT + (b"CamCore: AIF0 out[3840x2560] > memsize[3840x2462]\r\n",):
+                blob[d:d + 1 + len(t)] = b"\x00" + t
+                d += 1 + len(t)
+            if size > 0x10000:                                   # the large area: text near its write position too (the part the dump keeps)
+                t = b"\x00FW: CLV_Start Error 0x3 (near the write position)\r\n"
+                blob[o + 0x24 + wp - 0x100:o + 0x24 + wp - 0x100 + len(t)] = t
+        t = b"\x00\x01FW: CAM_StartL1 Error 0x7 outside any area\x00"
+        blob[0x6F0001:0x6F0001 + len(t)] = t
+    elif kind == "many-fw":
+        for n in range(250):
+            t = b"\x00FW: CAM_ParamSetL%d Error 0x%x line %d\x00" % (n % 3, n, n)
+            blob[0x1000 + 0x40 * n:0x1000 + 0x40 * n + len(t)] = t
+    _ULOG[kind] = bytes(blob)
+    return _ULOG[kind]
+
+
+def expected_ulog(blob):
+    """What a9m3read.c's ulog_part prints for a window holding `blob` (the same rules, written again in Python)."""
+    out = [b"== camera core log memory: RBUF areas and FW: lines, read-only\n",
+           b"camlog window %s size %s (%s named) mapped\n" % (paddr(ULOG_LO), paddr(ULOG_N), ULOG_WBIMEM)]
+    rb = [m.start() for m in re.finditer(b"RBUF", blob) if m.start() % 4 == 0]
+    out.append(b"rbuf headers found %d%s\n" % (len(rb), b" (the first 64 listed)" if len(rb) > RBUF_MAX else b""))
+    rb = rb[:RBUF_MAX]
+    for r, o in enumerate(rb):
+        out.append(b"rbuf %d at %s header %s\n" % (r, paddr(ULOG_LO + o), blob[o:o + 0x24].hex().encode() if o + 0x24 <= ULOG_N else b"(cut by the window's end)"))
+    fw = []
+    for m in re.finditer(rb"[\x20-\x7e]+", blob):
+        at = m.group().find(b"FW:")
+        if at < 0:
+            continue
+        s = m.start() + at - 48 if at > 48 else m.start()
+        fw.append((s, min(m.end(), s + 200)))
+    out.append(b"fw lines found %d%s\n" % (len(fw), b", the last 200 follow (window order)" if len(fw) > FW_KEEP else b""))
+    for s, e in fw[-FW_KEEP:]:
+        out.append(b"fwline %s %s\n" % (paddr(ULOG_LO + s), blob[s:e]))
+    if not rb and not fw:
+        out.append(b"!! no RBUF header and no FW: line in the camera core's log memory: nothing found (the log may not survive the restart, or it is kept elsewhere)\n")
+    used = 0
+    for r, o in enumerate(rb):
+        if o + 0x24 > ULOG_N:
+            continue
+        size, = struct.unpack_from("<I", blob, o + 8)
+        room = ULOG_N - (o + 0x24)
+        wp = (struct.unpack_from("<I", blob, o + 20)[0] - struct.unpack_from("<I", blob, o + 4)[0]) & 0xFFFFFFFF
+        line = b"rbuf %d data size %s" % (r, paddr(size))
+        if not size or size > ULOG_N:
+            out.append(line + b" not plausible: not copied\n")
+            continue
+        size = min(size, room)
+        n, frm = size, 0
+        if n > ULOG_BUDGET - used:
+            n = ULOG_BUDGET - used
+            if n < wp <= size:
+                frm = wp - n
+        out.append(line + b" written up to %s copied from +%s %d bytes\n" % (paddr(wp), paddr(frm), n))
+        if not n:
+            continue
+        a = ULOG_LO + o + 0x24 + frm
+        out.append(b"== rbuf%d at %s raw %d bytes follow\n" % (r, paddr(a), n) + blob[o + 0x24 + frm:o + 0x24 + frm + n] + b"\n== rbuf%d end\n" % r)
+        used += n
+    return b"".join(out)
 
 
 ALL = ("sensor", "size", "enc", "screen")
@@ -139,7 +216,7 @@ ALL = ("sensor", "size", "enc", "screen")
 LIVE = Path(__file__).resolve().parents[3] / "evidence/a9m3/tester_2026-11-29/dump/CT6_20261129T205441Z_a9m3_dump"
 
 
-def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), system="ntsc", sensor="ogsq_a9m3_v1", logs=True, log_header_ok=True,
+def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), system="ntsc", sensor="ogsq_a9m3_v1", logs=True, ulog="rbuf",
           panel=(3, 2), live=False):
     """parts: which of the designs hold their new bytes ("sensor", "size", "enc", "screen"); enc: the encoder designs applied with "enc"."""
     cp = bytearray(ex(build, "nflasha8/cpapp-b.bin"))
@@ -189,7 +266,7 @@ def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), sys
     if exists:
         files[E.RESULT] = b"earlier result\n"
     phys = {FACTS["avcam_phys"]: bytes([0x5A]) * 0x1000 + bytes(av[0x1000:]),      # the first page is not as in the file on a camera (A7S III, 2026-11-21)
-            E.BUF_PHYS & ~0xFFF: bytes(0x2000), KLOG: klog_bytes(), ULOG_LO: ulog_blob(log_header_ok)}
+            E.BUF_PHYS & ~0xFFF: bytes(0x2000), KLOG: klog_bytes(), ULOG_LO: ulog_blob(ulog)}
     own = {lm_at: bytes(lm)}
     return files, dirs, phys, {"image": bytes(cp), "ram": ram}, own
 
@@ -210,9 +287,12 @@ def paddr(v):
     return b"0x" + b[k:].hex().encode()
 
 
+ULOG_KIND = {"log-zeros": "zeros", "log-fw-only": "fw-only", "log-many-fw": "many-fw"}
+
+
 def log_problems(which, case, r):
-    """The dump build copies the kernel log and the camera core's two log areas exactly, raw, through read-only mappings it unmaps again,
-    only when the command line names them; the check build has no log part at all."""
+    """The dump build copies the kernel log exactly, and searches the camera core's whole log window (kit 0.3) exactly as expected_ulog()
+    says, through two read-only mappings it unmaps again, only when the command line names them; the check build has no log part."""
     raw = r.writes.get(E.RESULT, b"")
     if which == "check":
         return ["the check build has a log part"] if b"== logs" in raw else []
@@ -221,17 +301,9 @@ def log_problems(which, case, r):
         return ["no log part in the dump"]
     if r.maps or r.fds:
         out.append("a mapping or descriptor left open: %s %s" % (r.maps, r.fds))
-    # the mappings this part makes: those in the kernel log's 256 KB or in the 16 MB the log module reserves; each must lie inside the
-    # kernel log or inside the subsystem header to the end of area 3
     log_maps = [(off, n) for off, n, prot, flags in r.map_log if KLOG <= off < KLOG + KLOG_N or 0x405000000 <= off < 0x406000000]
     if any(prot != 1 or flags != 1 for _, _, prot, flags in r.map_log):
         out.append("a mapping that is not read-only and shared")
-    if any(not (off + n <= KLOG + KLOG_N if off < 0x405000000 else ULOG_LO <= off and off + n <= (ULOG_END + 0xFFF) & ~0xFFF)
-           for off, n in log_maps):
-        out.append("a log mapping outside the two logs: %s" % [(hex(o), hex(n)) for o, n in log_maps])
-    if case not in ("no-logs",) and len(log_maps) != 6:          # klog; the subsystem header; per area its header and its data
-        out.append("log mappings: %s" % [(hex(o), hex(n)) for o, n in log_maps])
-    ulog = ulog_blob(case != "log-header-bad")
     if case == "no-logs":
         for w in (b"!! the kernel command line does not name klog.addr=0x400040000 klog.size=0x40000; the kernel log is not read\n",
                   b"!! the kernel command line does not reserve memory as memrsv=0x01000000@0x405000000; the camera core's log is not read\n"):
@@ -240,19 +312,25 @@ def log_problems(which, case, r):
         if log_maps:
             out.append("logs mapped although the command line does not name them")
         return out
-    want = [b"== klog at %s raw %d bytes follow\n" % (paddr(KLOG), KLOG_N) + klog_bytes() + b"\n== klog end\n",
-            b"camlog subsystem %s header 4433221103000000" % paddr(ULOG_SUB) + struct.pack("<I", ULOG_TOTAL).hex().encode() + b"  as expected\n"]
-    for name, phys, size in CAMLOGS:
-        o = phys - ULOG_LO
-        hdr = ulog[o:o + 0x24].hex().encode()
-        want.append(b"camlog area %s %s header %s" % (name.encode(), paddr(phys), hdr)
-                    + (b"  NOT AS EXPECTED\n" if case == "log-header-bad" else b"  as expected, written up to 0x0100\n"))
-        want.append(b"== %s at %s raw %d bytes follow\n" % (name.encode(), paddr(phys + 0x24), size - 0x24) + ulog[o + 0x24:o + size] + b"\n== %s end\n" % name.encode())
+    if sorted(log_maps) != [(KLOG, KLOG_N), (ULOG_LO, ULOG_N)]:            # the kernel log; the camera core's whole window, once
+        out.append("log mappings: %s" % [(hex(o), hex(n)) for o, n in log_maps])
+    kind = ULOG_KIND.get(case, "rbuf")
+    want = [b"== klog at %s raw %d bytes follow\n" % (paddr(KLOG), KLOG_N) + klog_bytes() + b"\n== klog end\n", expected_ulog(ulog_blob(kind))]
     for w in want:
         if w not in raw:
-            out.append("log copy not exact: %r" % w[:70])
-    if case == "stock" and b"CamCore: AIF0 out[3840x2560] > memsize[3840x2462]" not in raw:
-        out.append("the camera core's lines are not in the result")
+            out.append("log part not exact: %r" % w[:70])
+    if kind == "rbuf":
+        for w in (b"rbuf headers found 3\n", b"fw lines found 11\n", b" FW: CAM_ParamSetL1 Error 0x5\n", b" FW: CAM_StartL1 Error 0x7 outside any area\n",
+                  b"copied from +0xb020 475104 bytes\n", b"FW: CLV_Start Error 0x3 (near the write position)", b"CamCore: AIF0 out[3840x2560] > memsize[3840x2462]"):
+            if w not in raw:
+                out.append("missing %r" % w[:60])
+    if kind == "zeros" and b"nothing found (the log may not survive the restart" not in raw:
+        out.append("an empty window is not said plainly")
+    if kind == "fw-only" and (b"rbuf headers found 0\n" not in raw or b"fw lines found 11\n" not in raw):
+        out.append("the fallback scan without RBUF headers")
+    if kind == "many-fw" and (b"fw lines found 250, the last 200 follow" not in raw or raw.count(b"\nfwline ") != 200 or b"Error 0x31 line 49\n" in raw
+                              or b"Error 0x32 line 50\n" not in raw or b"Error 0xf9 line 249\n" not in raw):
+        out.append("250 FW: lines: not the last 200")
     return out
 
 
@@ -282,11 +360,15 @@ def main():
                  ("test0-pal", {"parts": ("sensor",), "sensor": "fhband_a9m3_v1", "system": "pal"}, ("VERDICT READY", "TARGET")),
                  ("panel-4x3", {"panel": (2, 2)}, ("VERDICT READY", "panel rear 2 viewfinder 2\n")),
                  ("panel-odd", {"panel": (0, 7)}, ("VERDICT READY", "panel rear 0 viewfinder 7\n")),
+                 ("test3", {"parts": ("sensor",), "sensor": "fhtab_a9m3_v1"}, ("VERDICT READY", "TARGET")),
+                 ("test3-pal", {"parts": ("sensor",), "sensor": "fhtab_a9m3_v1", "system": "pal"}, ("VERDICT READY", "TARGET")),
+                 ("test4", {"parts": ("sensor",), "sensor": "ogsqt_a9m3_v1"}, ("VERDICT READY", "TARGET")),
                  ("tester-live", {"live": True}, ("VERDICT READY", "STOCK")),
                  ("tester-live-applied", {"live": True, "parts": ALL}, ("VERDICT READY", "TARGET"))]
         cases += [(name, {"build": build}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")) for name, build in FOREIGN_BUILDS]
         cases += [("no-reserve", {"reserve": False}, ("VERDICT NOT READY", "av-cam.bin is not read")),
-                  ("no-logs", {"logs": False}, ("VERDICT READY",)), ("log-header-bad", {"log_header_ok": False}, ("VERDICT READY",)),
+                  ("no-logs", {"logs": False}, ("VERDICT READY",)), ("log-zeros", {"ulog": "zeros"}, ("VERDICT READY",)),
+                  ("log-fw-only", {"ulog": "fw-only"}, ("VERDICT READY",)), ("log-many-fw", {"ulog": "many-fw"}, ("VERDICT READY",)),
                   ("exists", {"exists": True}, ())]
         for case, kw, want in cases:
             r, text = run(lib, **kw)
@@ -315,6 +397,14 @@ def main():
                     problems.append("panel lines: %s" % lines(text, "panel "))
                 if case == "stock" and ("OTHER" in text.replace("OTHER (not counted", "") or "DIFFERS" in text or "!!" in text.split("== identity")[1]):
                     problems.append("a stock camera is not reported as all stock")
+                if case in ("test3", "test3-pal", "test4"):      # kit 0.3: L5's table sites TARGET (test3: the layouts and picture records STOCK)
+                    tg = sorted(ln.split()[1] for ln in text.split("\n") if ln.startswith("site ") and ln.endswith("  TARGET"))
+                    want_tg = sorted(["colmap", "readout", "window", "pdaf", "lc", "geometry"] + ([] if case.startswith("test3") else ["pd_layout_a", "pd_layout_b", "record_left", "record_right"]))
+                    recs = lines(text, "site stored_record_")
+                    if tg != want_tg or any(not ln.endswith(("  TARGET", "  STOCK")) for ln in lines(text, TABLES + ("site record_",))):
+                        problems.append("%s: TARGET sites %s" % (case, tg))
+                    if len(recs) != 2 or not all(ln.endswith("OTHER (not counted: filled at run time)") for ln in recs):
+                        problems.append("%s records: %s" % (case, [ln[-45:] for ln in recs]))
                 if case in ("stock-pal", "applied-pal", "test0-pal"):
                     recs = lines(text, "site stored_record_")
                     if len(recs) != 2 or not all(ln.endswith("OTHER (not counted: filled at run time)") for ln in recs):

@@ -10,7 +10,9 @@
           (the screen step's words and the two panel-type bytes are reported as well, not counted)
   dump    the same, plus kernel and memory facts, the coprocessor's logs and some of its tables (sensor registers, the register
           matrices and their column map, stored records, the scaler's state, the memory manager's records, the display: panel type, fit
-          word, frame tables, the picture-ratio constants), and the logs that show whether the camera restarted by itself
+          word, frame tables, the picture-ratio constants), the logs that show whether the camera restarted by itself, and (kit 0.3) the
+          camera core's `FW:` lines: its log memory searched whole (RBUF areas and every line holding "FW:"), printed first in the
+          report: after a restart the `FW: <stage> Error 0x..` line names the camera-core stage that refused its parameters
 
 Both read-only libraries only read. Each creates one file, its result, on the camera's RAM disk; this script fetches it. The
 library is written to the camera's service partition, loaded once, and deleted again in the same session.
@@ -43,29 +45,40 @@ import ct6_level1_run as R  # noqa: E402
 FIRMWARE, MODEL, BUILD = "4.00", "ILCE-9M3", "a9m3_400"
 S3 = HERE / "helper_a9m3"                      # this kit's folder (the name S3 is kept from s3_run.py)
 PINS = {"check": ("libJit_a9m3_check.so", "105a68bb599af7fd42aa0c8240af012205c565d273c4173e8ecff4b0219257d9"),      # a9m3read_v1 (2026-11-30)
-        "dump": ("libJit_a9m3_dump.so", "d15dbab525cb69ef6b792eadf3c05e48dea41ae06bafa848d0e0caaef7bf5f78")}       # + the pages and the two logs
+        "dump": ("libJit_a9m3_dump.so", "12411995162b001661ebf7f0ea15b1d56c0c436461959454120bf67b2e0ad36d")}       # + the pages and the logs (kit 0.3: the camera core's whole log window)
 LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.
-# Every sensor step (L5, R5, B5 and their put backs) lists the same 24 stored-record bytes, so each refuses the others' states
-# (helper_a9m3/gen_a9m3_write.py). There is no bottom-band test (test5) on this body.
+# Every sensor step (L5, R5, B5, F5, Q5 and their put backs) lists the same 28 stored-record bytes (24 before kit 0.3), so each refuses
+# the others' states (helper_a9m3/gen_a9m3_write.py: all 20 ordered pairs). There is no bottom-band test (test5) on this body.
 WRITE_STEPS = {
-    "L5": ("libJit_a9m3_L5.so", "cd35e37eb8a0caf2f0a330ced123d67c2450d99c87ae2b2b0ddd035d123768fc",
+    "L5": ("libJit_a9m3_L5.so", "ebe25d2ce806819aeca8f882767880a6199c1c78ca92b21b037637aef4e94e37",
            "apply the sensor-side design ogsq_a9m3_v1 (the 4K modes 0x820/0x8c0 switched to 0x5002's full-height sensor set-up, 6018x3996 "
            "unbinned: the column map, 5 table spans, 2 phase-detect layouts, 2 picture records squeezed into the stock 4384x2466 front end, "
            "the 2 stored records with 27/32)"),
-    "L6": ("libJit_a9m3_L6.so", "10a1e7992a95167a2467d9e4e528648d5073a49592d4ece2fe5fcb45cdcfbd63", "put back the sensor-side design ogsq_a9m3_v1"),
+    "L6": ("libJit_a9m3_L6.so", "14509d764050561d0e661ad7c0d5550a554d9499acdfb6b34a0fd7de67e0bf13", "put back the sensor-side design ogsq_a9m3_v1"),
     # R5/R6: the real-rows alternative (ogh2560_a9m3_v1): the same full-height read-out, the first scaler makes a 4384x2560 picture (the A7 IV's
     # ogh2560_v1 shape). Apply with --real-rows instead of L5; R6 puts it back (L6 refuses R5's picture records, and the reverse).
-    "R5": ("libJit_a9m3_R5.so", "bfe7031557ad86d48701370067990384d2cd4c33eba537dc81cee1ab2c94b463",
+    "R5": ("libJit_a9m3_R5.so", "3a2a38690698b0baa5a49ce14d968c4eb1ac84976cc1a612f19887a1d159a31a",
            "apply the sensor-side design ogh2560_a9m3_v1 (the same full-height read-out; the first scaler makes 4384x2560: real rows)"),
-    "R6": ("libJit_a9m3_R6.so", "ae6aafb8dad9f9c8dfc8234b22eeba2db5e6dde18cde743caa83c72a353a5bd0", "put back the sensor-side design ogh2560_a9m3_v1"),
+    "R6": ("libJit_a9m3_R6.so", "8c02ec02cba04b33595652b9f63d3663a99bc72ea2cad656e58ed38f71e6c225", "put back the sensor-side design ogh2560_a9m3_v1"),
     # B5/B6 (test0): fhband_a9m3_v1, the first diagnostic: only the column map (9 -> 7, 0x5002's full-height set-up) and 0x5002's read-out
     # rows; every other table, the layouts and the picture-record pair stock (the first stage keeps its stock 3,396 rows and takes the
     # first lines the sensor sends): the stock 3840x2160 picture moves UP by about 9% of its height if the sensor reads its full height.
-    "B5": ("libJit_a9m3_B5.so", "d1691ea17a5b640ac8ad37677c7ffa711eb8b23435c2502a8ec322c00830a809",
+    "B5": ("libJit_a9m3_B5.so", "b69e0354c15e3f5e281309146e4afadce06a15afe3effb91ba9d3e8ee75b6142",
            "apply the diagnostic sensor step fhband_a9m3_v1 (the column map and the read-out rows of 0x5002's full-height set-up; everything else stock: test0)"),
-    "B6": ("libJit_a9m3_B6.so", "887ba44731c2f0314c7cf7779549d0ac824d233e2d65ccee8ea494c02c2882b7", "put back the diagnostic sensor step fhband_a9m3_v1"),
+    "B6": ("libJit_a9m3_B6.so", "eb1aa19344bf5759c58ec8261428121ea3ca968fd94cf9f64403063dd5668898", "put back the diagnostic sensor step fhband_a9m3_v1"),
+    # F5/F6 (test3, kit 0.3): fhtab_a9m3_v1 = L5's tables and stored records (column map 9 -> 7, read-out, stream-0 vertical, stream-1 678
+    # phase-detect rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. Expected: a 16:9 picture moved up
+    # about 9 % as test0. A restart: the tables themselves are what a camera-core stage refuses.
+    "F5": ("libJit_a9m3_F5.so", "17392e2698cfcde82b99ad6c3a6cf58c61b25103c6f0f6a9c6d1e2030df91090",
+           "apply the diagnostic sensor step fhtab_a9m3_v1 (L5's 6 table sites and its stored records, stock picture records and phase-detect layouts: test3)"),
+    "F6": ("libJit_a9m3_F6.so", "abfcae7a23945c861210157cadc45dc2cf03fbe88dc374ebd436861164e07d2e", "put back the diagnostic sensor step fhtab_a9m3_v1 (test3)"),
+    # Q5/Q6 (test4, kit 0.3): ogsqt_a9m3_v1 = the whole of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz
+    # timing tables' rows of 0x820 / 0x8c0: 330 x V2 -> 660 x V2 / 2; stored record +0x34 / +0x38 follow).
+    "Q5": ("libJit_a9m3_Q5.so", "72c821f78bb0b37c760d2f819e3144dfd4f80da6987eec1da978dbabc6f1fefe",
+           "apply the sensor-side design ogsqt_a9m3_v1 (L5 plus the timing rows' second pair in 0x5002's form: 12 sites and the 2 stored records: test4)"),
+    "Q6": ("libJit_a9m3_Q6.so", "22a21d8337c7078699e67fc937761bf0e88ef2712e7cbb261b189968cf9ceaa0", "put back the sensor-side design ogsqt_a9m3_v1 (test4)"),
     "L16": ("libJit_a9m3_L16.so", "569fe0191d574ca152273e66826c07de45f449b276355021659a7d675cf83ef4", "apply the output size outsz2560_a9m3_v1 (one word: 3840x2160 -> 3840x2560)"),
     "L17": ("libJit_a9m3_L17.so", "847fcd76066a18f363689e292ba3dc8e8415b9ce825cea8c8d097962bed9e8e9", "put back the output size outsz2560_a9m3_v1"),
     # L19: the encoder side with the MP4 header heights (ogfile2560_hs_s_a9m3_v2: tkhd, stsd and Sony's PROF say 3840x2560), 23.98p and 25p.
@@ -89,12 +102,13 @@ WRITE_STEPS = {
     "S17": ("libJit_a9m3_S17.so", "e43a090689709a5401b7436e5df1e054ffc895308314c7afa74abebcedccf21f", "put back the screen words lcdfill_a9m3_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records
 RECORD_SITES = ("record_left", "record_right")
 BAND_SITES = ("readout", "colmap")                                   # test0 (B5): the column map and the read-out rows only
+TABLES_ONLY = ("window", "pdaf", "lc", "readout", "geometry", "colmap")   # test3 (F5): L5's tables, the layouts and picture records stock
 PANEL_NAMES = {1: "16:9", 2: "4:3", 3: "3:2"}
 
 
@@ -125,8 +139,14 @@ def expected():
 
 # ------------------------------------------------------------ reading a result
 
-LOG_BLOCK = re.compile(rb"^== (klog|camlog_last|camlog_first) at (0x[0-9a-f]+) raw (\d+) bytes follow\n", re.M)
-LOG_WORDS = ("CamCore", "AIF", "S-Ele", "memsize", "force exception", "Lost CAMOUT", "Refresh ng")
+# The raw blocks: the kernel log, and (kit 0.3) the data of each RBUF area of the camera core's log memory (kit 0.1 / 0.2 dumps have
+# camlog_last / camlog_first instead: still read)
+LOG_BLOCK = re.compile(rb"^== (klog|camlog_last|camlog_first|rbuf\d+) at (0x[0-9a-f]+) raw (\d+) bytes follow\n", re.M)
+LOG_WORDS = ("CamCore", "AIF", "S-Ele", "S_Ele", "memsize", "force exception", "Lost CAMOUT", "Refresh ng", "FW:")
+# The camera-core stages that set the flag S-Ele Refresh counts (0x1bd4754, set only by 0xbc261c), each after logging
+# `FW: <name> Error 0x%x` (evidence/a9m3/tester_2026-12-04/ANALYSIS.md); the report lists FW: lines naming them, or Error, first
+FW_KEY_WORDS = ("Error", "S_Ele", "S-Ele", "ParamSet", "IIFPre", "Start", "CLV_", "CAM_")
+FW_LINE = re.compile(r"^fwline (0x[0-9a-f]+) (.*)$")
 
 
 def split_logs(data):
@@ -149,7 +169,7 @@ def log_lines(logs, limit=40):
     """The log lines that say why the camera core refreshed or restarted (CamCore, AIF, S-Ele, memsize ...): camera core first, then the
     kernel log; each line once, non-printing bytes dropped."""
     out = []
-    for name in ("camlog_first", "camlog_last", "klog"):
+    for name in sorted((n for n in logs if n.startswith("rbuf")), key=lambda n: int(n[4:])) + ["camlog_first", "camlog_last", "klog"]:
         blob = logs.get(name, b"")
         for raw in re.split(rb"[\r\n\x00]+", blob):
             ln = "".join(ch for ch in raw.decode("utf8", "replace") if " " <= ch <= "~").strip()
@@ -173,11 +193,61 @@ def log_lines(logs, limit=40):
 #                exception, with the register dump, the task and the cause (both texts are in the A9 III's image: 0x65c3f5, 0x65c419)
 # The pc named here is this body's own: the store through address 0 in its S-Ele Refresh function (0x511104, the A1 II's 0x509bf0; text
 # 0x511228), read from the 4.00 image (evidence/a9m3/dmm/dump_addresses_a9m3.json); the A7R V's is 0x4a22be, the A1's 0x42b1ba.
-CRASH_SITES = {0x51118A: "the firmware's own 'S-Ele Refresh ng force exception' (function 0x511104): the image stage waited for a frame's "
-                         "rows that never came, 11 times (counter 0x1b19aa0); the A1's and A1 II's full-height runs ended the same way"}
+CRASH_SITES = {0x51118A: "the firmware's own 'S-Ele Refresh ng force exception' (function 0x511104): a camera-core set-up stage (one of "
+                         "CAM_ParamSetL0/L1/L2, CLV_ParamSet, Sync_SetCAM_IIFPre, Sync_SetCLV_IIFPre, CLV_Start, CAM_StartL1, CAM_startL0, ...) "
+                         "refused its parameters on 11 frames in a row (counter 0x1b19aa0); the camera core's 'FW: <stage> Error 0x..' line in "
+                         "the dump names which"}
 KLOG_RUN = re.compile(rb"[\x20-\x7e\t]{4,}")
 KLOG_TIME = re.compile(r"^\[\s*(\d+\.\d+)\]\s?(.*)$")
 CRASH_WORDS = ("REMOTE Exception", "Kernel panic", "Internal error", "Oops", "watchdog", "Exception detected")
+
+
+def fw_report(lines):
+    """The dump's camera-core log search (kit 0.3, a9m3read.c ulog_part): the RBUF headers it found, the `FW:` lines (the last 200 in
+    the window, with their physical addresses), the key ones first (Error, S_Ele / S-Ele, ParamSet, IIFPre, Start ...), and whether it
+    found nothing. None for a result without that part (the check, or an older dump)."""
+    if not any(ln.startswith("== camera core log memory") for ln in lines):
+        return None
+    pick = lambda start: next((ln for ln in lines if ln.startswith(start)), None)
+    fw = []
+    for ln in lines:
+        m = FW_LINE.match(ln)
+        if m:
+            fw.append((m.group(1), m.group(2)))
+    key = [x for x in fw if any(w in x[1] for w in FW_KEY_WORDS)]
+    found = re.match(r"fw lines found (\d+)", pick("fw lines found") or "")
+    rbs = re.match(r"rbuf headers found (\d+)", pick("rbuf headers found") or "")
+    return {"window": pick("camlog window"), "rbuf_found": int(rbs.group(1)) if rbs else None,
+            "rbuf_headers": [ln for ln in lines if re.match(r"rbuf \d+ at 0x", ln)],
+            "rbuf_copies": [ln for ln in lines if re.match(r"rbuf \d+ data size ", ln)],
+            "fw_found": int(found.group(1)) if found else None, "fw_lines": fw, "fw_key": key,
+            "nothing": any(ln.startswith("!! no RBUF header and no FW: line") for ln in lines),
+            "not_read": pick("!! the kernel command line does not reserve memory as memrsv")}
+
+
+def fw_report_lines(fr, limit=None):
+    """The report's lines about the camera core's FW: lines, printed first in a dump's report."""
+    if fr is None:
+        return []
+    if fr["not_read"]:
+        return ["camera core log: not read (%s)" % fr["not_read"][3:]]
+    if fr["window"] and "NOT MAPPED" in fr["window"]:
+        return ["camera core log: %s" % fr["window"]]
+    out = ["camera core log memory (0x405000000..0x405780000): %s RBUF header(s), %s FW: line(s) found"
+           % (fr["rbuf_found"], fr["fw_found"])]
+    if fr["nothing"] or not fr["fw_lines"]:
+        out.append("  NOTHING FOUND: no FW: line in the camera core's log memory (it may not survive the restart, or it is kept elsewhere)")
+    else:
+        key = fr["fw_key"]
+        out.append("  FW: lines naming a stage, an Error, S-Ele, ParamSet, IIFPre or Start (%d), the newest in the window last:" % len(key))
+        out += ["    %s  %s" % x for x in (key if limit is None else key[-limit:])] or ["    (none)"]
+        rest = [x for x in fr["fw_lines"] if x not in key]
+        if rest:
+            out.append("  the other FW: lines (%d):" % len(rest))
+            out += ["    %s  %s" % x for x in (rest if limit is None else rest[-limit:])]
+    out += ["  " + ln for ln in fr["rbuf_headers"]]
+    out += ["  " + ln for ln in fr["rbuf_copies"]]
+    return out
 
 
 def text_runs(blob):
@@ -246,15 +316,21 @@ def restart_lines(r):
     return lines
 
 
-def sensor_state(sites, records):
-    """Which sensor step the hard sensor sites show: from the eight table / column-map / layout sites and the two picture records."""
+def sensor_state(sites, records, stored=None):
+    """Which sensor step the hard sensor sites show: from the eight table / column-map / layout sites and the two picture records, and
+    (kit 0.3) the stored records' state, which tells test4 (Q5: the timing rows' pair, not a site the check lists) from L5."""
     st = {s["name"]: s["state"] for s in sites}
     tab = [st.get(n, "") for n in TABLE_SITES]
     rec = [st.get(n, "") for n in RECORD_SITES]
+    stored = list((stored or {}).values())
     if all(x == "STOCK" for x in tab + rec):
         return "stock"
     if all(x == "TARGET" for x in tab + rec):
+        if stored and all(v.startswith("test4") for v in stored):
+            return "test4 (Q5: L5 with the timing rows' second pair in 0x5002's form)"
         return "open gate (L5)"
+    if all(st.get(n) == ("TARGET" if n in TABLES_ONLY else "STOCK") for n in TABLE_SITES) and all(x == "STOCK" for x in rec):
+        return "test3 (F5: L5's tables and stored records, the picture records and phase-detect layouts stock)"
     if all(st.get(n) == ("TARGET" if n in BAND_SITES else "STOCK") for n in TABLE_SITES) and all(x == "STOCK" for x in rec):
         return "test0 (B5: the column map and the read-out rows only)"
     if all(x == "TARGET" for x in tab) and records and len(set(records.values())) == 1:
@@ -296,7 +372,7 @@ def check_result(data):
     # a picture record that is neither stock nor the default design's: which of the kit's other sensor designs it is (by its SHA-256)
     known = reference().get("picture_records", {})
     s3["picture_records"] = {n: known.get(n, {}).get(hashlib.sha256(other[n]).hexdigest(), "not a design of this kit") for n in RECORD_SITES if n in other}
-    s3["sensor_state"] = sensor_state(sites, s3["picture_records"]) if sites else None
+    s3["sensor_state"] = sensor_state(sites, s3["picture_records"], s3["stored_records"]) if sites else None
     pm = re.search(r"^panel rear (\d+) viewfinder (\d+)$", text, re.M)
     s3["panel"] = {"rear": int(pm.group(1)), "evf": int(pm.group(2))} if pm else None
     cmd = re.search(r"== file /proc/cmdline\n(.*?)\n== end", text, re.S)
@@ -307,18 +383,20 @@ def check_result(data):
     s3["logs"] = {k: len(v) for k, v in logs.items()}
     s3["log_headers"] = [ln for ln in lines if ln.startswith("camlog ")]
     s3["log_lines"] = log_lines(logs)
+    s3["fw"] = fw_report(lines)
     s3["restart"] = restart_evidence(logs, pages)
     return {"bytes": len(raw_bytes), "sha256": hashlib.sha256(raw_bytes).hexdigest(), "header_ok": head.startswith("a9m3read ") and "ILCE-9M3 4.00" in head,
             "euid": "not read", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(s3["problem_lines"]), "complete": "== done" in lines[-3:],
             "s3": s3, "_pages": pages, "_logs": logs}
 
 
-RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_records_design_test0"))
+RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_records_design_test0"), ("test3", "stored_records_design_test3"),
+                  ("test4", "stored_records_design_test4"))
 
 
 def record_state(mode, rec):
-    """What one stored record holds at the designs' offsets: stock, applied (L5 and R5 write the same stored-record bytes) or test0 (B5),
-    and in which timing variant (NTSC 60 Hz / PAL 50 Hz). On this body no byte a design changes differs between the variants: the
+    """What one stored record holds at the designs' offsets: stock, applied (L5 and R5 write the same stored-record bytes), test0 (B5),
+    test3 (F5) or test4 (Q5), and in which timing variant (NTSC 60 Hz / PAL 50 Hz). On this body no byte a design changes differs between the variants: the
     variant guards (the frame-period bytes the write steps check as well) tell them apart."""
     ref = reference()
     every = sorted({int(x, 16) for _, key in RECORD_DESIGNS for x in ref[key][mode]["offsets_that_differ"]} | {int(x, 16) for x in ref["record_variant_guards"]})
@@ -561,14 +639,29 @@ def selftest(lib):
                   and dp.get("panel_types", {}).get("rear") == 3 and dp.get("ratio_constants", "").startswith("9/16 (stock"),
                   "dump: the display pages decode (fit word, the 7 screen words, panel types, the picture-ratio constants)")
             lg = r.get("result", {}).get("_logs", {})
-            check(f.get("logs") == {"klog": 0x40000, "camlog_last": 0x2000, "camlog_first": 0xA020} and len(lg.get("klog", b"")) == 0x40000
-                  and len(f.get("log_headers", [])) == 3 and all("as expected" in ln for ln in f["log_headers"])
+            check(f.get("logs") == {"klog": 0x40000, "rbuf0": 0x2000, "rbuf1": 0xA020, "rbuf2": 0x73FE0} and len(lg.get("klog", b"")) == 0x40000
                   and any("CamCore: AIF0 out[3840x2560] > memsize[3840x2462]" in ln for ln in f.get("log_lines", []))
-                  and f["log_lines"][0].startswith("camlog_first: "),
-                  "dump: the kernel log and the camera core's two log areas are cut out by their byte counts, the CamCore lines found")
+                  and f["log_lines"][0].startswith("rbuf0: "),
+                  "dump: the kernel log and the camera core's three RBUF areas (the large one cut to the 512 KB budget) are cut out by their byte counts, the CamCore lines found")
+            fw = f.get("fw") or {}
+            check(fw.get("rbuf_found") == 3 and fw.get("fw_found") == 11 and len(fw.get("fw_lines", [])) == 11 and len(fw.get("rbuf_headers", [])) == 3
+                  and any(x[1].endswith("FW: CAM_ParamSetL1 Error 0x5") for x in fw.get("fw_key", []))
+                  and any("Sync_SetCAM_IIFPre Error 0x12" in x[1] for x in fw["fw_key"]) and not fw.get("nothing")
+                  and fw_report_lines(fw)[1].startswith("  FW: lines naming a stage") and "FW: CAM_ParamSetL1 Error 0x5" in "\n".join(fw_report_lines(fw)),
+                  "dump: the camera core's log memory: 3 RBUF headers, 11 FW: lines with their addresses, the stage errors listed first")
             check(f.get("restart", {}).get("state") != "restarted", "dump: the emulated camera's logs are not read as a restart")
     # which sensor step the sites show, on canned site lines (the emulator's cases, helper_a9m3/emu_a9m3.py, cover the real helper)
     mk = lambda tg, rec: [{"name": n, "state": "TARGET" if n in tg else "STOCK"} for n in TABLE_SITES] + [{"name": n, "state": rec} for n in RECORD_SITES]
+    check(sensor_state(mk(TABLES_ONLY, "STOCK"), {}, {m: "test3 (NTSC)" for m in DESIGN_MODES}).startswith("test3 (F5")
+          and sensor_state(mk(TABLE_SITES, "TARGET"), {}, {m: "test4 (PAL)" for m in DESIGN_MODES}).startswith("test4 (Q5")
+          and sensor_state(mk(TABLE_SITES, "TARGET"), {}, {m: "applied (NTSC)" for m in DESIGN_MODES}) == "open gate (L5)",
+          "kit 0.3: the sensor sites with the stored records are read as test3 (F5) or test4 (Q5)")
+    nothing = fw_report(["== camera core log memory: RBUF areas and FW: lines, read-only", "rbuf headers found 0", "fw lines found 0",
+                         "!! no RBUF header and no FW: line in the camera core's log memory: nothing found (...)"])
+    check(nothing["nothing"] and any("NOTHING FOUND" in ln for ln in fw_report_lines(nothing)) and fw_report(["== summary"]) is None,
+          "kit 0.3: a dump whose camera-core log search found nothing says so plainly; a result without that part has no FW: section")
+    check("refused its parameters on 11 frames in a row" in CRASH_SITES[0x51118A] and "rows that never" not in CRASH_SITES[0x51118A],
+          "kit 0.3: pc 0x51118a is reported as a camera-core stage that refused its parameters (named by its FW: line), not as missing rows")
     check(sensor_state(mk((), "STOCK"), {}) == "stock" and sensor_state(mk(TABLE_SITES, "TARGET"), {}) == "open gate (L5)"
           and sensor_state(mk(BAND_SITES, "STOCK"), {}).startswith("test0")
           and sensor_state(mk(TABLE_SITES, "OTHER"), {n: "ogh2560_a9m3_v1" for n in RECORD_SITES}).endswith("(R5)")
@@ -581,7 +674,7 @@ def selftest(lib):
                 sr = ref[key][mode][v]
                 if record_state(mode, bytes.fromhex(sr["stock"])) != "stock (%s)" % v.upper() or record_state(mode, bytes.fromhex(sr["design"])) != "%s (%s)" % (label, v.upper()):
                     raise AssertionError("self-test failed: stored record %s %s %s is not told apart" % (mode, label, v))
-    done.append("the stored records of each sensor step (L5/R5, test0) are told apart, NTSC and PAL (by the frame-period bytes)")
+    done.append("the stored records of each sensor step (L5/R5, test0, test3, test4) are told apart, NTSC and PAL (by the frame-period bytes)")
     # restart detection, on log text in the form the tester's A1 wrote it (2026-11-29), with this body's addresses: a cold boot, a restart
     # after a coprocessor exception (the registers as S-Ele Refresh 0x511104 would leave them: counters 0x1b19aa0 / 0x1b19aa4)
     cold = b"\x00\x00[    0.107833] WARMBOOT\x00\x00[    0.108047] klog: initialize logging buffer: 0x40000@0x400040000, magic wrong\x00[  560.6] dwc3 connect\x00"
@@ -653,6 +746,7 @@ def report(session, facts, which):
         return
     lines = ["A9 III 4.00 %s, %s" % (which, time.strftime("%Y-%m-%d %H:%M:%S")), f["header"], f["verdict"]]
     rl = restart_lines(f["restart"]) if f.get("restart") else []
+    rl += fw_report_lines(f.get("fw"))                  # kit 0.3: the camera core's FW: lines, first (they name the stage that refused)
     lines += rl
     pl = panel_lines(f.get("panel"))
     lines += pl
@@ -662,9 +756,8 @@ def report(session, facts, which):
     if f.get("logs") or f.get("log_headers"):           # the dump: what the camera core and the kernel printed, first
         lines.append("logs copied: %s" % (", ".join("%s %d bytes" % kv for kv in f.get("logs", {}).items()) or "none"))
         lines += ["  " + ln for ln in f.get("log_headers", [])]
-        if any("NOT AS EXPECTED" in ln for ln in f.get("log_headers", [])) or (f.get("logs") and not f.get("log_lines")):
-            lines.append("  (the camera core's log areas are a best effort: their addresses are inferred for this body and were never read on an A9 III;")
-            lines.append("   on the A1 the same inference read zeros. The kernel log and the coprocessor's print log are what the restart check uses.)")
+        if any("NOT AS EXPECTED" in ln for ln in f.get("log_headers", [])):
+            lines.append("  (an older dump: kit 0.1 / 0.2 read two inferred areas of the camera core's log, which read zeros on this body)")
         lines += (["log lines (CamCore / AIF / S-Ele / memsize ...), camera core first:"] + ["  " + ln for ln in f["log_lines"]]
                   if f.get("log_lines") else ["log lines: none with CamCore / AIF / S-Ele / memsize"])
     lines += ["identity: %d same, %d differ" % (f["identity_same"], f["identity_differs"]),
@@ -733,7 +826,9 @@ def report(session, facts, which):
             if "screen_words" in dp:
                 lines.append("  screen step words: %(stock)d stock, %(new)d applied, %(other)d other" % dp["screen_words"])
     session.save_bytes("a9m3_report.txt", ("\n".join(lines) + "\n").encode())
-    for ln in lines[:3] + rl + pl + lines[3 + len(rl) + len(pl):8 + len(rl) + len(pl) + len(f.get("log_headers", [])) + len(f.get("log_lines", []))] + lines[-6:]:
+    shown = lines[:3] + restart_lines(f["restart"]) if f.get("restart") else lines[:3]
+    shown += fw_report_lines(f.get("fw"), limit=25)      # on screen: at most 25 key and 25 other FW: lines (the file has them all)
+    for ln in shown + pl + lines[3 + len(rl) + len(pl):8 + len(rl) + len(pl) + len(f.get("log_headers", [])) + len(f.get("log_lines", []))] + lines[-6:]:
         session.say(ln)
 
 

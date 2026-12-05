@@ -247,22 +247,14 @@
    262144
   ],
   "ulog_reserve": "memrsv=0x01000000@0x405000000",
-  "ulog_subsystem": [
-   "0x40510ffc4",
-   747320
+  "ulog_wbimem": "wbimem=0x00780000@0x405000000",
+  "ulog_window": [
+   "0x405000000",
+   7864320
   ],
-  "camlogs": [
-   [
-    "camlog_last",
-    "0x405150054",
-    8228
-   ],
-   [
-    "camlog_first",
-    "0x40517209c",
-    41028
-   ]
-  ]
+  "ulog_budget": 524288,
+  "fw_keep": 200,
+  "rbuf_max": 64
  },
  "designs": {
   "ogsq_a9m3_v1": "ebe5995df0dfe50e2270e803093b1ccb7094f2e764b4b9a4ba31649d9c1597c2",

@@ -197,7 +197,8 @@ def sites(width, height, build="a7iv_602"):
         return sorted((s[k][0], MOVZ_W(6, height), s[k][1], s[k][2] + f": 2160 -> {height}") for k in ("avc_h", "hevc_h"))
     # 4672x3120: the native Super 35 file (build/build_og_s35.py, 2026-11-26); the same sites as 5760x3840 with other immediates (not run in emu_mp4_meta.py)
     # 4224x2816: the A7S III's whole-sensor file (build/build_og_s3_native.py, 2026-11-28); the same nine sites with other immediates
-    assert (width, height) in ((3840, 2560), (5760, 3840), (4672, 3120), (4224, 2816)), "the open-gate files of this project"
+    # 6912x2880 (2026-12-01, the anamorphic-native 2.4:1 file of F908, its upgraded encoder step ogfile69r300m1_v4): the same nine sites with other immediates
+    assert (width, height) in ((3840, 2560), (5760, 3840), (4672, 3120), (4224, 2816), (6912, 2880)), "the open-gate files of this project"
     out = [(SIZE_SITES[k][0], MOVZ_W(6, height), SIZE_SITES[k][1], SIZE_SITES[k][2] + f": 2160 -> {height}") for k in ("avc_h", "hevc_h")]
     if width != 3840:
         out += [(SIZE_SITES[k][0], MOVZ_W(7, width), SIZE_SITES[k][1], SIZE_SITES[k][2] + f": 3840 -> {width}") for k in ("avc_w", "hevc_w")]

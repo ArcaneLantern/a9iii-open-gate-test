@@ -5,11 +5,13 @@
 helper_a7r5/emu_a7r5_write.py (the A7R V kit's) with this camera's models and steps:
   - coprocessor transfers must be whole 64-byte lines to or from the allocated buffer; a transfer TOWARDS the coprocessor may change only
     bytes of a listed site, and only to that site's stock or new bytes (of the variant in use);
-  - L5/L6 (ogsq_a9m3_v1), R5/R6 (ogh2560_a9m3_v1) and B5/B6 (test0, fhband_a9m3_v1): the sensor object 0x19555cc -> control 0x1955878 ->
+  - L5/L6 (ogsq_a9m3_v1), R5/R6 (ogh2560_a9m3_v1), B5/B6 (test0, fhband_a9m3_v1), F5/F6 (test3, fhtab_a9m3_v1) and Q5/Q6 (test4,
+    ogsqt_a9m3_v1; kit 0.3): the sensor object 0x19555cc -> control 0x1955878 ->
     +0x6bc -> parameter object 0x1955f3c {vtable, 50, ids, 0, records} -> the 0x170-byte stored records; the two modes the designs change
     (0x820, 0x8c0) hold the A9 III's emulated stock records of one timing system (build/emu_drvparam.py a9m3_400 with the 60 Hz or the
     50 Hz table), the others a filler. readcheck.c's MULTI_REC path must pick the variant every record holds and refuse a camera whose
-    records agree on none; each sensor step against the others' states (nothing written);
+    records agree on none; each sensor step against the others' states, all 20 ordered pairs of the five, apply and put back, NTSC and
+    PAL (nothing written);
   - L16/L17 (output size) and S16/S17 (screen words): the movie size table as the A9 III's set-up fills it (build/emu_size_table.py
     a9m3_400), and the loaded image for the screen words;
   - L19/L20, N19, M19/M20 (29.97p as well), I19/I20, J19/J20 (S-I with 29.97p): av-cam.bin at its physical address and libmpr.so in the
@@ -156,8 +158,12 @@ def main():
                 return False
         return True
 
-    # ---- the sensor steps: L5 / L6 (ogsq_a9m3_v1), R5 / R6 (ogh2560_a9m3_v1), B5 / B6 (test0, fhband_a9m3_v1)
-    des = {"L": design("ogsq_a9m3_v1"), "R": design("ogh2560_a9m3_v1"), "B": design("fhband_a9m3_v1")}
+    # ---- the sensor steps: L5 / L6 (ogsq_a9m3_v1), R5 / R6 (ogh2560_a9m3_v1), B5 / B6 (test0, fhband_a9m3_v1), F5 / F6 (test3,
+    # fhtab_a9m3_v1) and Q5 / Q6 (test4, ogsqt_a9m3_v1)
+    des = {"L": design("ogsq_a9m3_v1"), "R": design("ogh2560_a9m3_v1"), "B": design("fhband_a9m3_v1"), "F": design("fhtab_a9m3_v1"),
+           "Q": design("ogsqt_a9m3_v1")}
+    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12}
+    LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14)}
     titles = {k: d["design"] for k, d in des.items()}
     ids = list(struct.unpack_from("<%dI" % COUNT, image, IDS - BASE))
 
@@ -200,11 +206,11 @@ def main():
     def state(mem, kind, system):
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
-    for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6"))):
+    for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6")), ("F", ("F5", "F6")), ("Q", ("Q5", "Q6"))):
         title = titles[kind]
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
-        assert nsites == (2 if kind == "B" else 10)
+        assert nsites == NSITES[kind]
         for system in ("ntsc", "pal"):
             al = allowed_for(kind, system)
             mem = camera(system)
@@ -227,7 +233,7 @@ def main():
         r, t = go(La, mem, {**al, **allowed_for(kind, "pal")})
         ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t and changed_only(mem, before, {}),
            f"{sa} with one record of the PAL variant among NTSC ones: refused, nothing is written")
-        for lose in ((1, 6, 10, 12) if kind != "B" else (1, 2, 3, 4)):
+        for lose in LOSE[kind]:
             mem = camera()
             before = mem.snapshot()
             r, t = go(La, mem, al, lose=lose)
@@ -236,8 +242,8 @@ def main():
     al = allowed_for("L", "ntsc")
     L5 = lib("L5")
     # every sensor step (apply and put back) against every OTHER sensor step's state, NTSC and PAL: nothing may be written (each step lists
-    # the same 24 record offsets, gen_a9m3_write.py: B5 / B6 refuse L5's and R5's records by the bytes they do not change; L5 and R5, whose
-    # records are the same, refuse each other by the picture records)
+    # the same 28 record offsets, gen_a9m3_write.py: B5 / B6 / F5 / F6 / Q5 / Q6 refuse the others' records by the bytes they do not
+    # change; L5 and R5, whose records are the same, refuse each other by the picture records; 5 steps: 20 ordered pairs x 2 levels x 2 systems)
     for system in ("ntsc", "pal"):
         every = {kind: allowed_for(kind, system) for kind in des}
         union = {k: v for kind in des for k, v in every[kind].items()}
@@ -258,7 +264,7 @@ def main():
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "holds neither the stock nor the new bytes; nothing is written" in t, "L5 with a table site holding other bytes: nothing is written")
     colmap = next(int(p["addr"], 16) for p in des["L"]["patches"] if p["note"].startswith("register-matrix column map"))
-    for kind in ("L", "B"):
+    for kind in ("L", "B", "F", "Q"):
         mem = camera()
         mem.write(colmap, b"\x08")                          # 0x820 on another column (8, the 4K60 modes')
         r, t = go(lib(kind + "5"), mem, every[kind])
@@ -269,7 +275,7 @@ def main():
     mem.write(a8c0 + 0x66, b"\x00\x10")
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t, "L5 with the 0x8c0 record's window height foreign: nothing is written")
-    for kind in ("L", "B"):
+    for kind in ("L", "B", "F", "Q"):
         mem = camera()
         mem.write(a8c0 + 0xD0, b"\x99")
         r, t = go(lib(kind + "5"), mem, every[kind])
@@ -279,6 +285,21 @@ def main():
     mem.write(a8c0 + 6, b"\x1b\x20")                       # the sampling ratio L5 / R5 set, with everything else stock
     r, t = go(lib("B5"), mem, every["B"])
     ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t, "B5 with the 0x8c0 record's sampling ratio at 27/32 (an L5 / R5 byte): nothing is written")
+    for kind in ("B", "F"):                                 # test4's timing pair (+0x34, 0x5002's form) with everything else stock
+        mem = camera()
+        q = recs["Q"]["ntsc"][0x8C0]
+        mem.write(a8c0 + 0x34, q[2][0x34:0x3A])
+        r, t = go(lib(kind + "5"), mem, every[kind])
+        ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t,
+           f"{kind}5 with the 0x8c0 record's timing pair (+0x34..+0x39) at test4's values: nothing is written")
+    tt = [int(p["addr"], 16) for p in des["Q"]["patches"] if p["note"].startswith("timing table")]
+    assert len(tt) == 2
+    for a_t in tt:                                          # Q5 with one timing row holding other bytes (not stock, not test4's)
+        mem = camera()
+        mem.write(a_t + 8, b"\x77")
+        r, t = go(lib("Q5"), mem, every["Q"])
+        ok(not r.bad and r.n_writes == 0 and "holds neither the stock nor the new bytes; nothing is written" in t,
+           f"Q5 with the timing row at {a_t:#x} holding other bytes: nothing is written")
     mem = camera()
     mem.write(OBJ + 0x10, bytes(4))
     r, t = go(L5, mem, al)

@@ -63,7 +63,13 @@ BUILD = "a9m3_400"
 REAL = "--real-rows" in sys.argv
 BAND = "--band" in sys.argv
 STOCK_PD = "--stock-pd" in sys.argv
-NAME = "fhband_a9m3_v1" if BAND else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else "")
+LVT = "--lv-timing" in sys.argv                       # kit 0.3: + 0x5002's form of the second timing pair (H2 x 2, V2 / 2: same frame period)
+WIDE = "--col7-width" in sys.argv                     # column 7's own 6000-wide horizontal definition: NOT BUILDABLE (2026-12-06: the A7 IV planner
+assert not WIDE, ("--col7-width: a 6000-wide crop changes the fixed 2208 / 2176 halves; every frame / crop / front-end tried fails the record lint "
+                  "(work/a9m3_port_sensor/try_wide.py). Needs a column model first.")
+TABLES = "--tables-only" in sys.argv                  # kit 0.3 diagnostic test3: L5's tables and stored records, stock picture records and PD layouts
+assert not ((LVT or TABLES) and (REAL or BAND)) and not (LVT and TABLES)
+NAME = "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else "")
 X = locate_file.locate(BUILD, "cpapp-b.bin").read_bytes()
 A = locate_file.locate("a7iv_602", "cpapp-b.bin").read_bytes()
 SHA = hashlib.sha256(X).hexdigest()
@@ -86,7 +92,7 @@ PD_FULL = {"ba0": 0xE17CB0, "ba1": 0xE17F60}            # 0x5002's layouts (full
 PD_SIZE = 0x2B0
 NEW_ACT, STOCK_ACT = 3996, 3372
 P_NEW = 678
-FRAME_NEW, CROP_NEW = (6042, NEW_ACT + 24), (12, 12, 6018, NEW_ACT)
+FRAME_NEW, CROP_NEW = ((6024, NEW_ACT + 24), (12, 12, 6000, NEW_ACT)) if WIDE else ((6042, NEW_ACT + 24), (12, 12, 6018, NEW_ACT))
 STOCK_OUT = (4384, 2466)
 OUT = (4384, 2560) if REAL else STOCK_OUT
 PAV = (27, 32)                                        # stored record +6/+7 (over +4/+5 = 1/1): 27/32, the A7 IV's form
@@ -465,19 +471,38 @@ def cells(idx, src, geo):
     if BAND:
         return sites, imgcells, facts
     s0_src = row(S0, src)
-    table_site(S0, idx, {f: s0_src[f] for f in range(10, 16)}, "stream-0 window (vertical = 0x5002's)", sites, imgcells)
+    s0f = list(range(2, 7)) + list(range(10, 16)) if WIDE else list(range(10, 16))
+    table_site(S0, idx, {f: s0_src[f] for f in s0f}, "stream-0 window (" + ("horizontal and vertical" if WIDE else "vertical") + " = 0x5002's)",
+               sites, imgcells)
     table_site(S1, idx, {13: P_NEW}, "stream-1 (phase detect)", sites, imgcells)
     lc_src = row(LC, src)
-    table_site(LC, idx, {4: lc_src[4], 6: lc_src[6]}, "LC", sites, imgcells)
+    table_site(LC, idx, ({3: lc_src[3]} if WIDE else {}) | {4: lc_src[4], 6: lc_src[6]}, "LC", sites, imgcells)
     glo, ghi = min(geo.values()), max(geo.values()) + 12
     old = bytearray(rd(glo, ghi - glo))
     new = bytearray(old)
     for m, a in geo.items():
         struct.pack_into("<H", new, a - glo + 10, GEO_FULL_BAND)
         imgcells.append((a + 10, GEO_FULL_BAND))
+        if WIDE:                                     # the horizontal start of the 6000-wide modes (0xa000 / 0xa001 / 0xa301: 11)
+            struct.pack_into("<H", new, a - glo + 6, 11)
+            imgcells.append((a + 6, 11))
     sites.append({"kind": "S", "addr": hex(glo), "old": bytes(old).hex(), "new": bytes(new).hex(), "where": "file",
                   "note": f"geometry table 0x1017d60 (12-byte rows by mode id): band row 334 -> {GEO_FULL_BAND} (0xa000 / 0xa001 / 0xa301's) "
                           "in the rows of 0x820, 0x8c0"})
+    if LVT:                                          # timing rows [3] / [4] (stored record +0x34 / +0x38): 0x5002's form, H2 660 = 2 x 330,
+        for tb in (T60, T50):                        # V2 halved: the same frame period (0x820 60 Hz 660 x 1820 = 0x5002's own pair exactly)
+            lo = tb + 24 * idx[0]
+            old = rd(lo, 48)
+            new = bytearray(old)
+            for i in idx:
+                r = list(struct.unpack_from("<6I", X, tb - B + 24 * i))
+                assert r[3] == 330 and r[4] % 2 == 0, (hex(tb), i, r)
+                r[3], r[4] = 660, r[4] // 2
+                struct.pack_into("<6I", new, 24 * (i - idx[0]), *r)
+                imgcells.append((tb + 24 * i, struct.pack("<6I", *r)))
+            sites.append({"kind": "S", "addr": hex(lo), "old": old.hex(), "new": bytes(new).hex(), "where": "file",
+                          "note": f"timing table {tb:#x} ({'60' if tb == T60 else '50'} Hz), rows of 0x820 / 0x8c0: second pair 330 x V2 -> 660 x V2 / 2 "
+                                  "(0x5002's form; the frame period and HMAX / VMAX unchanged)"})
     return sites, imgcells, facts
 
 
@@ -488,7 +513,7 @@ def main():
     ev = ROOT / "evidence/a9m3/sensor"
     ev.mkdir(parents=True, exist_ok=True)
     nfields, lrc, post_lrc, pdnotes, cross, selftest = {}, {}, {}, None, None, {}
-    if not BAND:
+    if not BAND and not TABLES:
         rules, column_like, gx, unexplained, ambiguous, several = fit_rules(M, FAMILY)
         print("rules", {h: len(r) for h, r in rules.items()}, "column/output", {h: len(c) for h, c in column_like.items()},
               "unexplained", {h: len(u) for h, u in unexplained.items()}, "ambiguous", {h: len(a) for h, a in ambiguous.items()})
@@ -559,10 +584,14 @@ def main():
     f = E.CONSTS[BUILD]["fields"]
     pal = [(f[0x2C], rd(f[0x30], 24 * NMODES))]
     tcells = [(a, v) for a, v in imgcells if not (COLMAP <= a < COLMAP + 4 * NMODES)]
+    in60 = lambda a: T60 <= a < T60 + 24 * NMODES
+    in50 = lambda a: T50 <= a < T50 + 24 * NMODES
+    cells_for = {"ntsc": [(a, v) for a, v in tcells if not in50(a)],       # the PAL run reads the 50 Hz rows at the 60 Hz address
+                 "pal": [(a, v) for a, v in tcells if not in60(a) and not in50(a)] + [(T60 + (a - T50), v) for a, v in tcells if in50(a)]}
     stored, vs_src = {}, {}
     for system, base in (("ntsc", []), ("pal", pal)):
         st, l1 = E.records(BUILD, base)
-        de, l2 = E.records(BUILD, base + tcells)
+        de, l2 = E.records(BUILD, base + cells_for[system])
         assert not l1 and not l2 and all(st[m][2] is None and de[m][2] is None for m in st)
         changed = sorted(m for m in st if st[m][1] != de[m][1])
         assert changed == sorted(MODES), [hex(m) for m in changed]
@@ -576,7 +605,8 @@ def main():
             s, d = stored[system][m]
             assert s[4:8] == b"\x01\x01\x01\x01", s[4:8].hex()
             if not BAND:
-                d[6], d[7] = PAV
+                if not TABLES:                       # the picture records squeeze only in the full designs
+                    d[6], d[7] = PAV
                 assert u16(s, 0x66) == STOCK_ACT and u16(d, 0x66) == NEW_ACT, (u16(s, 0x66), u16(d, 0x66))
             var[system] = (bytes(s), bytes(d))
         offs = sorted({k for s, d in var.values() for k in range(len(s)) if s[k] != d[k]})
@@ -594,17 +624,22 @@ def main():
         "records_base_in_emulation": hex(f[0x10]), "record_bytes": REC, "modes": recs_out}, indent=1) + "\n", encoding="utf8", newline="\n")
     if pdnotes:
         (ev / f"{NAME}_pd_layouts.json").write_text(json.dumps(pdnotes, indent=1) + "\n", encoding="utf8", newline="\n")
-    if BAND:
+    if TABLES:
+        title = ("A9 III open-gate diagnostic test3: L5's sensor side (column 7, read-out, stream-0 vertical, 678 phase-detect rows, LC, "
+                 "geometry band) and the stored records, with STOCK picture records and phase-detect layouts: the stage keeps 6042 x 3396 "
+                 "from the top of the full-height frame (the picture should move up about 9 %, as test0)")
+    elif BAND:
         title = ("A9 III open-gate diagnostic: 0x820 / 0x8c0 switched to register-matrix column 7 (0x5002's full-height set-up, sensor mode 1) "
                  "with 0x5002's read-out rows; every other table, record and the stage stock (the picture should move up about 9 %)")
     else:
         title = ("A9 III open gate, sensor side: 6018 x 3996 (3:2, unbinned, full height) in modes 0x820 / 0x8c0, first stage 6042 x 4020, "
                  + ("Lrc picture 4384 x 2560 (the second scaler makes 3840 x 2560)" if REAL else
                     "squeezed into the stock 4384 x 2466 front end, vertical sampling ratio 27/32")
-                 + ("; phase-detect layouts stock" if STOCK_PD else ""))
+                 + ("; phase-detect layouts stock" if STOCK_PD else "")
+                 + ("; timing rows' second pair in 0x5002's form (660 x V2 / 2)" if LVT else ""))
     out = {"design": NAME, "build": BUILD, "camera": "ILCE-9M3 (A9 III), firmware 4.00", "title": title,
            "status": "built from the firmware files and emulated in parts; never run on a camera",
-           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --band" if BAND else " --real-rows" if REAL else "")
+           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
                                                                             + (" --stock-pd" if STOCK_PD else ""),
            "ported_from": {"design": "fhband_v1" if BAND else "ogh2560_v1" if REAL else "ogsq_v3", "build": "a7iv_602",
                            "how": "the A7 IV's mechanism (the 4K mode switched to a stock full-height register-matrix column, Lrc squeeze into the "
@@ -613,11 +648,11 @@ def main():
            "modes": [hex(m) for m in MODES], "mode_indices": idx,
            "summary": {"sensor": {"column": [STOCK_COL, SRC_COL], "sensor_mode": 1, "window": [6018, STOCK_ACT if BAND else NEW_ACT],
                                   "sensor_reads": [6000, NEW_ACT]},
-                       "first_stage": [6042, 3396] if BAND else list(FRAME_NEW), "front_end": list(STOCK_OUT if BAND else OUT),
+                       "first_stage": [6042, 3396] if (BAND or TABLES) else list(FRAME_NEW), "front_end": list(STOCK_OUT if BAND else OUT),
                        "pdaf_rows": 570 if BAND else P_NEW, "lrc": lrc, "record_fields_changed": nfields, "post_lrc_row_padding": post_lrc,
                        "sites": len(sites), "bytes": sum(len(s["old"]) // 2 for s in sites),
                        "expected_working_state": ({"picture": "stock 3840 x 2160 file, framing moved up about 9 % (the top of the full-height frame)"}
-                                                  if BAND else {"crop": [6018, NEW_ACT], "front_end": list(OUT), "file": [3840, 2560]})},
+                                                  if (BAND or TABLES) else {"crop": [6018, NEW_ACT], "front_end": list(OUT), "file": [3840, 2560]})},
            "patches": sites, "record_size": REC,
            "stored_records": {k: {"index": v["index"], "offsets_that_differ": v["offsets_that_differ"],
                                   "ntsc": {"stock": v["ntsc"]["stock"], "design": v["ntsc"]["design"]},

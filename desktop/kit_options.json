@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.2)",
- "version": "0.2",
+ "title": "A9 III open gate (kit 0.3)",
+ "version": "0.3",
  "subtitle": "Firmware 4.00 · UNTESTED on an A9 III · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
@@ -57,18 +57,48 @@
   }
  ],
  "before": [
-  "Nothing of this kit has run on an A9 III. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
+  "Kit 0.3. On 2026-12-04 test0 survived Movie; test1 (L5) restarted the camera: a camera-core stage refused its parameters. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
   "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Run test0 first (expected: the stock picture moves up by about 9%), then the open gate. Afterwards unplug the cable and set Movie; watch for a restart (a black screen for a few seconds). A restart after test0: stop and send the dump."
+  "Order: Test3 tables only (Movie, look, record 2 s, the dump follows), cold boot, Test4 timing pair (the same), then send both dumps. Do not run Open gate apply until these are known. For every test report the framing, the format and frame rate, a photo, and whether it restarted."
  ],
  "actions": [
+  {
+   "name": "Test3 tables only",
+   "args": [
+    "test3",
+    "--movie-check"
+   ],
+   "text": "TEST 3 (kit 0.3: run this FIRST, from a cold boot, SteadyShot OFF): L5's tables and stored records (column map, read-out, stream-0 vertical, 678 phase-detect rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. EXPECTED in Movie: a 16:9 picture moved UP by about 9%, as test0. Record 2 s; the closing read-only dump then reads the camera core's FW: lines. A restart: the tables are what the camera core refuses."
+  },
+  {
+   "name": "Test3 putback",
+   "args": [
+    "putback-test3"
+   ],
+   "text": "put back test3 (F6). A cold boot does the same, and is needed before test4."
+  },
+  {
+   "name": "Test4 timing pair",
+   "args": [
+    "test4",
+    "--movie-check"
+   ],
+   "text": "TEST 4 (kit 0.3, after test3 and a cold boot, SteadyShot OFF): all of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz timing tables). EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s; the closing dump reads the FW: lines. A restart: send the dump."
+  },
+  {
+   "name": "Test4 putback",
+   "args": [
+    "putback-test4"
+   ],
+   "text": "put back test4 (Q6). A cold boot does the same."
+  },
   {
    "name": "Test0 sensor band",
    "args": [
     "test0",
     "--movie-check"
    ],
-   "text": "TEST 0 (run this FIRST, from a cold boot, SteadyShot OFF): only the column map (the 4K modes on 0x5002's full-height sensor set-up) and the read-out rows, everything else stock. EXPECTED in Movie: the stock 3840x2160 picture moved UP by about 9% of its height (more above, less below). The same framing as stock: the camera did not take the full-height set-up. A restart: stop and send the dump. Then one read-only session."
+   "text": "TEST 0 (run on 2026-12-04; cold boot, SteadyShot OFF): only the column map (the 4K modes on 0x5002's full-height sensor set-up) and the read-out rows, everything else stock. EXPECTED in Movie: the stock 3840x2160 picture moved UP by about 9% of its height (more above, less below). The same framing as stock: the camera did not take the full-height set-up. A restart: stop and send the dump. Then one read-only session."
   },
   {
    "name": "Test0 putback",

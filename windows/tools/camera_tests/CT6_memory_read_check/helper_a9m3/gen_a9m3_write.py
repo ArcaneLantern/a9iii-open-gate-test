@@ -8,6 +8,11 @@ its part notes):
   expected_sites_ogsq_a9m3_v1.h              levels 5/6 (L5/L6): 10 table/record sites and the two stored records (0x820, 0x8c0)
   expected_sites_ogh2560_a9m3_v1.h           levels 5/6 (R5/R6): the real-rows alternative, the same sites with other picture-record bytes
   expected_sites_fhband_a9m3_v1.h            levels 5/6 (B5/B6, test0): the column map (9 -> 7) and the read-out rows only, 2 stored records
+  expected_sites_fhtab_a9m3_v1.h             levels 5/6 (F5/F6, test3, kit 0.3): L5's tables and stored records (column map, read-out, stream-0
+                                             vertical, stream-1 678 phase-detect rows, LC, geometry band; 6 sites) with STOCK picture records and
+                                             phase-detect layouts, and the stored records' sampling ratio kept at 1/1
+  expected_sites_ogsqt_a9m3_v1.h             levels 5/6 (Q5/Q6, test4, kit 0.3): all of L5 plus the timing rows' second pair in 0x5002's form
+                                             (the 60 Hz and 50 Hz timing tables, 12 sites; stored record +0x34 / +0x38 change too)
   expected_words_outsz2560_a9m3_v1.h         levels 16/17 (L16/L17): the output-size word and its guards
   expected_words_lcdfill_a9m3_v1.h           levels 16/17 (S16/S17): the 3:2 rear screen filled (fit word) and the three frame rectangles
   expected_mp_ogfile2560_hs_s_a9m3_v2.h      levels 19/20 (L19): encoder side with the two MP4 header heights (`mov w5` on this body)
@@ -28,8 +33,10 @@ halves of the record (0x820: 4,270,934 at 29.97p NTSC, 5,120,000 at 25p PAL; 0x8
 PAL), which no design changes. And the band diagnostic's seven changed bytes are a subset of the full designs' twenty, with the same new
 values, so a step listing only its own bytes would take the other's records for its own (B6 would then put back two of L5's ten sites
 and leave the rest). So every sensor step lists the SAME offsets: every byte any sensor design of this kit changes, plus the variant
-guards (24). A step checks the bytes it does not change and writes them back unchanged; they make it refuse a camera whose records hold
-another sensor step's bytes. (The A7R V kit added variant guards to its band step only: there the full design changed them.)
+guards (24 in kit 0.1 / 0.2 with three sensor steps; 28 in kit 0.3 with five: test4 also changes +0x34 / +0x35 / +0x38 / +0x39, the
+timing rows' second pair). A step checks the bytes it does not change and writes them back unchanged; they make it refuse a camera whose
+records hold another sensor step's bytes. refusal_checks() asserts that every ordered pair of the five refuses (20 pairs). (The A7R V kit
+added variant guards to its band step only: there the full design changed them.)
 """
 import hashlib
 import json
@@ -51,8 +58,9 @@ PROFILE_END = 0x3D5C1C                                # the second profile table
 LM_SEG0 = 0x2E4DD4                                    # libmpr.so's first loadable segment (file size)
 REC = 0x170
 MODES = (0x820, 0x8C0)
-SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1")
-N_SITES = {"fhband_a9m3_v1": 2}                        # the band diagnostic (B5): the column map + the read-out rows; the others 10
+SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1")
+# the band diagnostic (B5): the column map + the read-out rows; test3 (F5): L5's six table sites; test4 (Q5): L5's ten and the two timing rows
+N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12}
 VARIANT_GUARDS = (0xD0, 0xD1, 0x13C, 0x13D)             # see the docstring
 ENCODER = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
 hx = lambda b: ", ".join("0x%02x" % x for x in b)
@@ -92,8 +100,11 @@ def sites_header(name):
         rows.append("    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k))
     assert all(a + len(o) <= b for (a, o, _), (b, _, _) in zip(sites, sites[1:])), "sites overlap"
     assert len(sites) == N_SITES.get(name, 10)
-    squeeze = bool(d["stored_record_extra"])                # +6/+7: the vertical sampling ratio 27/32 (L5 and R5; not test0)
     srs = d["stored_records"]
+    # +6/+7: the vertical sampling ratio 27/32 (L5, R5 and test4; not test0, and not test3, whose JSON lists the extra but whose stored
+    # records keep 1/1: it keeps the stock picture records, so the stage is not squeezed)
+    squeeze = 6 in [int(x, 16) for x in srs[hex(MODES[0])]["offsets_that_differ"]]
+    assert squeeze == (name not in ("fhband_a9m3_v1", "fhtab_a9m3_v1")), name
     changed = None
     for m in MODES:                                         # the offsets the design changes: the same in both modes and both variants
         sr = srs[hex(m)]
@@ -106,7 +117,9 @@ def sites_header(name):
             assert n[4:8] == (b"\x01\x01\x1b\x20" if squeeze else b"\x01\x01\x01\x01"), n[4:8].hex()
             assert [k for k in range(REC) if s[k] != n[k]] == o, "the changed bytes are not the design's list"
     told = lambda offs: all(len({bytes(bytes.fromhex(srs[hex(m)][v][w])[k] for k in offs) for v in ("ntsc", "pal") for w in ("stock", "design")}) == 4 for m in MODES)
-    assert not told(changed), "this body's changed record bytes tell the variant by themselves: the guards would not be needed"
+    # test4's timing pair (+0x34 / +0x38) differs between the 60 Hz and the 50 Hz table, so its own bytes tell the variant; every other
+    # design's do not, and needs the guards. Every step lists them all the same (the one list of offsets).
+    assert told(changed) == (name == "ogsqt_a9m3_v1"), "the changed record bytes tell the variant by themselves: not expected for " + name
     offs = record_offsets()
     kept = [k for k in offs if k not in changed]            # checked and written back unchanged
     guards, others = [k for k in kept if k in VARIANT_GUARDS], [k for k in kept if k not in VARIANT_GUARDS]
