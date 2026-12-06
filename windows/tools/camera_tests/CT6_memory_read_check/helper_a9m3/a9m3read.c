@@ -497,7 +497,9 @@ static void mp_part(void)
  *   (b) prints the last FW_KEEP printable runs holding "FW:" anywhere in the window, with their physical addresses (a fallback that
  *       needs no layout), and
  *   (c) copies the data of each RBUF area raw, at most ULOG_BUDGET bytes in all (an area that does not fit is cut to the part that
- *       ends at its write position).
+ *       ends at its write position), and
+ *   (d) (kit 0.4) first of all, the camera core's two text areas (subsystem 3, areas 1 and 3: ULOG_CAM1_HDR / ULOG_CAM3_HDR) whole, as
+ *       cam1 / cam3; the PC decodes their records (u32 length, u16 subsystem, u16 area, u64 time, the text).
  * The window is read with aligned 8-byte loads only (reserved memory may be mapped uncached). If nothing is found it says so: the log
  * may not survive the restart. */
 static u32 le32(const u8 *p) { return p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
@@ -581,11 +583,32 @@ static void ulog_part(int fd)
     }
     if (!nrb && !nfw)
         puts_("!! no RBUF header and no FW: line in the camera core's log memory: nothing found (the log may not survive the restart, or it is kept elsewhere)\n");
+    /* (d) kit 0.4 (work/a9m3_trace/LOG_FILTER.md): the camera core's own text lines (0xbdf3e2: the FW: stage errors, CamCore:, LC:,
+       IMG: ...) are records in subsystem 3's areas 1 and 3 (/setting/ulogio.bin SUBS 3; the RBUF headers 28 and 30 of the 2026-12-05
+       dumps). Area 3 keeps the FIRST ~40 KB of lines since power-on (it never wraps), area 1 is an 8 KB ring of the latest. Both are copied
+       whole, before anything else. An area's data is at the window offset its header gives (+4), its size at +8 (the 12-05 dumps: the next
+       header follows at data + size); kit 0.3 copied from the header's end instead, 0xc bytes early. */
     u32 used = 0;
+    static const u32 cam_hdr[2] = { ULOG_CAM1_HDR, ULOG_CAM3_HDR };
+    for (u32 c = 0; c < 2; c++) {
+        u32 o = cam_hdr[c];
+        const char *nm = c ? "cam3" : "cam1";
+        puts_(nm); puts_(" header at "); putaddr(ULOG_PHYS + o);
+        if (le32(w + o) != RBUF_MAGIC) { puts_(" holds no RBUF header: not copied\n"); continue; }
+        u32 d = le32(w + o + 4), size = le32(w + o + 8);
+        puts_(" "); puthex(w + o, 0x24);
+        if (d < o + 0x24 || d >= ULOG_SIZE || !size || size > ULOG_CAM_MAX || size > ULOG_SIZE - d) { puts_(" not plausible: not copied\n"); continue; }
+        puts_("\n== "); puts_(nm); puts_(" at "); putaddr(ULOG_PHYS + d); puts_(" raw "); putnum(size); puts_(" bytes follow\n");
+        put(w + d, size);
+        puts_("\n== "); puts_(nm); puts_(" end\n");
+        used += size;
+    }
     for (u32 r = 0; r < nl; r++) {
         u32 o = rb_off[r];
-        if (o + 0x24 > ULOG_SIZE) continue;
-        u32 size = le32(w + o + 8), room = ULOG_SIZE - (o + 0x24);
+        if (o + 0x24 > ULOG_SIZE || o == ULOG_CAM1_HDR || o == ULOG_CAM3_HDR) continue;
+        u32 d = le32(w + o + 4), size = le32(w + o + 8);
+        if (d < o + 0x24 || d >= ULOG_SIZE) d = o + 0x24;      /* a data offset outside the window: the bytes after the header (kit 0.3's rule) */
+        u32 room = ULOG_SIZE - d;
         u32 wp = le32(w + o + 20) - le32(w + o + 4);
         puts_("rbuf "); putnum(r); puts_(" data size "); putaddr(size);
         if (!size || size > ULOG_SIZE) { puts_(" not plausible: not copied\n"); continue; }
@@ -600,8 +623,8 @@ static void ulog_part(int fd)
         char name[16] = "rbuf"; u32 k = 4;
         if (r >= 10) name[k++] = (char)('0' + r / 10);
         name[k++] = (char)('0' + r % 10); name[k] = 0;
-        puts_("== "); puts_(name); puts_(" at "); putaddr(ULOG_PHYS + o + 0x24 + from); puts_(" raw "); putnum(n); puts_(" bytes follow\n");
-        put(w + o + 0x24 + from, n);
+        puts_("== "); puts_(name); puts_(" at "); putaddr(ULOG_PHYS + d + from); puts_(" raw "); putnum(n); puts_(" bytes follow\n");
+        put(w + d + from, n);
         puts_("\n== "); puts_(name); puts_(" end\n");
         used += n;
     }

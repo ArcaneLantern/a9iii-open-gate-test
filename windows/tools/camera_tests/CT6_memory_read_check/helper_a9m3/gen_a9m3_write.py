@@ -13,8 +13,15 @@ its part notes):
                                              phase-detect layouts, and the stored records' sampling ratio kept at 1/1
   expected_sites_ogsqt_a9m3_v1.h             levels 5/6 (Q5/Q6, test4, kit 0.3): all of L5 plus the timing rows' second pair in 0x5002's form
                                              (the 60 Hz and 50 Hz timing tables, 12 sites; stored record +0x34 / +0x38 change too)
+  expected_sites_ogsqspd_a9m3_v1.h           levels 5/6 (P5/P6, test5, kit 0.4): all of L5 but the two phase-detect layouts, which stay stock
+                                             (8 sites; the stored records are L5's)
+  expected_sites_fhpd_a9m3_v1.h              levels 5/6 (D5/D6, test6, kit 0.4): test3 with 0x5002's phase-detect set-up (stream-1 [9] / [10] /
+                                             [13] = 3 / 4 / 224 and both layouts byte for byte; 8 sites; stored +0x84 / +0x86 / +0x8d change too)
   expected_words_outsz2560_a9m3_v1.h         levels 16/17 (L16/L17): the output-size word and its guards
   expected_words_lcdfill_a9m3_v1.h           levels 16/17 (S16/S17): the 3:2 rear screen filled (fit word) and the three frame rectangles
+  expected_words_keeplog_a9m3_v1.h           levels 16/17 (K16/K17, kit 0.4 keep-log option): debug byte 0x1b03136 0x00 -> 0x40, which skips
+                                             the camera core's two forced exceptions (build/build_keeplog_a9m3.py); its guards are the code
+                                             that tests the bit and the debug block's next 16 bytes
   expected_mp_ogfile2560_hs_s_a9m3_v2.h      levels 19/20 (L19): encoder side with the two MP4 header heights (`mov w5` on this body)
   expected_mp_ogfile2560_hs_s_a9m3_v1.h      levels 19/20 (N19): the same without the heights (--no-meta)
   expected_mp_ogfile2560_hs_s_a9m3_v3.h      levels 19/20 (M19/M20): v2 plus 29.97p (--rate30). v1's sites are v2's, v2's are v3's, with the same
@@ -34,9 +41,16 @@ PAL), which no design changes. And the band diagnostic's seven changed bytes are
 values, so a step listing only its own bytes would take the other's records for its own (B6 would then put back two of L5's ten sites
 and leave the rest). So every sensor step lists the SAME offsets: every byte any sensor design of this kit changes, plus the variant
 guards (24 in kit 0.1 / 0.2 with three sensor steps; 28 in kit 0.3 with five: test4 also changes +0x34 / +0x35 / +0x38 / +0x39, the
-timing rows' second pair). A step checks the bytes it does not change and writes them back unchanged; they make it refuse a camera whose
-records hold another sensor step's bytes. refusal_checks() asserts that every ordered pair of the five refuses (20 pairs). (The A7R V kit
+timing rows' second pair; 31 in kit 0.4 with seven: test6 also changes +0x84 / +0x86 / +0x8d). A step checks the bytes it does not
+change and writes them back unchanged; they make it refuse a camera whose records hold another sensor step's bytes. (The A7R V kit
 added variant guards to its band step only: there the full design changed them.)
+
+GUARDS (kit 0.4). test5's sites are a subset of L5's and its stored records are L5's, so the records alone cannot tell them apart: L6
+would accept test5's state and P6 L5's (leaving the layouts behind). So every sensor step also lists, as guards, every OTHER sensor
+step's table site (address, length) it does not write itself: rows {addr, len, guardN, guardN} whose stock and new pointers are the same
+array, which readcheck.c levels 5/6 (with SITE_GUARDS defined here) check to hold their stock bytes before anything is written, and never
+write. refusal_checks() asserts that 41 of the 42 ordered pairs of the seven refuse; the one that completes is L5 / L6 on test5's state
+(COMPLETES): L5 finishes its own state, L6 puts all of it back.
 """
 import hashlib
 import json
@@ -58,9 +72,17 @@ PROFILE_END = 0x3D5C1C                                # the second profile table
 LM_SEG0 = 0x2E4DD4                                    # libmpr.so's first loadable segment (file size)
 REC = 0x170
 MODES = (0x820, 0x8C0)
-SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1")
-# the band diagnostic (B5): the column map + the read-out rows; test3 (F5): L5's six table sites; test4 (Q5): L5's ten and the two timing rows
-N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12}
+SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1", "ogsqspd_a9m3_v1", "fhpd_a9m3_v1")
+# the band diagnostic (B5): the column map + the read-out rows; test3 (F5): L5's six table sites; test4 (Q5): L5's ten and the two timing rows;
+# test5 (P5, kit 0.4): L5 without the two layouts; test6 (D5, kit 0.4): test3's six (stream-1 = 0x5002's row) and 0x5002's two layouts
+N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12, "ogsqspd_a9m3_v1": 8, "fhpd_a9m3_v1": 8}
+NO_SQUEEZE = ("fhband_a9m3_v1", "fhtab_a9m3_v1", "fhpd_a9m3_v1")     # the stored records keep the sampling ratio 1/1 (stock picture records)
+# Kit 0.4: test5's sites are L5's with the same bytes and the same stored records, so by sites and records alone test5's put back (P6) would
+# accept L5's state and leave L5's two layouts behind. So every sensor step also lists, as GUARDS, every other sensor step's table sites it
+# does not write (readcheck.c SITE_GUARDS: a site whose stock and new arrays are the same must hold its stock bytes; never written).
+# One ordered pair is still accepted, on purpose: L5 / L6 on test5's state (L5's sites include test5's with the same bytes): L5 then
+# finishes L5's own state (it writes the two layouts) and L6 puts everything back. Both end in a whole state of a design or stock.
+COMPLETES = {("ogsqspd_a9m3_v1", "ogsq_a9m3_v1")}
 VARIANT_GUARDS = (0xD0, 0xD1, 0x13C, 0x13D)             # see the docstring
 ENCODER = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
 hx = lambda b: ", ".join("0x%02x" % x for x in b)
@@ -89,7 +111,9 @@ def sites_header(name):
     assert d["artifact_sha256"] == hashlib.sha256(IMAGE).hexdigest() and d["record_size"] == REC
     assert [int(m, 16) for m in d["modes"]] == list(MODES)
     sites = sorted((int(p["addr"], 16), bytes.fromhex(p["old"]), bytes.fromhex(p["new"])) for p in d["patches"])
-    out = [HEAD % name, "/* %d sites, %d bytes. Stock bytes were compared with cpapp-b.bin %s. */" % (len(sites), sum(len(o) for _, o, _ in sites), d["artifact_sha256"][:16])]
+    guards = guard_sites(name)
+    out = [HEAD % name, "/* %d sites, %d bytes, and %d guards (other sensor steps' sites, which must be stock). Stock bytes were compared with "
+           "cpapp-b.bin %s. */" % (len(sites), sum(len(o) for _, o, _ in sites), len(guards), d["artifact_sha256"][:16])]
     rows = []
     for k, (a, old, new) in enumerate(sites):
         assert len(old) == len(new) and old != new and IMAGE[a - BASE:a - BASE + len(old)] == old
@@ -97,14 +121,22 @@ def sites_header(name):
         assert hi - lo <= 4096 and CP_DATA_LO <= lo and hi <= IMAGE_END, "span outside the image's tables"
         for tag, data in (("old", old), ("new", new)):
             out.append("static const u8 site%d_%s[%d] = { %s };" % (k, tag, len(data), hx(data)))
-        rows.append("    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k))
-    assert all(a + len(o) <= b for (a, o, _), (b, _, _) in zip(sites, sites[1:])), "sites overlap"
+        rows.append((a, "    { 0x%x, %d, site%d_old, site%d_new, 0, 0 }," % (a, len(old), k, k)))
+    for k, (a, n) in enumerate(guards):
+        g = IMAGE[a - BASE:a - BASE + n]
+        lo, hi = a & ~63, (a + n + 63) & ~63
+        assert hi - lo <= 4096 and CP_DATA_LO <= lo and hi <= IMAGE_END, "guard span outside the image's tables"
+        out.append("static const u8 guard%d[%d] = { %s };" % (k, n, hx(g)))
+        rows.append((a, "    { 0x%x, %d, guard%d, guard%d, 0, 0 },   /* guard */" % (a, n, k, k)))
+    spans = sorted([(a, len(o)) for a, o, _ in sites] + list(guards))
+    assert all(a + n <= b for (a, n), (b, _) in zip(spans, spans[1:])), "sites or guards overlap"
+    rows = [r for _, r in sorted(rows)]
     assert len(sites) == N_SITES.get(name, 10)
     srs = d["stored_records"]
     # +6/+7: the vertical sampling ratio 27/32 (L5, R5 and test4; not test0, and not test3, whose JSON lists the extra but whose stored
     # records keep 1/1: it keeps the stock picture records, so the stage is not squeezed)
     squeeze = 6 in [int(x, 16) for x in srs[hex(MODES[0])]["offsets_that_differ"]]
-    assert squeeze == (name not in ("fhband_a9m3_v1", "fhtab_a9m3_v1")), name
+    assert squeeze == (name not in NO_SQUEEZE), name
     changed = None
     for m in MODES:                                         # the offsets the design changes: the same in both modes and both variants
         sr = srs[hex(m)]
@@ -140,6 +172,7 @@ def sites_header(name):
                "variant (%s)%s. */" % (len(changed), ", ".join("+0x%x" % k for k in changed), len(kept), len(guards), ", ".join("+0x%x" % k for k in guards),
                                        ", and %d bytes another sensor step of this kit changes (%s), so that this step refuses that step's records"
                                        % (len(others), ", ".join("+0x%x" % k for k in others)) if others else ""))
+    out += ["#define SITE_GUARDS 1                     /* readcheck.c: a site whose stock and new arrays are the same is a guard */"] if guards else []
     out += ["#define MULTI_REC 1",
             "#define N_RECS %d" % len(MODES), "#define REC_VARIANTS 2",
             '#define REC_VARIANTS_TEXT "NTSC 60 Hz or PAL 50 Hz"',
@@ -159,28 +192,50 @@ def sites_header(name):
     return len(sites), len(changed), len(guards), len(others), [hex(m) for m in MODES], hashlib.sha256((DES / f"{name}.json").read_bytes()).hexdigest()[:16]
 
 
+def guard_sites(name):
+    """(address, length) of every other sensor design's table site that this design does not write (kit 0.4). Sites at the same address
+    have the same length in every design (asserted), so a guard is a whole site of another step."""
+    every = {}
+    for n in SENSOR:
+        for p in design(n)["patches"]:
+            a, ln = int(p["addr"], 16), len(p["old"]) // 2
+            assert every.setdefault(a, ln) == ln, ("two designs list sites of different lengths at", hex(a))
+    own = {int(p["addr"], 16) for p in design(name)["patches"]}
+    return sorted((a, ln) for a, ln in every.items() if a not in own)
+
+
 def refusal_checks():
-    """Each sensor step refuses every other's state: where two designs' stored records are not told apart (L5 and R5 write the same record
-    bytes) a table site of one holds bytes that are neither stock nor the other's; elsewhere the records at the common offsets differ."""
+    """Each sensor step refuses every other's state, apply and put back alike, by one of three things: the stored records (a's new records
+    are neither b's stock nor b's new, in either variant), a table site of b's holding a's new bytes that are neither b's stock nor b's
+    new, or (kit 0.4) a guard of b's on a site a changed. The only exception is COMPLETES (see there), checked to be exactly what it says:
+    b's sites include a's with the same bytes and the records are the same, so b on a's state ends in b's whole state or stock."""
     offs = record_offsets()
     recs = {n: {(m, v, w): bytes(bytes.fromhex(design(n)["stored_records"][hex(m)][v][w])[k] for k in offs)
                 for m in MODES for v in ("ntsc", "pal") for w in ("stock", "design")} for n in SENSOR}
     sites = {n: {int(p["addr"], 16): (p["old"], p["new"]) for p in design(n)["patches"]} for n in SENSOR}
-    out = {}
+    out, completes = {}, set()
     for a in SENSOR:
         for b in SENSOR:
             if a == b:
                 continue
+            why = []
+            if all(recs[a][(m, v, "design")] not in (recs[b][(m, v2, "stock")], recs[b][(m, v2, "design")])
+                   for m in MODES for v in ("ntsc", "pal") for v2 in ("ntsc", "pal")):
+                why.append("the stored records")
+            hit = [hex(s) for s, (o, n) in sites[b].items() if s in sites[a] and sites[a][s][1] not in (o, n)]
+            if hit:
+                why.append("a site (%s)" % ", ".join(hit))
+            ghit = [hex(g) for g, _ in guard_sites(b) if g in sites[a]]
+            if ghit:
+                why.append("a guard (%s)" % ", ".join(ghit))
+            if why:
+                out[(a, b)] = "; ".join(why)
+                continue
             same_recs = all(recs[a][(m, v, "design")] == recs[b][(m, v, "design")] for m in MODES for v in ("ntsc", "pal"))
-            if same_recs:              # b's step on a's state: some site of b's holds a's new bytes, which are neither b's stock nor b's new
-                hit = [hex(s) for s, (o, n) in sites[b].items() if s in sites[a] and sites[a][s][1] not in (o, n)]
-                assert hit, (a, b)
-                out[(a, b)] = "a site (%s)" % ", ".join(hit)
-            else:                      # b's step on a's state: a's new records are neither b's stock nor b's new (in either variant)
-                assert all(recs[a][(m, v, "design")] not in (recs[b][(m, v2, "stock")], recs[b][(m, v2, "design")])
-                           for m in MODES for v in ("ntsc", "pal") for v2 in ("ntsc", "pal")), (a, b)
-                out[(a, b)] = "the stored records"
-    return len(out)
+            assert same_recs and all(s in sites[b] and sites[b][s] == sites[a][s] for s in sites[a]), ("not refused", a, b)
+            completes.add((a, b))
+    assert completes == COMPLETES, completes
+    return len(out), sorted(completes)
 
 
 def regions(name):
@@ -188,6 +243,8 @@ def regions(name):
         return (SIZE_TABLE,), ()
     r = design(name)["word_regions"]                   # lcdfill_a9m3_v1 (build/build_lcd_a9m3.py): sites only in FIT and FRAMES
     to = lambda p: (int(p[0], 16), int(p[1], 16))
+    if "SITES" in r:                                   # keeplog_a9m3_v1 (build/build_keeplog_a9m3.py): the debug block; guards in its two readers
+        return (to(r["SITES"]),), tuple(to(p) for p in r["guard_only"])
     return (to(r["FIT"]),) + tuple(to(p) for p in r["FRAMES"]), tuple(to(p) for p in r["guard_only"])
 
 
@@ -303,8 +360,8 @@ if __name__ == "__main__":
     print("stored-record offsets every sensor step lists (%d):" % len(record_offsets()), ", ".join("+0x%x" % k for k in record_offsets()))
     for n in SENSOR:
         print("sites header %s: (sites, record bytes changed, variant guards, other steps' bytes, modes, design)" % n, sites_header(n))
-    print("each sensor step refuses every other's state:", refusal_checks(), "ordered pairs")
-    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1"):
+    print("each sensor step refuses every other's state (ordered pairs refused, pairs that complete the other design):", refusal_checks())
+    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1"):
         print("words header %s:" % n, words_header(n))
     for n in ENCODER:
         print("mp header", n, mp_header(n))

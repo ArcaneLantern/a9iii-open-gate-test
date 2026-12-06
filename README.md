@@ -1,8 +1,71 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
-**UNTESTED as a whole.** Only test0 and test1 (kit 0.2) have run, on one A9 III (2026-12-04); everything else was built from the A9
-III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.3; every launcher
-shows the kit version when it starts.
+**UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04) and test3 and test4 (kit 0.3, 2026-12-05) have run, on one A9 III;
+everything else was built from the A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept
+that. This is kit 0.4; every launcher shows the kit version when it starts.
+
+## Kit 0.4 (2026-12-06): two tests that split test4, and a dump that reads the camera core's own text log
+
+**What the run of 2026-12-05 showed** (kit 0.3, thank you):
+
+- **test3 held**: no restart. So the camera core runs the full-height sensor setting under a 4K movie mode with test1's tables and stored
+  records. The picture was purple all over, without banding.
+- **test4 restarted exactly like test1** (a vertical glitch on Movie, then a restart, back to normal 16:9). So what the camera refuses is
+  in what test1 adds on top of test3: the picture records, the phase-detect layouts, or the stored picture ratio.
+- **Neither dump found an `FW:` line.** We traced why in the firmware: the camera core does write its text log (the stage errors among
+  it), into two small areas that kit 0.3's dump did not copy (the binary area before them used the whole copy budget). And a restart
+  starts that log over: after test4 one line was left.
+- Every design so far used a phase-detect (autofocus) set-up that is not the one the camera's own full-height mode uses. test6 tries the
+  camera's own.
+
+**What 0.4 changes:**
+
+- **Two new tests:**
+  - **`test5_stock_layouts`**: all of test1 except the two phase-detect layouts, which stay the 4K mode's own. **Expected if the camera
+    takes it:** the whole 3:2 picture squeezed into the 16:9 view (things look about 16 % shorter). If it **holds**, test1's layouts were
+    what the camera refused. If it **restarts** like test1 and test4, the picture records or the ratio were.
+  - **`test6_pd_set_up`**: test3 with the camera's own full-height phase-detect set-up (its phase-detect rows and both layouts, copied byte
+    for byte). **Expected:** test3's picture (16:9, moved up about 9 %). Please say whether it is **still purple**, and whether
+    **autofocus** works (half-press on something with contrast, near and far).
+  - Put back with `test5_putback` / `test6_putback`, or a cold boot (needed anyway between the two tests).
+  - After test6 the read-only check says `VERDICT NOT READY`: that is expected (it counts the three phase-detect places as OTHER, since
+    they hold the camera's own full-height bytes), and the report names them.
+- **The dump copies the camera core's two text log areas first** and prints them line by line at the top of the report, with a line
+  that says whether that log was stopped. A dump taken after a test that held shows the lines; after a restart it shows what was written
+  since the restart.
+- Every step program that changes the sensor was rebuilt: each now also checks, before it writes, that no other sensor test's bytes are
+  in place, and refuses if any are. The encoder, output-size and screen programs are byte for byte the same as in 0.3, and so is the
+  read-only check program; the dump program changed.
+- **Optional: keep the log** (`--keep-log`; launchers `test5_keep_log`, `test6_keep_log`, `test4_keep_log`, `test1_keep_log`, and the
+  app's **Keep the log (tests)** box). When the camera core refuses a mode it forces a restart, and the restart wipes the log lines
+  that say which stage refused and why. A new step program, **K16**, changes **one byte** of the camera core's memory so that it
+  skips its two forced restarts (the one after a refused mode and its watchdog's). It is sent right after the read-only check, before
+  the test's own step. Then:
+  - a refused mode does **not** restart the camera. Expect a **frozen, glitching or black view** in Movie instead, perhaps for as long
+    as you stay in Movie. That is expected: leave the camera as it is, and replug for the closing dump, which reads the log;
+  - the camera **does not recover by itself**. After the closing dump, **take the battery out for 10 seconds** (the power switch is
+    not enough: it may only put the camera to sleep and keep the byte). `keep_log_putback` (K17) writes the byte back as well.
+  - Use it **only after the same test without it restarted the camera**, from a cold boot. Nothing else changes: the byte is only
+    read by the two restart paths (and copied into one message).
+  - Like everything here it was checked against the firmware files and in emulation only, never on an A9 III. If the camera stops
+    answering, take the battery out and report what the screen did.
+
+**Order of work for 0.4 (please do not run `open_gate_apply` until these are known):**
+
+1. `check_readonly` (must say `VERDICT READY`).
+2. `test5_stock_layouts` from a cold boot, SteadyShot off, on a tripod. Set **Movie**, look at the rear screen, **record 2 seconds**. The
+   script then asks for an unplug and replug in Movie and runs the read-only dump itself.
+3. **Cold boot** (battery out for 10 seconds).
+4. `test6_pd_set_up`: the same (Movie, look, record 2 seconds, the dump).
+5. **Cold boot**, and record 2 seconds of the **same scene from the same tripod position** with the stock camera, to compare the framing.
+6. Send **both dumps** (the newest folders in `windows/camera_private`, or the app's Export logs) and the clips.
+7. **Only if test5 or test6 restarted the camera:** cold boot, run the same test again with its `_keep_log` launcher (or the app's box
+   ticked), note what the screen does in Movie, let the dump run, then **take the battery out for 10 seconds**. If you have time
+   afterwards, `test4_keep_log` the same way (test4 restarted on 2026-12-05; its log was lost). Send those dumps too.
+
+**For each test, please report:** the framing (squeezed, moved up, or as stock), the **colour** (purple or normal), whether **autofocus**
+works, the **format and frame rate** (24p / 25p / 30p; XAVC HS or XAVC S), a **photo** of the rear screen, the 2-second clip, and whether
+the camera **restarted**.
 
 ## Kit 0.3 (2026-12-06): two new tests, and a dump that catches the camera's own error line
 
@@ -31,7 +94,7 @@ shows the kit version when it starts.
 - All the step programs that change the sensor were rebuilt (each now also refuses test3's and test4's state); the encoder, output-size
   and screen programs are byte for byte the same as in 0.2. The read-only check program is the same too; only the dump changed.
 
-**New order of work for 0.3 (please do not run `open_gate_apply` until these are known):**
+**Order of work for 0.3 (done on 2026-12-05):**
 
 1. `check_readonly` (must say `VERDICT READY`).
 2. `test3_tables_only` from a cold boot, SteadyShot off, on a tripod. Set **Movie**, look at the rear screen, **record 2 seconds**. The
@@ -76,7 +139,7 @@ nobody has seen yet:
   different sensor) a full-height change applied cleanly, and then the camera core restarted itself as soon as the 4K movie view ran. That
   restart is harmless (the change is in memory only, and the camera comes back completely stock), but it is quick and easy to miss.
 
-(Kit 0.3: test0 has run; test1's restart is explained above. The order now is the one in "Kit 0.3" above.)
+(test0, test1, test3 and test4 have run; see above. The order now is the one in "Kit 0.4" above.)
 
 **test0 is the gentle one.** It changes only which sensor setting the 4K modes use (and its read-out rows); the rest of the camera keeps
 asking for its usual 3840 x 2160 picture. **Expected: the stock 3840 x 2160 picture moves UP by about 9 % of its height** (more visible
@@ -103,7 +166,7 @@ happened. After a restart the camera is stock again; nothing needs putting back.
 | Linux | `linux/setup.sh` | `linux/*.sh` (live runs ask for your password: the card's USB driver has to be taken over) |
 | Android | install `android/A9III-OpenGate.apk`, connect the camera with a USB-C cable (phone as host) | buttons in the app |
 
-The Android app (0.3; it has the Test 3 and Test 4 buttons) sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on
+The Android app (0.4; it has the Test 5 and Test 6 buttons, and kit 0.3's Test 3 and Test 4) sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on
 2026-11-29). It has not run on a phone with an A9 III.
 
 Every launcher accepts `--dry-run` (shows what would be sent; sends nothing) and `--selftest`.
@@ -133,7 +196,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work (kit 0.2; for kit 0.3 see "Kit 0.3" at the top: test3, cold boot, test4, before anything below)
+## Order of work (kit 0.2; for kit 0.4 see "Kit 0.4" at the top: test5, cold boot, test6, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
@@ -147,7 +210,8 @@ READY check).
      cast: report them too.
 
    Put back with `test0_putback` or a cold boot. Optional, after test0: `test1_sensor_only` (the open gate's sensor step alone: the whole
-   3:2 picture squeezed into the 16:9 view) and `test2_real_rows_only`. There is no test5 on this camera.
+   3:2 picture squeezed into the 16:9 view) and `test2_real_rows_only`. (test5 and test6 on this camera are the kit 0.4 diagnostics
+   above, not the bottom-band test of other kits.)
 4. **`open_gate_apply`**: the full state: the read-only check and five steps in ONE USB connection (leave the cable in); with
    `--movie-check` (or the window's box) then one closing read-only session in Movie. Variants: `open_gate_apply_no_screen`,
    `open_gate_apply_real_rows` (the first scaler makes a 4384 x 2560 picture; only after the default has worked, or if the default's file
@@ -186,8 +250,10 @@ These come from the port notes (`PORT_NOTES.md`); a camera run answers them:
 
 - whether the camera core runs the full-height sensor setting under a movie mode (test0);
 - the sensor's second timing pair: the full-height mode uses 660 x 1820, the 4K modes 330 x 3640 (the same product). The open gate keeps
-  the 4K modes' pair; `test4_timing_pair` tries the other one;
-- which camera-core stage refused test1 (the `FW:` line kit 0.3's dump looks for);
+  the 4K modes' pair; `test4_timing_pair` tried the other one (it restarted, as test1 did);
+- which part of test1 the camera refuses (test5 and test6 split it), and which camera-core stage (its text log, which kit 0.4's dump
+  reads);
+- why test3's picture was purple (test6 tries the camera's own phase-detect set-up);
 - a few dark columns at the left and right edges are possible (the full-height setting was made for a 6000-wide read-out);
 - autofocus at full height (the phase-detect layouts were extended by rule; a few fields that follow no rule were kept), and heat;
 - the default (squeezed) design's output could come out **3840 x 2466** instead of 3840 x 2560, if the camera's 4K movie request takes a
@@ -199,14 +265,14 @@ These come from the port notes (`PORT_NOTES.md`); a camera run answers them:
 
 Zip `windows/camera_private` (every OS writes there; the Android app has an Export logs button) and say:
 
-- for each test: whether the picture moved up / the framing, the format and frame rate, a phone photo of the screen, and whether the
-  camera restarted,
+- for each test: whether the picture moved up / the framing, the colour, whether autofocus works, the format and frame rate, a phone
+  photo of the screen, the 2-second clip, and whether the camera restarted,
 - for a recording: the file's resolution and whether the picture is the whole 3:2 frame,
 - the `panel types:` line.
 
 ## What is inside
 
-`windows/tools` holds everything every OS runs: the session scripts, 25 pinned helper libraries with their C source and build scripts,
+`windows/tools` holds everything every OS runs: the session scripts, 31 pinned helper libraries with their C source and build scripts,
 the designs (JSON: every byte each step changes, with the stock bytes it must find first), the builders and emulations that produced
 them, and a pinned copy of Sony-PMCA-RE for the USB service login. `PORT_NOTES.md` has the technical summary.
 

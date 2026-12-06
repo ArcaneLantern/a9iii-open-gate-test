@@ -1,6 +1,16 @@
 """A9 III 4.00 (a9m3_400) open gate, sensor and first-stage side: designs ogsq_a9m3_v1 / ogh2560_a9m3_v1 / fhband_a9m3_v1 (A9 III port, 2026-11-30).
 
   C:\\Python313\\python.exe -B build\\build_og_a9m3.py [--real-rows | --band] [--stock-pd] [--check]     (needs Unicorn and capstone)
+  ... --tables-only (test3, kit 0.3) | --lv-timing (test4, kit 0.3) | --stock-pd (test5, kit 0.4) | --pd-5002 (test6, kit 0.4)
+
+Kit 0.4 (2026-12-06, after the 12-05 run: test3 held on column 7, test4 restarted as L5 did):
+  --stock-pd  ogsqspd_a9m3_v1 (test5): L5 with the 4K's own phase-detect layouts (picture records, 27/32 and test3's tables).
+  --pd-5002   fhpd_a9m3_v1 (test6): test3 with 0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both
+              layouts byte for byte from 0xe17cb0 / 0xe17f60 in place of 0xe15710 / 0xe159c0; stock picture records, ratio 1/1.
+  Every build also writes evidence/a9m3/sensor/<name>_col7_lint.json: each per-mode field (crop row, stream-0, stream-1, LC,
+  read-out, timing, the two layouts, the stored record) where the design differs from column 7's own mode 0x5002, with the
+  reason it is kept or UNEXPLAINED. A record byte is traced to the table field that makes it by running the calculator with that
+  one field at 0x5002's value. The lint reports; it does not stop a build.
 
 writes modding/designs/<name>.json and evidence/a9m3/sensor/*.json. Nothing is written to a firmware file or sent to a camera.
 
@@ -68,8 +78,15 @@ WIDE = "--col7-width" in sys.argv                     # column 7's own 6000-wide
 assert not WIDE, ("--col7-width: a 6000-wide crop changes the fixed 2208 / 2176 halves; every frame / crop / front-end tried fails the record lint "
                   "(work/a9m3_port_sensor/try_wide.py). Needs a column model first.")
 TABLES = "--tables-only" in sys.argv                  # kit 0.3 diagnostic test3: L5's tables and stored records, stock picture records and PD layouts
-assert not ((LVT or TABLES) and (REAL or BAND)) and not (LVT and TABLES)
-NAME = "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else "")
+PD5002 = "--pd-5002" in sys.argv                      # kit 0.4 diagnostic test6: test3 with 0x5002's own phase-detect set-up (stream-1
+                                                      # [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from 0xe17cb0 / 0xe17f60)
+TAB = TABLES or PD5002                                # the diagnostics with the stock picture records and the stored ratio 1/1
+assert not ((LVT or TAB) and (REAL or BAND)) and not (LVT and TAB) and not (TABLES and PD5002)
+assert not (STOCK_PD and (BAND or TAB or LVT)), "--stock-pd: L5 (or --real-rows) with the 4K's own phase-detect layouts"
+NAME = ("fhpd_a9m3_v1" if PD5002 else "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND
+        else "ogsqspd_a9m3_v1" if STOCK_PD and not REAL        # kit 0.4 test5: L5 with the 4K's own (stock) phase-detect layouts
+        else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else ""))
+NEW04 = PD5002 or (STOCK_PD and not REAL)
 X = locate_file.locate(BUILD, "cpapp-b.bin").read_bytes()
 A = locate_file.locate("a7iv_602", "cpapp-b.bin").read_bytes()
 SHA = hashlib.sha256(X).hexdigest()
@@ -175,6 +192,8 @@ def check_sensor_facts():
     assert row(S0, src) == [0, 8, 24, 36, 6000, 36, 24, 16, 0, 4, 26, 12, 30, NEW_ACT, 30, 6, 0, 0, 0], row(S0, src)
     assert sum(s0[2:7]) == sum(row(S0, src)[2:7]) == 6120, "the line length differs"
     assert (s1[9], s1[10], s1[13]) == (0, 6, 570) and lc == [0, 257, 65535, 36, 360, 21, 419], (s1, lc)
+    # kit 0.4: 0x5002's stream-1 row differs from the 4K's in [9], [10], [13] only (3 / 4 / 224: test6 takes those three)
+    assert [k for k in range(len(s1)) if s1[k] != row(S1, src)[k]] == [9, 10, 13] and [row(S1, src)[k] for k in (9, 10, 13)] == [3, 4, 224], row(S1, src)
     assert row(LC, src) == [0, 257, 65535, 32, 42, 21, 59] and row(LC, ii.index(0xA001)) == row(LC, src)
     assert ro[4] == 7 and ro[11] == 360 and row(RO, src)[4] == 6 and row(RO, src)[11] == 416
     assert [x for k, x in enumerate(ro) if k not in (4, 11)] == [x for k, x in enumerate(row(RO, src)) if k not in (4, 11)]
@@ -474,7 +493,11 @@ def cells(idx, src, geo):
     s0f = list(range(2, 7)) + list(range(10, 16)) if WIDE else list(range(10, 16))
     table_site(S0, idx, {f: s0_src[f] for f in s0f}, "stream-0 window (" + ("horizontal and vertical" if WIDE else "vertical") + " = 0x5002's)",
                sites, imgcells)
-    table_site(S1, idx, {13: P_NEW}, "stream-1 (phase detect)", sites, imgcells)
+    if PD5002:                                       # test6: 0x5002's own row ([9] / [10] / [13]; the rest is equal)
+        s1_src = row(S1, src)
+        table_site(S1, idx, {f: s1_src[f] for f in (9, 10, 13)}, "stream-1 (phase detect, = 0x5002's)", sites, imgcells)
+    else:
+        table_site(S1, idx, {13: P_NEW}, "stream-1 (phase detect)", sites, imgcells)
     lc_src = row(LC, src)
     table_site(LC, idx, ({3: lc_src[3]} if WIDE else {}) | {4: lc_src[4], 6: lc_src[6]}, "LC", sites, imgcells)
     glo, ghi = min(geo.values()), max(geo.values()) + 12
@@ -506,6 +529,103 @@ def cells(idx, src, geo):
     return sites, imgcells, facts
 
 
+# ---------------------------------------------------------------- kit 0.4: the column-7 consistency lint
+
+LINT_TABLES = (("crop", CROP), ("stream-0", S0), ("stream-1", S1), ("LC", LC), ("read-out", RO))
+LINT_KEPT = {**{("stream-0", k): "kept on purpose: the 4K's 6018-wide horizontal definition (column 7's 6000-wide form fails the record "
+                                 "lint: work/a9m3_port_sensor/try_wide.py)" for k in (2, 3, 4, 5, 6)},
+             ("LC", 3): "kept with the horizontal definition (the 6000-wide try took it with stream-0 [2..6])",
+             ("timing60", 3): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair",
+             ("timing60", 4): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair",
+             ("timing50", 3): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair",
+             ("timing50", 4): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair"}
+LINT_RECORD_KEPT = {0x24: "the mode id (0x820 / 0x8c0, not 0x5002)", 0x6: "the design's own vertical sampling ratio (27/32: picture records squeezed)"}
+
+
+def col7_lint(idx, src, sites, cells_for, stored, ev):
+    """Every per-mode field where the design differs from column 7's own mode 0x5002: the table rows, the two timing rows, the two
+    phase-detect layouts and the stored record. Each difference is kept with a reason (LINT_KEPT) or UNEXPLAINED. A record u16 is traced
+    to the table field that makes it: the calculator is run with that one field at 0x5002's value (both modes' rows) and the record
+    words that move are that field's. Writes evidence/a9m3/sensor/<NAME>_col7_lint.json and prints a summary; it does not stop a build."""
+    xd = bytearray(X)                                # the design applied to the file
+    for s in sites:
+        a, new = int(s["addr"], 16), bytes.fromhex(s["new"])
+        xd[a - B:a - B + len(new)] = new
+    drow = lambda tbl, i: [u16(xd, tbl[0] - B + tbl[1] * i + 2 * k) for k in range(tbl[1] // 2)]
+    fields, probes = [], []
+    for name, tbl in LINT_TABLES:
+        d, s = drow(tbl, idx[0]), row(tbl, src)
+        assert drow(tbl, idx[1]) == d, (name, "the two modes' rows differ in the design")
+        for k in range(len(d)):
+            if d[k] != s[k]:
+                fields.append({"table": name, "field": k, "design": d[k], "0x5002": s[k],
+                               "verdict": LINT_KEPT.get((name, k), "UNEXPLAINED")})
+                probes.append((len(fields) - 1, [(tbl[0] + tbl[1] * i + 2 * k, s[k]) for i in idx], None))
+    for tb, name in ((T60, "timing60"), (T50, "timing50")):
+        d = list(struct.unpack_from("<6I", xd, tb - B + 24 * idx[0]))
+        s = list(struct.unpack_from("<6I", X, tb - B + 24 * src))
+        for k in range(6):
+            if d[k] != s[k]:
+                fields.append({"table": name, "field": k, "design": d[k], "0x5002": s[k],
+                               "verdict": LINT_KEPT.get((name, k), "UNEXPLAINED")})
+                row_cells = []
+                for i in idx:
+                    r = list(struct.unpack_from("<6I", xd, tb - B + 24 * i))
+                    r[k] = s[k]
+                    row_cells.append((tb + 24 * i, struct.pack("<6I", *r)))
+                probes.append((len(fields) - 1, row_cells, tb))
+    layouts = {}
+    for key, at in PD_4K.items():
+        d, s = bytes(xd[at - B:at - B + PD_SIZE]), rd(PD_FULL[key], PD_SIZE)
+        diff = [hex(o) for o in range(0, PD_SIZE, 2) if d[o:o + 2] != s[o:o + 2]]
+        layouts[key] = {"design_layout_at": hex(at), "column7_layout": hex(PD_FULL[key]), "u16_fields_that_differ": len(diff),
+                        "first_offsets": diff[:24], "verdict": "equal" if not diff else "UNEXPLAINED"}
+    # the stored record (NTSC and PAL): the design's against 0x5002's own, each differing word traced to a table field
+    records = {}
+    for system in ("ntsc", "pal"):
+        f = E.CONSTS[BUILD]["fields"]
+        base = [] if system == "ntsc" else [(f[0x2C], rd(f[0x30], 24 * NMODES))]
+        st, _ = E.records(BUILD, base)
+        own = st[SRC_MODE][1]
+        des = bytes(stored[system][MODES[0]][1])
+        plain, _ = E.records(BUILD, base + cells_for[system])
+        plain = plain[MODES[0]][1]
+        origin = {}
+        for n, cells, tb in probes:
+            if tb is not None:                       # a timing row: the 60 Hz one in the NTSC run; the 50 Hz one in the PAL run, which reads
+                if (tb == T50) != (system == "pal"):     # the 50 Hz rows at the 60 Hz address (cells_for)
+                    continue
+                cells = [(T60 + (a - T50), v) for a, v in cells] if tb == T50 else cells
+            got, _ = E.records(BUILD, base + cells_for[system] + cells)
+            for o in range(0, REC, 2):
+                if got[MODES[0]][1][o:o + 2] != plain[o:o + 2]:
+                    origin.setdefault(o, []).append("%s [%d]" % (fields[n]["table"], fields[n]["field"]))
+        words = []
+        for o in range(0, REC, 2):
+            if des[o:o + 2] != own[o:o + 2]:
+                src_f = origin.get(o, [])
+                verd = [fields[n]["verdict"] for n in range(len(fields)) if "%s [%d]" % (fields[n]["table"], fields[n]["field"]) in src_f]
+                why = (LINT_RECORD_KEPT.get(o) or (("from " + ", ".join(src_f) + ": " + "; ".join(sorted(set(verd)))) if src_f else "UNEXPLAINED"))
+                words.append({"offset": hex(o), "design": u16(des, o), "0x5002": u16(own, o), "verdict": why})
+        records[system] = words
+    unexplained = (["%s [%d]: design %d, 0x5002 %d" % (x["table"], x["field"], x["design"], x["0x5002"]) for x in fields if x["verdict"] == "UNEXPLAINED"]
+                   + ["layout %s: %d u16 fields differ from 0x5002's own" % (k, v["u16_fields_that_differ"]) for k, v in layouts.items() if v["verdict"] != "equal"]
+                   + ["record %s: design %d, 0x5002 %d (%s)" % (w["offset"], w["design"], w["0x5002"], w["verdict"]) for w in records["ntsc"]
+                      if "UNEXPLAINED" in w["verdict"]])
+    (ev / f"{NAME}_col7_lint.json").write_text(json.dumps({
+        "about": "build/build_og_a9m3.py (kit 0.4): every per-mode field where the design " + NAME + " differs from column 7's own mode "
+                 "0x5002 (the stock mode whose sensor set-up the design runs), with the reason it is kept or UNEXPLAINED. Record words are "
+                 "traced to table fields by running the calculator with one field at 0x5002's value.",
+        "tables": fields, "phase_detect_layouts": layouts, "stored_record_0x820": records, "unexplained": unexplained},
+        indent=1) + "\n", encoding="utf8", newline="\n")
+    print(f"col7 lint {NAME}: {len(fields)} table / timing fields differ from 0x5002 ({sum(x['verdict'] != 'UNEXPLAINED' for x in fields)} kept with a "
+          f"reason), layouts {[v['u16_fields_that_differ'] for v in layouts.values()]} u16 fields, record words {len(records['ntsc'])}; "
+          f"UNEXPLAINED {len(unexplained)}:")
+    for u in unexplained:
+        print("   ", u)
+    return unexplained
+
+
 def main():
     idx, src, geo = check_sensor_facts()
     sites, imgcells, sfacts = cells(idx, src, geo)
@@ -513,7 +633,7 @@ def main():
     ev = ROOT / "evidence/a9m3/sensor"
     ev.mkdir(parents=True, exist_ok=True)
     nfields, lrc, post_lrc, pdnotes, cross, selftest = {}, {}, {}, None, None, {}
-    if not BAND and not TABLES:
+    if not BAND and not TAB:
         rules, column_like, gx, unexplained, ambiguous, several = fit_rules(M, FAMILY)
         print("rules", {h: len(r) for h, r in rules.items()}, "column/output", {h: len(c) for h, c in column_like.items()},
               "unexplained", {h: len(u) for h, u in unexplained.items()}, "ambiguous", {h: len(a) for h, a in ambiguous.items()})
@@ -579,6 +699,16 @@ def main():
                               "note": f"phase-detect layout of 0x820 / 0x8c0 (selector 0x27d630, key byte +0xa {'0' if key == 'ba0' else '1, 2'}): "
                                       f"{pdnotes[key]['blocks_stock']} -> {pdnotes[key]['blocks_new']} blocks; "
                                       f"{len(pdnotes[key]['rules'])} fields by rule, {len(pdnotes[key]['kept_4k_value'])} kept"})
+    if PD5002:                                       # test6: 0x5002's own layouts in place of the 4K's (the selector keeps pointing the two
+        pdnotes = {}                                 # modes at 0xe15710 / 0xe159c0, which now hold 0x5002's bytes)
+        for key, at in PD_4K.items():
+            old, new = rd(at, PD_SIZE), rd(PD_FULL[key], PD_SIZE)
+            nd = sum(old[o:o + 2] != new[o:o + 2] for o in range(0, PD_SIZE, 2))
+            pdnotes[key] = {"copied_from": hex(PD_FULL[key]), "copied_to": hex(at), "bytes": PD_SIZE, "blocks_4k": u16(old, 6),
+                            "blocks_0x5002": u16(new, 6), "u16_fields_that_differ_from_the_4k_layout": nd}
+            sites.append({"kind": "R", "addr": hex(at), "old": old.hex(), "new": new.hex(), "where": "file",
+                          "note": f"phase-detect layout of 0x820 / 0x8c0 (selector 0x27d630, key byte +0xa {'0' if key == 'ba0' else '1, 2'}): "
+                                  f"0x5002's own layout {PD_FULL[key]:#x} byte for byte ({nd} u16 fields differ from the 4K's)"})
     sites.sort(key=lambda s: int(s["addr"], 16))
     # stored records: the A9 III's own calculator with the table cells, NTSC (60 Hz) and PAL (50 Hz) timing
     f = E.CONSTS[BUILD]["fields"]
@@ -605,7 +735,7 @@ def main():
             s, d = stored[system][m]
             assert s[4:8] == b"\x01\x01\x01\x01", s[4:8].hex()
             if not BAND:
-                if not TABLES:                       # the picture records squeeze only in the full designs
+                if not TAB:                          # the picture records squeeze only in the full designs
                     d[6], d[7] = PAV
                 assert u16(s, 0x66) == STOCK_ACT and u16(d, 0x66) == NEW_ACT, (u16(s, 0x66), u16(d, 0x66))
             var[system] = (bytes(s), bytes(d))
@@ -624,7 +754,11 @@ def main():
         "records_base_in_emulation": hex(f[0x10]), "record_bytes": REC, "modes": recs_out}, indent=1) + "\n", encoding="utf8", newline="\n")
     if pdnotes:
         (ev / f"{NAME}_pd_layouts.json").write_text(json.dumps(pdnotes, indent=1) + "\n", encoding="utf8", newline="\n")
-    if TABLES:
+    if PD5002:
+        title = ("A9 III open-gate diagnostic test6: test3 (L5's tables and stored records on column 7, stock picture records) with "
+                 "0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from "
+                 "0xe17cb0 / 0xe17f60 (the picture should be test3's, 16:9 moved up about 9 %; watch the colour, AF and any restart)")
+    elif TABLES:
         title = ("A9 III open-gate diagnostic test3: L5's sensor side (column 7, read-out, stream-0 vertical, 678 phase-detect rows, LC, "
                  "geometry band) and the stored records, with STOCK picture records and phase-detect layouts: the stage keeps 6042 x 3396 "
                  "from the top of the full-height frame (the picture should move up about 9 %, as test0)")
@@ -637,9 +771,10 @@ def main():
                     "squeezed into the stock 4384 x 2466 front end, vertical sampling ratio 27/32")
                  + ("; phase-detect layouts stock" if STOCK_PD else "")
                  + ("; timing rows' second pair in 0x5002's form (660 x V2 / 2)" if LVT else ""))
+    col7_lint(idx, src, sites, cells_for, stored, ev)
     out = {"design": NAME, "build": BUILD, "camera": "ILCE-9M3 (A9 III), firmware 4.00", "title": title,
            "status": "built from the firmware files and emulated in parts; never run on a camera",
-           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
+           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --pd-5002" if PD5002 else " --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
                                                                             + (" --stock-pd" if STOCK_PD else ""),
            "ported_from": {"design": "fhband_v1" if BAND else "ogh2560_v1" if REAL else "ogsq_v3", "build": "a7iv_602",
                            "how": "the A7 IV's mechanism (the 4K mode switched to a stock full-height register-matrix column, Lrc squeeze into the "
@@ -648,18 +783,18 @@ def main():
            "modes": [hex(m) for m in MODES], "mode_indices": idx,
            "summary": {"sensor": {"column": [STOCK_COL, SRC_COL], "sensor_mode": 1, "window": [6018, STOCK_ACT if BAND else NEW_ACT],
                                   "sensor_reads": [6000, NEW_ACT]},
-                       "first_stage": [6042, 3396] if (BAND or TABLES) else list(FRAME_NEW), "front_end": list(STOCK_OUT if BAND else OUT),
-                       "pdaf_rows": 570 if BAND else P_NEW, "lrc": lrc, "record_fields_changed": nfields, "post_lrc_row_padding": post_lrc,
+                       "first_stage": [6042, 3396] if (BAND or TAB) else list(FRAME_NEW), "front_end": list(STOCK_OUT if BAND else OUT),
+                       "pdaf_rows": 570 if BAND else 224 if PD5002 else P_NEW, "lrc": lrc, "record_fields_changed": nfields, "post_lrc_row_padding": post_lrc,
                        "sites": len(sites), "bytes": sum(len(s["old"]) // 2 for s in sites),
                        "expected_working_state": ({"picture": "stock 3840 x 2160 file, framing moved up about 9 % (the top of the full-height frame)"}
-                                                  if (BAND or TABLES) else {"crop": [6018, NEW_ACT], "front_end": list(OUT), "file": [3840, 2560]})},
+                                                  if (BAND or TAB) else {"crop": [6018, NEW_ACT], "front_end": list(OUT), "file": [3840, 2560]})},
            "patches": sites, "record_size": REC,
            "stored_records": {k: {"index": v["index"], "offsets_that_differ": v["offsets_that_differ"],
                                   "ntsc": {"stock": v["ntsc"]["stock"], "design": v["ntsc"]["design"]},
                                   "pal": {"stock": v["pal"]["stock"], "design": v["pal"]["design"]}} for k, v in recs_out.items()},
            "stored_record_note": "RAM, filled by the camera at start-up from the tables; records base = the drive-parameter object's +0x10 "
                                  "(emulation " + hex(f[0x10]) + ") + index x 0x170; the write level finds each mode's record through the pointer chain",
-           "stored_record_extra": [] if BAND else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
+           "stored_record_extra": [] if (BAND or PD5002) else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
                                                    {"offset": "0x7", "old": "01", "new": "%02x" % PAV[1], "note": "vertical sampling ratio, denominator"}],
            "not_shown": ["that the camera core runs column 7 (0x5002's set-up) under a movie drive mode",
                          "whether matrix row 20 (0 in the 6018-wide columns, 128 in column 7) changes the outer 18 columns",
@@ -667,7 +802,8 @@ def main():
                          "the row rules beyond the four stock pairs (they agree with the A7 IV's row model field by field)",
                          "anything on a camera"],
            "evidence": [f"evidence/a9m3/sensor/{NAME}_stored_records_emu.json", "evidence/a9m3/sensor/row_model_a7iv_cross_check.json"]
-                       + ([f"evidence/a9m3/sensor/{NAME}_pd_layouts.json"] if pdnotes else [])}
+                       + ([f"evidence/a9m3/sensor/{NAME}_pd_layouts.json"] if pdnotes else [])
+                       + ([f"evidence/a9m3/sensor/{NAME}_col7_lint.json"] if NEW04 else [])}
     (ROOT / "modding/designs" / f"{NAME}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
     print(json.dumps(out["summary"], default=str)[:1500])
 

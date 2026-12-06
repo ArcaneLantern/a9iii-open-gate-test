@@ -1,0 +1,103 @@
+{
+ "design": "keeplog_a9m3_v1",
+ "build": "a9m3_400",
+ "camera": "ILCE-9M3 (A9 III), firmware 4.00",
+ "title": "Keep the log: the camera core's two forced exceptions (S-Ele Refresh, WatchDogTimer) skipped, so a refused mode does not restart the camera and the text log survives for the dump (A9 III 4.00, diagnostics only)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, RAM only: the byte is BSS, above the image (ends 0x14efc78)",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "generated_by": "build/build_keeplog_a9m3.py",
+ "status": "read from the A9 III's own code and its 2026-12-05 dumps; never written on a camera",
+ "sites": [
+  {
+   "ram_address": "0x1b03134",
+   "old": "00000000",
+   "new": "00004000",
+   "note": "byte 0x1b03136 (debug block 0x1b03048 + 0xee) 0x00 -> 0x40: bit 6, tested by 0x511168 and 0x4f68f6"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x51112c",
+   "bytes": "43f24800c0f2b01090f8ee0010f0020f",
+   "note": "S-Ele Refresh reads the byte (0x511134) and tests bit 1 (0x511138)"
+  },
+  {
+   "ram_address": "0x511164",
+   "bytes": "49f6a0254006c0f2b1150dd428680b28",
+   "note": "S-Ele Refresh: bit 6 (lsls #0x19; bmi) skips the >= 11 test and the forced exception"
+  },
+  {
+   "ram_address": "0x511182",
+   "bytes": "c0f2b111286008600060",
+   "note": "the forced exception itself: str r0,[r0] at 0x51118a (the restart pc of runs 2-5)"
+  },
+  {
+   "ram_address": "0x4f68ea",
+   "bytes": "43f24800c0f2b01090f8ee00400609d4",
+   "note": "WatchDogTimer: the same byte, bit 6 branches to the log-only path"
+  },
+  {
+   "ram_address": "0x1b03138",
+   "bytes": "00000000000000000000000000000000",
+   "note": "debug block +0xf0..+0xff, after the site: zero (BSS) in both 2026-12-05 dumps"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   "0x1b03048",
+   "0x1b03148"
+  ],
+  "guard_only": [
+   [
+    "0x511104",
+    "0x511228"
+   ],
+   [
+    "0x4f68e4",
+    "0x4f692c"
+   ]
+  ],
+  "note": "sites only in the debug block; guards also in the two functions that test the bit"
+ },
+ "while_applied": [
+  "a mode the camera core refuses no longer restarts the camera: S-Ele Refresh runs again and again (stock stops after 11 with the forced exception at 0x51118a); expect a glitching, frozen or black view in Movie instead of a restart",
+  "a watchdog time-out logs and is recorded by the binary event logger instead of restarting the camera",
+  "the camera does NOT recover by itself: take the battery out afterwards (the power switch may only suspend, and keep the byte)",
+  "nothing else changes: the byte has one other reader (0x4dabce, a message field)"
+ ],
+ "precondition": "none: the block is BSS, written by nothing at run time in the sweep; any mode, stills or movie",
+ "restore": "keeplog put back (level 17), a battery pull, or any restart",
+ "variants_not_used": {
+  "0x42": "bit 1 as well: skips the refresh altogether and clears 0x1bd4754",
+  "DebugSW 0x1b0310a |= 0x04": "keeps 0x4f1948 from freezing the text log after a debug stop"
+ },
+ "checked_against": [
+  "cpapp-b.bin 5da0e9124aa927f2: the instructions of every code guard (capstone), the two texts, 0xbd1592's call",
+  "dumps CT6_20261205T163200Z_a9m3_dump, CT6_20261205T163402Z_a9m3_dump: 0x1b03048..0x1b03147 all zero",
+  "every other cpapp-b.bin on disk lacks the code guards (guards held of 4): a1_400 (0 of 4), a1m2_400 (0 of 4), a6700_200 (0 of 4), a7c2_201 (0 of 4), a7cr_201 (0 of 4), a7iv_105 (0 of 4), a7iv_201 (0 of 4), a7iv_602 (0 of 4), a7r5_400 (0 of 4), a7s3_501 (0 of 4), a7v_200 (0 of 4), burano_300 (0 of 4), fx2_101 (0 of 4), fx30_601 (0 of 4), fx3_702 (0 of 4), fx6_602 (0 of 4), zve10m2_102 (0 of 4), zve1_202 (0 of 4)"
+ ],
+ "code_guards": [
+  [
+   "0x51112c",
+   16
+  ],
+  [
+   "0x511164",
+   16
+  ],
+  [
+   "0x511182",
+   10
+  ],
+  [
+   "0x4f68ea",
+   16
+  ]
+ ],
+ "not_shown": [
+  "anything on an A9 III",
+  "what the camera does in an endless refresh (screen, USB, heat)",
+  "whether USB stays usable for the dump while the core is refusing frames"
+ ]
+}

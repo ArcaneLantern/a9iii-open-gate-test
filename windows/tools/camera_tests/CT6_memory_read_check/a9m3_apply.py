@@ -1,13 +1,17 @@
 """A9 III (ILCE-9M3) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
 
-  python a9m3_apply.py test3 | test4  [--dry-run]                                (kit 0.3: the next diagnostics, test3 first)
+  python a9m3_apply.py test5 | test6  [--dry-run]                                (kit 0.4: the next diagnostics, test5 first)
+  python a9m3_apply.py putback-test5 | putback-test6  [--dry-run]                 (P6 / D6: put back that test only)
+  python a9m3_apply.py test3 | test4  [--dry-run]                                (kit 0.3: run 2026-12-05)
   python a9m3_apply.py putback-test3 | putback-test4  [--dry-run]                 (F6 / Q6: put back that test only)
   python a9m3_apply.py test0 | test1 | test2  [--dry-run]                         (the first diagnostics, run 2026-12-04)
   python a9m3_apply.py putback-test0  [--dry-run]                                 (B6: put back test0 only)
   python a9m3_apply.py apply    [--no-screen] [--no-meta] [--no-si] [--real-rows] [--rate30] [--dry-run]
   python a9m3_apply.py putback  [--no-screen] [--no-si] [--real-rows] [--dry-run]
   python a9m3_apply.py screen | screen-putback  [--dry-run]
+  python a9m3_apply.py keeplog-putback  [--dry-run]                              (K17: the keep-log step put back)
   every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
+  a test or apply also takes --keep-log (K16 first); a put back takes --keep-log too (K17 last). See KEEP THE LOG below.
 
 NOTHING OF THIS KIT HAS RUN ON AN A9 III. Every step was built from the 4.00 firmware files and checked in emulation only.
 
@@ -50,7 +54,19 @@ and its part notes):
            as test0. A restart: the tables are what a camera-core stage refuses.
     test4  Q5 only (ogsqt_a9m3_v1): all of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz timing tables;
            stored record +0x34 / +0x38 follow). A restart: send the dump, its FW: line names the stage.
-  Run test3, cold boot, then test4, each followed by the closing dump; do not run apply until these are known.
+  WHAT KIT 0.3 SHOWED (2026-12-05): test3 HELD (no restart): the camera core runs 0x5002's full-height sensor set-up under a 4K movie
+  mode with L5's tables and stored records; the picture was purple all over, no banding. test4 restarted exactly as test1 (pc
+  0x51118a): the refusal is in what L5 adds over test3: the picture records, the phase-detect layouts or the stored ratio 27/32. And
+  the phase-detect set-up of every design so far is not column 7's own (stream-1 0 / 6 / 678 against 0x5002's 3 / 4 / 224; L5's
+  layouts differ from 0x5002's in 66 and 44 fields). KIT 0.4:
+    test5  P5 only (ogsqspd_a9m3_v1): L5 with the 4K's own (stock) phase-detect layouts: the picture records, 27/32 and test3's tables.
+           Holds: L5's layouts were the refusal. Restarts: the picture records or the ratio. EXPECTED if it holds: the whole 3:2
+           sensor picture squeezed into the 16:9 view.
+    test6  D5 only (fhpd_a9m3_v1): test3 with 0x5002's own phase-detect set-up (stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both
+           layouts byte for byte from 0xe17cb0 / 0xe17f60). EXPECTED: test3's picture (16:9 moved up about 9%); watch the colour
+           (test3 was purple), whether autofocus works, and any restart.
+  Run test5, cold boot, then test6, each followed by the closing dump; do not run apply until these are known.
+  Kit 0.3's tests, kept:
   The first tests (kit 0.1 / 0.2), kept: A restart is harmless (the patch is memory only; the camera comes back stock).
     test0  B5 only (fhband_a9m3_v1): only the column map (9 -> 7) and 0x5002's read-out rows; the picture records and every other table
            stay stock, so the image stage asks only for its stock 3,396 rows and takes them from the top. EXPECTED if the sensor reads
@@ -58,7 +74,8 @@ and its part notes):
            stock framing: the camera did not take the full-height set-up. A restart: stop, and send the dump.
     test1  L5 only (the squeezed full-height sensor step, nothing else)
     test2  R5 only (the same read-out, the first scaler makes 4384x2560)
-  each followed by the closing read-only dump (the launchers pass --movie-check). There is no bottom-band test (test5) on this body.
+  each followed by the closing read-only dump (the launchers pass --movie-check). This body has no bottom-band step (the T5 of other
+  kits): test5 and test6 here are the kit 0.4 diagnostics above.
   Every sensor step refuses a camera that holds another sensor step's state: put a test back (or cold boot) before the next.
 
   apply    L5 sensor side (ogsq_a9m3_v1), L16 output size (outsz2560_a9m3_v1), L19 encoder side (ogfile2560_hs_s_a9m3_v2), I19 XAVC S-I 4K
@@ -68,6 +85,16 @@ and its part notes):
   putback  the reverse: S17, J20, M20, L17, L6 (R6 with --real-rows; steps that find stock say NOTHING TO DO). J20 and M20 put back
            whichever encoder steps were applied (I19 or J19; L19, N19 or M19). A cold boot (battery out for 10 seconds) also undoes everything.
   screen / screen-putback   only the screen step or its put back.
+
+KEEP THE LOG (--keep-log, kit 0.4 option; keeplog_a9m3_v1, modding/A9M3_PORT.md section 13). When the camera core refuses a mode it
+forces a restart (S-Ele Refresh at pc 0x51118a; also its watchdog), and a restart wipes the camera core's text log, the lines that say
+which set-up stage refused and why. K16 writes ONE byte of the camera core's memory, debug byte 0x1b03136 0x00 -> 0x40, which makes the
+firmware skip both of its forced exceptions; it is sent right after the read-only check, before the test's own step. Then a refused mode
+does NOT restart the camera: the camera core keeps retrying (expect a frozen, glitching or black view in Movie), and the closing dump in
+the same power-on reads the log. THE CAMERA DOES NOT RECOVER BY ITSELF while it is on: after the closing session take the battery out for
+10 seconds (the power switch is not enough). Run a test without it first; if that test restarts the camera, run it again after a cold
+boot with --keep-log (the launchers test1_keep_log, test4_keep_log, test5_keep_log, test6_keep_log). keeplog-putback (K17) writes the byte
+back to 0x00; a battery pull does the same.
 
 The closing session (--movie-check: apply, screen and the tests): the script asks for Movie and an unplug and replug and runs the read-only
 dump itself, which reads whether the camera restarted (kernel log, coprocessor log), what the two stored records program (the window),
@@ -99,14 +126,19 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.3"                           # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.4"                           # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
          # kit 0.3: L5 split in two (fhtab_a9m3_v1: its tables and stored records only; ogsqt_a9m3_v1: L5 with 0x5002's timing pair)
-         "test3": ("F5",), "putback-test3": ("F6",), "test4": ("Q5",), "putback-test4": ("Q6",)}
+         "test3": ("F5",), "putback-test3": ("F6",), "test4": ("Q5",), "putback-test4": ("Q6",),
+         # kit 0.4: L5 with the 4K's own layouts (ogsqspd_a9m3_v1); test3 with 0x5002's own phase-detect set-up (fhpd_a9m3_v1)
+         "test5": ("P5",), "putback-test5": ("P6",), "test6": ("D5",), "putback-test6": ("D6",),
+         # kit 0.4 option: keep the camera core's log (keeplog_a9m3_v1: the two forced exceptions skipped); --keep-log puts K16 first
+         "keeplog-putback": ("K17",)}
+PUTBACKS = ("putback", "putback-test0", "putback-test3", "putback-test4", "putback-test5", "putback-test6")
 WHOLE = ("apply", "putback")
-APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4")
+APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4", "test5", "test6")
 RUNNER = HERE / "a9m3_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "still images (the Still/Movie/S&Q dial under the mode dial on Still; the mode dial on P, A, S or M)"
@@ -194,7 +226,7 @@ def wait_for_replug(timeout=900):
     return True
 
 
-def movie_session(what):
+def movie_session(what, keep_log=False):
     """The closing read-only session, taken in movie mode."""
     say()
     say("=" * 78)
@@ -205,9 +237,15 @@ def movie_session(what):
     say("       black screen for a moment)? Compare the framing with what the test's text above says to expect.")
     say(">>> 3. Plug the USB cable in again, still in Movie (if the camera asks which USB mode, choose Mass Storage / MSC).")
     say(">>> Do NOT switch the camera off: that may remove the patch, and it would hide whether the camera restarted by itself.")
+    if keep_log:
+        say(">>> KEEP-LOG IS ON: if the picture freezes, glitches or goes black, leave the camera exactly as it is and replug anyway: that")
+        say("    is what this run is for (the camera core is refusing the mode and keeps retrying instead of restarting). If the camera does")
+        say("    not come back as a USB drive within a few minutes, take the battery out and report what the screen did.")
     say("Waiting for the unplug and the replug (Ctrl+C to stop; the patch stays applied either way) ...")
     if not wait_for_replug():
         say("The camera did not come back as a USB drive. The steps are applied all the same.")
+        if keep_log:
+            say(">>> Keep-log is on: take the battery out for 10 seconds now (the camera does not recover by itself).")
         return
     cmd = [sys.executable, "-I", "-B", str(RUNNER), "dump", "--go", "--firmware-shown", FIRMWARE]
     clear = last_result_sha()
@@ -230,6 +268,9 @@ def movie_session(what):
             say(ln)
         say("This is a result, not a fault of the run: please send the newest folders in camera_private and say what the screen did")
         say("right after you set Movie (a few seconds of an odd picture, then black, then a normal picture is what a restart looks like).")
+        if keep_log:
+            say("Keep-log was on, so this restart did NOT come from the two forced exceptions it skips: the lines above say where it came")
+            say("from. The restart also cleared the keep-log byte.")
         say("!" * 78)
         say(">>> Unplug USB now. Nothing needs putting back: the restart already did that (the dump above shows what the camera holds).")
         return "restarted"
@@ -262,6 +303,17 @@ def movie_session(what):
     if what == "test2" or state.endswith("(R5)"):
         say("(After test2 or --real-rows the read-only check counts the two picture records as OTHER and says NOT READY: that is")
         say(" expected, they hold that step's bytes; the report names the design.)")
+    if what == "test6" or state.startswith("test6"):
+        say("(After test6 the read-only check counts the phase-detect row and the two phase-detect layouts as OTHER and says NOT READY:")
+        say(" that is expected, they hold 0x5002's bytes; the report names them. Put it back with test6_putback, or cold boot.)")
+    for ln in a9m3_run.log_state_lines(decoded.get("log_state")):
+        say(ln)
+    if keep_log:
+        say("!" * 78)
+        say("KEEP-LOG IS ON: the camera does not recover by itself while it stays on. Please report what the screen did in Movie.")
+        say(">>> Unplug USB, then TAKE THE BATTERY OUT for 10 seconds (the power switch is not enough). Send the newest folders in camera_private.")
+        say("!" * 78)
+        return
     say(">>> Unplug USB now.")
 
 
@@ -285,6 +337,8 @@ def plan(a):
         steps = tuple({"L5": "R5", "L6": "R6"}.get(k, k) for k in steps)
     if a.what in WHOLE and not a.no_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
+    if getattr(a, "keep_log", False):                 # K16 before the test's own step (right after the read-only check); K17 after a put back
+        steps = ("K16",) + steps if a.what in APPLYING else steps + ("K17",)
     return steps
 
 
@@ -425,6 +479,8 @@ def main():
     ap.add_argument("--no-si", action="store_true", help="with apply or putback: without the XAVC S-I 4K step (I19 or J19 / J20)")
     ap.add_argument("--real-rows", action="store_true", help="with apply or putback: the real-rows sensor step (R5 / R6) instead of L5 / L6")
     ap.add_argument("--rate30", action="store_true", help="with apply: the encoder steps with 29.97p as well (M19 for L19, J19 for I19); the put back is the same either way")
+    ap.add_argument("--keep-log", action="store_true", help="with a test or apply: first K16, which stops the camera core's two forced restarts so that its "
+                                                            "log survives for the closing dump (battery out afterwards); with a put back: K17 last")
     a = ap.parse_args()
     say("A9 III open gate kit %s (firmware %s): a9m3_apply.py %s" % (KIT_VERSION, FIRMWARE, " ".join(sys.argv[1:])))
     if a.movie_check and a.no_movie_session:
@@ -438,6 +494,8 @@ def main():
         raise SystemExit("--no-meta and --rate30 go with apply (the put back puts back every encoder version). Nothing was sent.")
     if a.no_meta and a.rate30:
         raise SystemExit("--no-meta and --rate30 do not go together (the 29.97p encoder step has the MP4 header heights). Nothing was sent.")
+    if a.keep_log and a.what not in APPLYING + PUTBACKS or a.keep_log and a.what == "screen":
+        raise SystemExit("--keep-log goes with a test, apply or a put back (keeplog-putback is K17 alone). Nothing was sent.")
     steps = plan(a)
     applying = a.what in APPLYING
     for k in steps:                                  # every library must be the pinned one before anything starts
@@ -488,22 +546,35 @@ def main():
     if applying:
         say("NOTHING OF THIS KIT HAS RUN ON AN A9 III YET. The same method works on the A7 IV, A7S III and FX3; on the A9 III every step was")
         say("  checked against the A9 III's own firmware code and tables in emulation only. Possible outcomes are listed in README.md.")
-        if a.what in ("apply", "test1", "test2", "test3", "test4"):
-            say("  On 2026-12-04 test1 (L5) made the camera restart on Movie: a camera-core set-up stage refused L5's parameters. test3 and")
-            say("  test4 split L5 to find which part; the closing dump reads the camera core's FW: lines, which name the stage.")
-            if a.what in ("apply", "test1", "test2"):
-                say("  Run test3 and test4 first, and report them, before this.")
+        if a.what in ("apply", "test1", "test2", "test3", "test4", "test5", "test6"):
+            say("  On 2026-12-04 test1 (L5) made the camera restart on Movie: a camera-core set-up stage refused L5's parameters. On 2026-12-05")
+            say("  test3 (L5's tables alone) held, with a purple picture, and test4 (all of L5) restarted: the refusal is in L5's picture records,")
+            say("  phase-detect layouts or 27/32. test5 (L5 with the 4K's own layouts) and test6 (test3 with 0x5002's own phase-detect set-up)")
+            say("  split that further; the closing dump reads the camera core's logs.")
+            if a.what in ("apply", "test1", "test2", "test3", "test4"):
+                say("  Run test5 and test6 first, and report them, before this.")
             say("  A restart is harmless (memory only: the camera comes back stock).")
         if a.real_rows:
             say("  --real-rows: the first scaler makes a 4384x2560 picture. Try it only after the default (squeezed) apply has worked on your camera,")
             say("  or if the default's file comes out 3840x2466 (the dump's resize view says OUTPUT LIMITED).")
         if a.rate30:
             say("  --rate30: the encoder steps cover 29.97p as well as 23.98p and 25p. Untested like everything else here.")
+    elif a.what == "keeplog-putback":
+        say("It puts back the keep-log step (K16): the camera core's forced restarts are on again. A battery pull does the same.")
     else:
         say("It has to follow an apply or a test of this kit (with the same --real-rows choice; the encoder and screen steps put back whatever was applied).")
+    if a.keep_log and applying:
+        say()
+        say("!" * 78)
+        say("KEEP-LOG (K16): one byte of the camera core's memory (0x1b03136 -> 0x40) switches off its two forced restarts, so that a")
+        say("  refused mode leaves the camera core's log in place for the closing dump. While it is on, a refused mode does NOT restart")
+        say("  the camera: expect a frozen, glitching or black view in Movie, perhaps for as long as you stay in Movie. That is expected.")
+        say("  THE CAMERA DOES NOT RECOVER BY ITSELF: after the closing session take the battery out for 10 seconds (the power switch is not")
+        say("  enough). Never seen on an A9 III: if the camera stops answering, take the battery out, and report what the screen did.")
+        say("!" * 78)
     say("A cold boot (battery out for 10 seconds) returns the camera to stock. The power switch is expected to do the same, but that is not")
     say("confirmed on an A9 III: so KEEP THE CAMERA SWITCHED ON from now until the script says it is finished.")
-    if a.what in ("apply", "test0", "test1", "test2", "test3", "test4"):
+    if a.what in ("apply", "test0", "test1", "test2", "test3", "test4", "test5", "test6"):
         say("SteadyShot: set it to OFF for every test (and say so in your report if you also try Active).")
         say("Before you go on: %s, a charged battery," % STILL)
         say("and a camera that was cold booted and has not been in Movie or S&Q since. (If it starts in Movie: set the dial to Still,")
@@ -546,15 +617,25 @@ def main():
         say("  SAME: exactly the stock framing -> the camera did not take the full-height set-up in this mode.")
         say("  A RESTART (an odd or black picture for a few seconds, then a normal one): stop here, and send the dump (the closing session")
         say("  reads why). Also report a dark band, lines or a colour cast. To put test0 back: test0_putback, or a cold boot.")
-    if a.what in ("test3", "test4"):
+    if a.what in ("test3", "test4", "test5", "test6"):
         say("%s: only the sensor step %s is applied. Set MOVIE (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame, SteadyShot OFF; note which" % (a.what, steps[0]))
         say("  format and frame rate you use), look at the rear screen and compare the framing with the stock view of the same scene (tripod):")
         if a.what == "test3":
             say("  EXPECTED: a normal 16:9 picture moved UP by about 9% of its height, as test0 (the picture records are stock).")
+        elif a.what == "test6":
+            say("  EXPECTED: test3's picture: a normal 16:9 picture moved UP by about 9% of its height (the picture records are stock).")
+            say("  test3 was PURPLE all over: say whether the colour is now normal, still purple, or something else. Also say whether")
+            say("  AUTOFOCUS works (half-press on something with contrast, near and far). A restart: 0x5002's phase-detect set-up is refused here.")
         else:
             say("  EXPECTED if the camera core takes it: the WHOLE 3:2 sensor picture squeezed into the 16:9 view (things look about 16% shorter).")
+            if a.what == "test5":
+                say("  test5 is L5 with the 4K's own phase-detect layouts. If it HOLDS, L5's layouts were what the camera refused. If it")
+                say("  RESTARTS like test1 / test4, the picture records or the ratio 27/32 were. Note the colour as well (test3 was purple).")
         say("  Then record 2 seconds. The closing session (dump) follows: it reads whether the camera restarted and the camera core's FW: lines.")
         say("  Please report: did the picture move up / what framing, the format and frame rate, a photo of the screen, and whether it restarted.")
+        if a.what in ("test5", "test6"):
+            say("  Kit 0.4 also asks for: the 2-second clip, the colour, whether autofocus works, and a STOCK photo of the same scene from the")
+            say("  same tripod position (after the cold boot), so the framing can be compared.")
         say("  To put it back: %s_putback, or a cold boot (needed anyway before the next test)." % a.what)
     if a.what in ("test1", "test2"):
         say("%s: only the sensor step is applied. In Movie (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame), with SteadyShot OFF, look at the rear screen:" % a.what)
@@ -584,12 +665,21 @@ def main():
         say("  While it is applied every 16:9 picture on the rear screen is stretched to 3:2 (other movie formats, 16:9 playback).")
         say("  Please report: the rear screen (a photo of something round helps) and whether the focus frames and touch focus sit right.")
     if applying:
-        say("Watch the screen when you set Movie: a restart of the camera core (an odd or black picture for a few seconds, then the normal")
-        say("  one) returns the camera to stock. The closing session (--movie-check, or dump_info) reads the logs and says whether one happened.")
+        if a.keep_log:
+            say("KEEP-LOG IS ON: if the camera core refuses the mode it does NOT restart; expect a frozen, glitching or black view in Movie")
+            say("  instead. Note what the screen does. The closing session (--movie-check, or dump_info) reads the camera core's log.")
+        else:
+            say("Watch the screen when you set Movie: a restart of the camera core (an odd or black picture for a few seconds, then the normal")
+            say("  one) returns the camera to stock. The closing session (--movie-check, or dump_info) reads the logs and says whether one happened.")
         if not movie:
             say(">>> BEFORE you unplug: set %s. Then unplug USB." % MOVIE)
             say("  To find out afterwards whether the camera restarted: run dump_info before you switch it off.")
-        elif movie_session(a.what) == "restarted":
+            if a.keep_log:
+                say("  Keep-log is on: run dump_info in this power-on, then take the battery out for 10 seconds.")
+        elif movie_session(a.what, a.keep_log) == "restarted":
+            return
+        elif a.keep_log:                              # its closing lines said: unplug, battery out (the lines below would contradict them)
+            say("(A9 III open gate kit %s, a9m3_apply.py %s: finished)" % (KIT_VERSION, a.what))
             return
         say()
         if a.what == "apply":
@@ -605,7 +695,9 @@ def main():
             say("While a test is applied use only full-frame 4K at 24p (23.98p), or 25p on a PAL camera; put it back (or cold boot) before anything else.")
         say("If the camera stops or restarts later: do NOT pull the battery or switch it off. Replug USB and run dump_info (it reads the logs")
         say("  that say why), then send camera_private.")
-        say("To return to stock: battery out for 10 seconds.")
+        say("To return to stock: battery out for 10 seconds%s." % (" (REQUIRED: keep-log is on, the camera does not recover by itself)" if a.keep_log else ""))
+    if a.what == "keeplog-putback" or (a.keep_log and not applying):
+        say("Keep-log (K16) is put back: the camera core's forced restarts are on again.")
     say("(A9 III open gate kit %s, a9m3_apply.py %s: finished)" % (KIT_VERSION, a.what))
 
 

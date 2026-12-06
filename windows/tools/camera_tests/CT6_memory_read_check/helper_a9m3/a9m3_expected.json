@@ -235,6 +235,21 @@
    1
   ],
   [
+   "logfreeze",
+   "0x1bd4000",
+   1
+  ],
+  [
+   "logpause",
+   "0x1b2e000",
+   1
+  ],
+  [
+   "logbudget",
+   "0x1b1d000",
+   1
+  ],
+  [
    "display1",
    "0x115d000",
    1
@@ -254,7 +269,12 @@
   ],
   "ulog_budget": 524288,
   "fw_keep": 200,
-  "rbuf_max": 64
+  "rbuf_max": 64,
+  "cam_areas": {
+   "cam1": "0x150594",
+   "cam3": "0x17263c"
+  },
+  "cam_max": 65536
  },
  "designs": {
   "ogsq_a9m3_v1": "ebe5995df0dfe50e2270e803093b1ccb7094f2e764b4b9a4ba31649d9c1597c2",

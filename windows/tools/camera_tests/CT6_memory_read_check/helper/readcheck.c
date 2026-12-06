@@ -789,6 +789,13 @@ static void level5(void)
         const struct cp_site *s = site_at(i);
         say_site("site", s);
         if (site_read(s)) { puts_("!! read failed; nothing is written\n"); goto out; }
+#ifdef SITE_GUARDS                         /* the A9 III kit 0.4 (helper_a9m3/gen_a9m3_write.py): a site whose stock and new bytes are the same array
+                                              is a guard, another sensor step's site that this step does not write: it must hold its stock bytes */
+        if (s->stock == s->changed) {
+            if (site_holds(s, s->stock)) { puts_("guard: stock, as it must be\n"); continue; }
+            puts_("!! guard: holds another sensor step's bytes; nothing is written\n"); goto out;
+        }
+#endif
         if (site_holds(s, FROM(s))) { puts_("as expected\n"); todo++; }
         else if (site_holds(s, TO(s))) puts_("already holds the target bytes\n");
         else { puts_("!! holds neither the stock nor the new bytes; nothing is written\n"); goto out; }

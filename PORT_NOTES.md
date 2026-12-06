@@ -1,6 +1,83 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-06 (kit 0.3): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** No other write step has run on a camera.
+Status 2026-12-06 (kit 0.4): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** No other write step has run on a camera.
+
+## Kit 0.4 (2026-12-06)
+
+**What 2026-12-05 says.** test3 holds: the camera core runs column 7 under a 4K movie mode with L5's six table sites and its stored
+records. test4 (all of L5 plus the timing pair) restarts at the same pc 0x51118a. So the refusal is in what L5 adds over test3: the two
+picture records, the two phase-detect layouts, or the stored ratio 27/32 (the timing pair is not needed for it). Neither dump held an
+`FW:` line (below).
+
+**Column 7 against L5, field by field.** A lint in the design builder lists every field where a design's 4K mode differs from 0x5002's
+own row, and traces each into the stored record. Besides the intended ones (the stream-0 horizontal fields, LC [3], the timing pair),
+two groups differ in every design up to 0.3:
+
+- the phase-detect set-up: stream-1 [9] / [10] / [13] = 0 / 6 / 678 (L5) against 0x5002's 3 / 4 / 224, stored at +0x84 / +0x86 / +0x8c;
+  and the two layouts, whose L5 form differs from 0x5002's own in 80 and 58 u16 fields;
+- the crop row (0x1080884): [0] / [2] / [3] = 0 / 0 / 4 against 0x5002's 66 / 14 / 6 (stored at +0x104 / +0x108 / +0x10a), and the
+  record's +0x0 (0 against 2), which no table field explains.
+
+**Two new diagnostics:**
+
+| Step | Design | What it changes |
+|---|---|---|
+| P5 / P6 (test5) | `ogsqspd_a9m3_v1` | all of L5 except the two phase-detect layouts, which stay the 4K's own (8 sites; its stored records are L5's, byte for byte). Holds: L5's layouts were the refusal. Restarts: the picture records or the ratio |
+| D5 / D6 (test6) | `fhpd_a9m3_v1` | test3 with 0x5002's phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both layouts copied from 0xe17cb0 / 0xe17f60 byte for byte (8 sites; its stored records are test3's plus +0x84 / +0x86 / +0x8d, 21 bytes). Expected: test3's picture; whether the purple cast and autofocus change |
+
+The crop row is left for a later test, after these two.
+
+**Guards.** test5's sites are a subset of L5's with the same stored records, so the stored-record check alone could not tell them apart
+(L6 would have accepted test5's state and P6 L5's, leaving the layouts behind). From kit 0.4 every sensor step also lists the OTHER sensor
+steps' table sites it does not write, as guards: each must hold its stock bytes or nothing is written. That needs one block in
+`helper/readcheck.c` levels 5 and 6, compiled only when the site header defines `SITE_GUARDS` (no other kit's library changes). The
+stored-record offsets are now 31 (+0x84, +0x86, +0x8d added). Of the 42 ordered pairs of the seven sensor steps, 41 refuse; the one
+that does not is L5 / L6 on test5's state, by design: L5 completes it to L5's own state, L6 puts all of it back.
+
+**The camera core's text log, traced.** 0xbdf3e2 sends each line twice (channels 1 and 3) to the camera core's log service, which keeps
+them as records in subsystem 3's areas 1 and 3 of the 0x405000000 window (/setting/ulogio.bin `SUBS 3`). Their RBUF headers are the 28th
+and 30th of the 283 in the 12-05 dumps (0x405150594 and 0x40517263c). Each header's +4 is its data's offset in the window and +8 the data
+size (the next header follows at data + size; kit 0.3 copied from the header's end, 0xc bytes early). Area 1 is an 8 KB ring of the latest
+lines; area 3 (0xa044 bytes) never wraps and keeps the first lines since power-on. A record is u32 text length, u16 subsystem, u16 area
+(bit 15 a flag), u64 time, then the text (no NUL, no padding): read from the code, not yet seen decoded on a camera. Kit 0.3's dump never
+copied them: the binary area 0 used the whole 512 KB budget. After test3 both areas held 4 records (0x9e bytes) and no `FW:` among them;
+after test4's restart, 1 record (0x27 bytes): the restart starts the log over. No filter is involved (the text log is on in retail; the
+byte 0x1bd4bcf is a "log stopped" flag set only on debug-stop paths).
+
+**Kit 0.4's dump** copies both areas whole, first (as cam1 / cam3), then the others from the offset their headers give; the runner
+decodes the records and prints them at the top of the report (area 3 first). It also reads three more pages for the text-log state (the
+stop flags 0x1bd4bce / 0x1bd4bcf, the pause byte 0x1b2eb24, area 3's budget word 0x1b1d600) and reports them with the debug byte
+0x1b03136, which stays 0 (stock: the firmware's forced restarts on) unless the keep-log step below ran. The dump library is 49,712
+bytes; the read-only check library is unchanged.
+
+**Keep the log (K16 / K17, `keeplog_a9m3_v1`, optional: `--keep-log`).** A restart wipes the text log, so a test that restarts the
+camera leaves no `FW:` line to read. The image has exactly two forced exceptions (`str r0,[r0]`), and both test bit 6 of the debug byte
+0x1b03136 (block 0x1b03048 + 0xee) first:
+- S-Ele Refresh 0x511104: `ldrb.w r0,[r0,#0xee]` at 0x511134, `lsls r0,r0,#0x19; bmi 0x51118c` at 0x511168. With the bit set, the
+  `>= 11 refreshes` test, the line `FW: S-Ele Refresh ng force exception` and the exception at 0x51118a are skipped; the refresh itself
+  still runs, as stock does for the first ten.
+- WatchDogTimer 0x4f68e4: the same load and test at 0x4f68f2 / 0x4f68f6. With the bit set, it logs `FW: WatchDogTimer TimeOut` and
+  calls 0xbd1592 (the binary event logger) instead of the exception at 0x4f6908.
+
+K16 writes that byte 0x00 -> 0x40 (the aligned word 0x1b03134 = 00 00 40 00); K17 writes it back. The block is BSS (above the image's
+end, 0x14efc78) and all zero in both 12-05 dumps. Its only other reader is 0x4dabce, which copies the u16 into a message field. The
+sweep finds no store to the byte's 64-byte line, which the helper reads, changes and writes back whole. Bit 1 (0x42: skip the refresh
+altogether) and DebugSW 0x1b0310a bit 2 (keep the log from stopping after a debug stop) are not used: one byte, and the camera does what
+stock does less the restart. The step's guards are the code that tests the bit (four ranges: 0x51112c, 0x511164, 0x511182, 0x4f68ea),
+read from the coprocessor's memory and compared with the 4.00 file, and the block's next 16 bytes (zero). None of the other 18 firmware
+images on file holds any of the four code ranges. Effects while it is on, read from the code and never seen: a refused mode refreshes
+the sensor again and again instead of restarting (a frozen, glitching or black view), a watchdog time-out is logged instead of
+restarting, and the camera does not recover by itself. It is cleared by a battery pull or any restart; the power switch may only
+suspend the camera and keep it.
+
+**Checked offline for 0.4:** the generator asserts the 31 offsets and that 41 of the 42 ordered pairs refuse (the one that completes
+is asserted too); 426 emulated write cases (kit 0.3: 283; 13 of them the keep-log step's), among them every sensor step on every other's state in NTSC and PAL and a
+guard case per step (another step's layout, picture record or timing row in place: nothing written); 70 read cases of the check and
+dump libraries (test5, test6, an implausible text-area header; the dump's log part byte for byte against the same rules in Python, with
+a wrapped ring whose record is split by the wrap and an area whose data offset lies outside the window) and 11 other kits' check
+libraries refused; the runner's report and closing-session texts (40 + 15 cases); the 29 write libraries rebuild from the published
+`helper/readcheck.c` byte for byte; every launcher's dry run, also as one simulated session, from the published tree; the app's Python
+side (63 checks). Nothing of 0.4 has run on a camera.
 
 ## Kit 0.3 (2026-12-06)
 
@@ -65,7 +142,10 @@ differ in the window rows and a few rows that follow the height.
 | B5 / B6 | `fhband_a9m3_v1` | diagnostic (test0): only the column map and the read-out rows (2 sites, 72 bytes); seven stored-record bytes |
 | F5 / F6 | `fhtab_a9m3_v1` | diagnostic (test3, kit 0.3): L5's six table sites and its stored records, stock picture records and layouts |
 | Q5 / Q6 | `ogsqt_a9m3_v1` | diagnostic (test4, kit 0.3): L5 plus the timing rows' second pair in 0x5002's form (12 sites) |
+| P5 / P6 | `ogsqspd_a9m3_v1` | diagnostic (test5, kit 0.4): L5 with the 4K's own (stock) phase-detect layouts (8 sites) |
+| D5 / D6 | `fhpd_a9m3_v1` | diagnostic (test6, kit 0.4): test3 with 0x5002's phase-detect rows and both layouts (8 sites) |
 | L16 / L17 | `outsz2560_a9m3_v1` | one word of the movie size table (0x1b02e6c): 3840x2160 -> 3840x2560 |
+| K16 / K17 | `keeplog_a9m3_v1` | optional, for the tests (`--keep-log`, kit 0.4): debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced exceptions skipped so that a refused mode does not restart the camera and its text log survives for the dump (battery out afterwards) |
 | L19, N19 | `ogfile2560_hs_s_a9m3_v2` / `_v1` | 101 av-cam sites + 4 libmpr rows (XAVC HS 4K and XAVC S 4K encode at 2560 rows, 23.98p and 25p), v2 also the two MP4 header heights |
 | M19 / M20 | `ogfile2560_hs_s_a9m3_v3` | v2 plus 29.97p (149 av-cam sites); `--rate30`. M20 is the put back of v1, v2 and v3 (their sites are v3's, with the same bytes) |
 | I19 | `ogfilesi2560_a9m3_v1` | XAVC S-I 4K: 16 av-cam sites + 1 libmpr row |
@@ -73,7 +153,8 @@ differ in the window rows and a few rows that follow the height.
 | S16 / S17 | `lcdfill_a9m3_v1` | the 3:2 rear panel: fit word of a 16:9 picture 3 -> 0 (fill) and the three focus-frame rectangles (7 words; the A7 IV's `lcdfill_v2`). Sent only to rear panel type 3 |
 
 No raw-write-buffer step (the stock unit, 24,676,096 bytes, holds 4,058 rows of the 6,080-byte line; the open-gate stage needs 4,020), no
-resize-override step (this body has none), no bottom-band test (test5: there is no stage-from-the-bottom design for this body), no C-key
+resize-override step (this body has none), no bottom-band test (there is no stage-from-the-bottom design for this body; test5 here is
+the kit 0.4 diagnostic), no C-key
 preview routine, no De-Squeeze menu (appFw 4.00 has none, and its tail cave is 640 bytes), no playback step (the playback path is the A7
 IV's, which plays 3840x2560 clips).
 
@@ -81,10 +162,11 @@ The stored records' timing variant: the write code accepts a camera only if exac
 the A9 III no record byte any sensor design changes differs between the variants, so every sensor step also lists four bytes that do
 (+0xd0, +0xd1, +0x13c, +0x13d: the low half of the frame-period word in both halves of the record) and writes them back unchanged. And the
 band diagnostic's seven bytes are a subset of the full design's twenty, so every sensor step lists the same offsets (kit 0.2: 24, the 20
-any sensor design changes and the 4 guards; kit 0.3: 28, with test4's timing pair): each checks the bytes it does not change, which makes
-each sensor step refuse every other's state.
+any sensor design changes and the 4 guards; kit 0.3: 28, with test4's timing pair; kit 0.4: 31, with test6's phase-detect bytes): each
+checks the bytes it does not change, which, with the guards of kit 0.4, makes each sensor step refuse every other's state (but L5 /
+L6 on test5's, see "Kit 0.4").
 
-## Checked offline (kit 0.2; kit 0.3's checks are in its section above)
+## Checked offline (kit 0.2; kit 0.3's and 0.4's checks are in their sections above)
 
 - Sensor: the A7 IV's split planner rebuilds every A9 III picture-record pair byte for byte; the A9 III row model (four stock pairs, 143
   rules per half) agrees with the A7 IV's rule in every field the A7 IV's model moves, and all four cross-rebuilds are exact; the stored
@@ -101,20 +183,24 @@ each sensor step refuse every other's state.
 ## Not known until an A9 III runs it
 
 1. **Answered in part (2026-12-04):** the camera core runs column 7 under a 4K movie mode with the stock tables (test0 survived Movie).
-   Whether the picture moved up was not reported. With L5 a camera-core stage refused its parameters (pc 0x51118a, see "Kit 0.3"): which
-   stage, and which of L5's parts it refuses, is what test3, test4 and the new dump answer.
+   Whether the picture moved up was not reported. With L5 a camera-core stage refused its parameters (pc 0x51118a, see "Kit 0.3").
+   2026-12-05: test3 (the tables) held, purple; test4 (all of L5) restarted. Which of the picture records, the layouts and the ratio it
+   refuses is what test5 answers; whether 0x5002's own phase-detect set-up changes the colour or autofocus, test6; the stage, the
+   text log kit 0.4's dump reads (after a restart only what follows it).
 2. The second timing pair: 0x5002 has 660 x 1820, the 4K modes 330 x 3640 (the same product). It sits in the per-mode timing rows
-   (fields [3] / [4], stored record +0x34 / +0x38), not in the register matrix. test4 tries 0x5002's form.
+   (fields [3] / [4], stored record +0x34 / +0x38), not in the register matrix. test4 tried 0x5002's form with all of L5: it restarted,
+   as L5 alone did, so the pair is not what makes L5 work or fail.
 3. Whether matrix row 20 (0 in the 6018-wide columns, 128 in column 7) blanks the outer columns (then a few dark columns at the edges).
-4. Autofocus at full height: the phase-detect layout fields that follow no block rule were kept at their 4K values. Heat.
+4. Autofocus at full height: the phase-detect layout fields that follow no block rule were kept at their 4K values (test6 tries 0x5002's
+   own layouts instead). Why test3 was purple. The crop row (0x1080884) and stored-record +0x0, which differ from 0x5002's. Heat.
 5. The output height of the squeeze design: the resize set-up takes its output limit only when the 4K movie request's word +0x20 is not 0;
    if a camera takes that path, the file is 3840 x 2466 (the dump's resize view says OUTPUT LIMITED): the real-rows design is the answer.
 6. The raw write buffer's margin is 38 rows.
 7. The panel type bytes (rear 0x1be9a94, viewfinder 0x1be9bc4; expected 3 = 3:2 and 2 = 4:3). Both read-only programs print them.
 8. Whether the power switch alone clears the patch (expected, as on the other bodies); whether a restart restores the stock state as on
    the A1 (expected: the command line has the same warm-boot settings).
-9. The form of this body's kernel log and coprocessor log after a restart (the restart check knows the A1's form); whether the camera
-   core's log memory keeps its `FW:` lines across the restart (kit 0.3's dump searches all of it and says so if it finds nothing).
+9. The form of this body's kernel log and coprocessor log after a restart (the restart check knows the A1's form). Answered for the
+   camera core's text log (2026-12-05): a restart starts it over. The record layout kit 0.4's runner decodes has not been seen yet.
 10. In-camera playback of 3840x2560 clips; 29.97p; what drive modes 0x2820 / 0x28c0 (their picture records hold a 4672 x 2628 frame) are
     used for; that the open-gate live view is a 16:9 frame holding the whole 3:2 area, as on the A7 IV.
 

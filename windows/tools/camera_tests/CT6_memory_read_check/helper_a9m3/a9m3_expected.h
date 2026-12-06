@@ -452,6 +452,9 @@ static const struct dump_range dump_ranges[] = {
     {"rcwork", 0x17df000, 2},
     {"paneltype", 0x1be9000, 1},
     {"fitratio", 0x1fb000, 1},
+    {"logfreeze", 0x1bd4000, 1},
+    {"logpause", 0x1b2e000, 1},
+    {"logbudget", 0x1b1d000, 1},
     {"display1", 0x115d000, 1},
 };
 #define KLOG_PHYS 0x400040000UL
@@ -462,4 +465,7 @@ static const struct dump_range dump_ranges[] = {
 #define ULOG_WBIMEM "wbimem=0x00780000@0x405000000"
 #define ULOG_PHYS 0x405000000UL
 #define ULOG_SIZE 0x780000UL
+#define ULOG_CAM1_HDR 0x150594u
+#define ULOG_CAM3_HDR 0x17263cu
+#define ULOG_CAM_MAX 0x10000u
 #endif

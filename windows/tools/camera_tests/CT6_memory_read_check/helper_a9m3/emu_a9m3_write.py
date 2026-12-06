@@ -5,15 +5,18 @@
 helper_a7r5/emu_a7r5_write.py (the A7R V kit's) with this camera's models and steps:
   - coprocessor transfers must be whole 64-byte lines to or from the allocated buffer; a transfer TOWARDS the coprocessor may change only
     bytes of a listed site, and only to that site's stock or new bytes (of the variant in use);
-  - L5/L6 (ogsq_a9m3_v1), R5/R6 (ogh2560_a9m3_v1), B5/B6 (test0, fhband_a9m3_v1), F5/F6 (test3, fhtab_a9m3_v1) and Q5/Q6 (test4,
-    ogsqt_a9m3_v1; kit 0.3): the sensor object 0x19555cc -> control 0x1955878 ->
+  - L5/L6 (ogsq_a9m3_v1), R5/R6 (ogh2560_a9m3_v1), B5/B6 (test0, fhband_a9m3_v1), F5/F6 (test3, fhtab_a9m3_v1), Q5/Q6 (test4,
+    ogsqt_a9m3_v1; kit 0.3), P5/P6 (test5, ogsqspd_a9m3_v1) and D5/D6 (test6, fhpd_a9m3_v1; kit 0.4): the sensor object 0x19555cc -> control 0x1955878 ->
     +0x6bc -> parameter object 0x1955f3c {vtable, 50, ids, 0, records} -> the 0x170-byte stored records; the two modes the designs change
     (0x820, 0x8c0) hold the A9 III's emulated stock records of one timing system (build/emu_drvparam.py a9m3_400 with the 60 Hz or the
     50 Hz table), the others a filler. readcheck.c's MULTI_REC path must pick the variant every record holds and refuse a camera whose
-    records agree on none; each sensor step against the others' states, all 20 ordered pairs of the five, apply and put back, NTSC and
-    PAL (nothing written);
+    records agree on none; each sensor step against the others' states, all 42 ordered pairs of the seven, apply and put back, NTSC and
+    PAL (nothing written), except L5 / L6 on test5's state (L5 finishes its own state, L6 puts everything back: gen_a9m3_write.COMPLETES);
+    (kit 0.4) every sensor step lists the others' table sites as guards: a guard holding foreign bytes refuses;
   - L16/L17 (output size) and S16/S17 (screen words): the movie size table as the A9 III's set-up fills it (build/emu_size_table.py
     a9m3_400), and the loaded image for the screen words;
+  - K16/K17 (keep the log, keeplog_a9m3_v1, kit 0.4 option): the debug block page 0x1b03000 as the 2026-12-05 dump read it; K16 and
+    the other words steps never touch each other's bytes; a debug byte already set some other way (0x42, 0x02, 0x01) refuses;
   - L19/L20, N19, M19/M20 (29.97p as well), I19/I20, J19/J20 (S-I with 29.97p): av-cam.bin at its physical address and libmpr.so in the
     process's own mapping; which states build on each other and which put back puts back what.
 Cases per library: apply on stock, apply again (nothing to do), put back (byte for byte), a site holding foreign bytes, a lost write
@@ -161,9 +164,9 @@ def main():
     # ---- the sensor steps: L5 / L6 (ogsq_a9m3_v1), R5 / R6 (ogh2560_a9m3_v1), B5 / B6 (test0, fhband_a9m3_v1), F5 / F6 (test3,
     # fhtab_a9m3_v1) and Q5 / Q6 (test4, ogsqt_a9m3_v1)
     des = {"L": design("ogsq_a9m3_v1"), "R": design("ogh2560_a9m3_v1"), "B": design("fhband_a9m3_v1"), "F": design("fhtab_a9m3_v1"),
-           "Q": design("ogsqt_a9m3_v1")}
-    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12}
-    LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14)}
+           "Q": design("ogsqt_a9m3_v1"), "P": design("ogsqspd_a9m3_v1"), "D": design("fhpd_a9m3_v1")}
+    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12, "P": 8, "D": 8}
+    LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14), "P": (1, 5, 8, 10), "D": (1, 5, 8, 10)}
     titles = {k: d["design"] for k, d in des.items()}
     ids = list(struct.unpack_from("<%dI" % COUNT, image, IDS - BASE))
 
@@ -206,7 +209,8 @@ def main():
     def state(mem, kind, system):
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
-    for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6")), ("F", ("F5", "F6")), ("Q", ("Q5", "Q6"))):
+    for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6")), ("F", ("F5", "F6")), ("Q", ("Q5", "Q6")),
+                           ("P", ("P5", "P6")), ("D", ("D5", "D6"))):
         title = titles[kind]
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
@@ -242,8 +246,10 @@ def main():
     al = allowed_for("L", "ntsc")
     L5 = lib("L5")
     # every sensor step (apply and put back) against every OTHER sensor step's state, NTSC and PAL: nothing may be written (each step lists
-    # the same 28 record offsets, gen_a9m3_write.py: B5 / B6 / F5 / F6 / Q5 / Q6 refuse the others' records by the bytes they do not
-    # change; L5 and R5, whose records are the same, refuse each other by the picture records; 5 steps: 20 ordered pairs x 2 levels x 2 systems)
+    # the same record offsets, gen_a9m3_write.py: B5 / B6 / F5 / F6 / Q5 / Q6 / D5 / D6 refuse the others' records by the bytes they do
+    # not change; L5 and R5, whose records are the same, refuse each other by the picture records; kit 0.4: every step lists the others'
+    # table sites as guards, so P6 refuses L5's layouts; 7 steps: 42 ordered pairs x 2 levels x 2 systems). The one exception, by design:
+    # L5 / L6 on test5's (P5's) state: L5 finishes its own state, L6 puts everything back (gen_a9m3_write.COMPLETES).
     for system in ("ntsc", "pal"):
         every = {kind: allowed_for(kind, system) for kind in des}
         union = {k: v for kind in des for k, v in every[kind].items()}
@@ -255,8 +261,16 @@ def main():
                     mem = camera(system)
                     go(lib(a_kind + "5"), mem, every[a_kind])
                     before = mem.snapshot()
-                    r, t = go(lib(b_kind + lvl), mem, union)
-                    ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}) and ("hold neither timing variant" in t or "holds neither the stock nor the new bytes" in t),
+                    # the union lets every step's bytes through for the refusals (nothing may be written there); the accepted pair writes
+                    # L's own bytes, which the union would not list where another step (test6) has other new bytes at the same site
+                    r, t = go(lib(b_kind + lvl), mem, every["L"] if (a_kind, b_kind) == ("P", "L") else union)
+                    if (a_kind, b_kind) == ("P", "L"):
+                        want = "new" if lvl == "5" else "stock"
+                        ok(not r.bad and "DONE" in t and state(mem, "L", system) == want and changed_only(mem, before, every["L"]),
+                           f"{b_kind}{lvl} on a camera holding P5's state (test5) ({system}): accepted by design, L5's whole state is {want} after it")
+                        continue
+                    ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}) and ("hold neither timing variant" in t or "holds neither the stock nor the new bytes" in t
+                                                                                         or "guard: holds another sensor step's bytes" in t),
                        f"{b_kind}{lvl} on a camera holding {a_kind}5's state ({system}): refused, nothing is written")
     every = {kind: allowed_for(kind, "ntsc") for kind in des}
     mem = camera()
@@ -264,7 +278,7 @@ def main():
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "holds neither the stock nor the new bytes; nothing is written" in t, "L5 with a table site holding other bytes: nothing is written")
     colmap = next(int(p["addr"], 16) for p in des["L"]["patches"] if p["note"].startswith("register-matrix column map"))
-    for kind in ("L", "B", "F", "Q"):
+    for kind in ("L", "B", "F", "Q", "P", "D"):
         mem = camera()
         mem.write(colmap, b"\x08")                          # 0x820 on another column (8, the 4K60 modes')
         r, t = go(lib(kind + "5"), mem, every[kind])
@@ -275,7 +289,7 @@ def main():
     mem.write(a8c0 + 0x66, b"\x00\x10")
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t, "L5 with the 0x8c0 record's window height foreign: nothing is written")
-    for kind in ("L", "B", "F", "Q"):
+    for kind in ("L", "B", "F", "Q", "P", "D"):
         mem = camera()
         mem.write(a8c0 + 0xD0, b"\x99")
         r, t = go(lib(kind + "5"), mem, every[kind])
@@ -300,6 +314,22 @@ def main():
         r, t = go(lib("Q5"), mem, every["Q"])
         ok(not r.bad and r.n_writes == 0 and "holds neither the stock nor the new bytes; nothing is written" in t,
            f"Q5 with the timing row at {a_t:#x} holding other bytes: nothing is written")
+    # kit 0.4: the guards. One byte of another step's site changed (not a site of the step run): refused, nothing written
+    lay = [int(p["addr"], 16) for p in des["L"]["patches"] if p["note"].startswith("phase-detect layout")]
+    pic = [int(p["addr"], 16) for p in des["L"]["patches"] if p["note"].startswith(("left picture record", "right picture record"))]
+    assert len(lay) == 2 and len(pic) == 2
+    for kind, at, what in (("P", lay[0], "phase-detect layout (L5's site)"), ("F", lay[1], "phase-detect layout (L5's site)"),
+                           ("F", pic[0], "picture record (L5's site)"), ("D", pic[1], "picture record (L5's site)"),
+                           ("L", tt[0], "timing row (test4's site)"), ("P", tt[1], "timing row (test4's site)")):
+        for lvl in ("5", "6"):
+            mem = camera()
+            if lvl == "6":
+                go(lib(kind + "5"), mem, every[kind])
+            mem.write(at + 0x10, bytes([mem.read(at + 0x10, 1)[0] ^ 0x5A]))
+            before = mem.snapshot()
+            r, t = go(lib(kind + lvl), mem, every[kind])
+            ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}) and "guard: holds another sensor step's bytes; nothing is written" in t,
+               f"{kind}{lvl} with a {what} at {at:#x} not stock: its guard refuses, nothing is written")
     mem = camera()
     mem.write(OBJ + 0x10, bytes(4))
     r, t = go(L5, mem, al)
@@ -347,12 +377,16 @@ def main():
     t_, srows, _ = emu_size_table.table("a9m3_400")
     assert t_ == 0x1B02E24
 
+    dump_page = (ROOT / "evidence/a9m3/tester_2026-12-05/CT6_20261205T163402Z_a9m3_dump/cp_sizetable_01b03000.bin").read_bytes()
+    assert len(dump_page) == 4096
+
     def words_mem():
         m = Mem(image)
         for k, (w, h, mid) in enumerate(srows):
             m.write(t_ + 8 * k, struct.pack("<2HI", w, h, mid))
+        m.write(0x1B03000, dump_page)                      # the debug block's page as the camera held it (after test4's restart)
         return m
-    for name, s_apply, s_back in (("outsz2560_a9m3_v1", "L16", "L17"), ("lcdfill_a9m3_v1", "S16", "S17")):
+    for name, s_apply, s_back in (("outsz2560_a9m3_v1", "L16", "L17"), ("lcdfill_a9m3_v1", "S16", "S17"), ("keeplog_a9m3_v1", "K16", "K17")):
         dw = design(name)
         w_allowed = {}
         for s in dw["sites"]:
@@ -394,6 +428,32 @@ def main():
         mem = words_mem()
         r, t = go(La, mem, w_allowed, lose=1)
         ok(not r.bad and "NOT DONE" in t and wstate(mem) == "stock", f"{s_apply} with the first line write lost: everything put back")
+    # keep-log against the other words steps: each writes only its own word; K16 / K17 refuse a debug byte set to anything but 0x00 / 0x40
+    kl = {0x1B03134 + k: (0, n) for k, n in enumerate(bytes.fromhex("00004000"))}
+    for other, oname in (("L16", "outsz2560_a9m3_v1"), ("S16", "lcdfill_a9m3_v1")):
+        mem = words_mem()
+        r, t = go(lib("K16"), mem, kl)
+        before = mem.snapshot()
+        ow = {}
+        for s_ in design(oname)["sites"]:
+            a = int(s_["ram_address"], 16)
+            for k, (o, n) in enumerate(zip(bytes.fromhex(s_["old"]), bytes.fromhex(s_["new"]))):
+                ow[a + k] = (o, n)
+        r2, t2 = go(lib(other), mem, ow)
+        ok(not r.bad and "DONE" in t and not r2.bad and "DONE" in t2 and changed_only(mem, before, ow) and mem.read(0x1B03136, 1) == b"\x40",
+           f"K16 then {other}: both done, {other} changed only its own words, the debug byte still 0x40")
+    for v in (0x42, 0x02, 0x01):
+        mem = words_mem()
+        mem.write(0x1B03136, bytes([v]))
+        r, t = go(lib("K16"), mem, kl)
+        r2, t2 = go(lib("K17"), mem, kl)
+        ok(not r.bad and r.n_writes == 0 and not r2.bad and r2.n_writes == 0 and mem.read(0x1B03136, 1) == bytes([v]),
+           f"K16 / K17 with the debug byte already {v:#04x} (set some other way): nothing is written")
+    mem = words_mem()
+    mem.write(0x1B03108, b"\x00\x00\x04\x00")              # DebugSW bit 2 set by someone else: same 64-byte line; K16 must keep it
+    r, t = go(lib("K16"), mem, kl)
+    ok(not r.bad and "DONE" in t and mem.read(0x1B0310A, 1) == b"\x04" and mem.read(0x1B03136, 1) == b"\x40",
+       "K16 with DebugSW 0x1b0310a = 0x04 (the same 64-byte line): done, DebugSW kept")
     mem = Mem(image)                                       # before a movie mode has run its size set-up the table is zero
     r, t = go(lib("L16"), mem, {})
     ok(not r.bad and r.n_writes == 0, "L16 with the size table still zero (no movie mode has run): nothing is written")

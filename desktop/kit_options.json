@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.3)",
- "version": "0.3",
+ "title": "A9 III open gate (kit 0.4)",
+ "version": "0.4",
  "subtitle": "Firmware 4.00 · UNTESTED on an A9 III · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
@@ -40,7 +40,8 @@
   "--no-si",
   "--no-meta",
   "--real-rows",
-  "--rate30"
+  "--rate30",
+  "--keep-log"
  ],
  "modes": [
   {
@@ -57,25 +58,98 @@
   }
  ],
  "before": [
-  "Kit 0.3. On 2026-12-04 test0 survived Movie; test1 (L5) restarted the camera: a camera-core stage refused its parameters. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
+  "Kit 0.4. On 2026-12-05 test3 (L5's tables) held with a purple picture and test4 (all of L5) restarted the camera, as test1 did on 2026-12-04. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
   "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Order: Test3 tables only (Movie, look, record 2 s, the dump follows), cold boot, Test4 timing pair (the same), then send both dumps. Do not run Open gate apply until these are known. For every test report the framing, the format and frame rate, a photo, and whether it restarted."
+  "Order: Test5 stock layouts (Movie, look, record 2 s, the dump follows), cold boot, Test6 pd set up (the same), cold boot and a stock photo of the same scene, then send both dumps. If a test restarted the camera, run its Keep log launcher after a cold boot (it keeps the camera core's log for the dump; afterwards take the battery out). Do not run Open gate apply until these are known. For every test report the framing, the colour, autofocus, the format and frame rate, a photo, and whether it restarted."
  ],
  "actions": [
+  {
+   "name": "Test5 stock layouts",
+   "args": [
+    "test5",
+    "--movie-check"
+   ],
+   "text": "TEST 5 (kit 0.4: run this FIRST, from a cold boot, SteadyShot OFF): all of test1 (L5) except the phase-detect layouts, which stay the 4K's own (stock): the column map, the tables, the picture records and the stored records. EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s, then the closing read-only dump reads the camera core's text log. HOLDS: L5's layouts were what the camera refused. RESTARTS: the picture records or the ratio were."
+  },
+  {
+   "name": "Test5 putback",
+   "args": [
+    "putback-test5"
+   ],
+   "text": "put back test5 (P6). A cold boot does the same, and is needed before test6."
+  },
+  {
+   "name": "Test6 pd set up",
+   "args": [
+    "test6",
+    "--movie-check"
+   ],
+   "text": "TEST 6 (kit 0.4, after test5 and a cold boot, SteadyShot OFF): test3 (the tables, stock picture records) with 0x5002's own phase-detect set-up: its stream-1 rows (3 / 4 / 224) and both phase-detect layouts byte for byte. EXPECTED in Movie: test3's picture (16:9 moved up about 9%). Say whether the colour is still purple and whether autofocus works. Record 2 s; the closing dump then reads the text log. A restart: send the dump."
+  },
+  {
+   "name": "Test6 putback",
+   "args": [
+    "putback-test6"
+   ],
+   "text": "put back test6 (D6). A cold boot does the same."
+  },
+  {
+   "name": "Test5 keep log",
+   "args": [
+    "test5",
+    "--keep-log",
+    "--movie-check"
+   ],
+   "text": "TEST 5 WITH KEEP-LOG (only if test5 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test5's P5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+  },
+  {
+   "name": "Test6 keep log",
+   "args": [
+    "test6",
+    "--keep-log",
+    "--movie-check"
+   ],
+   "text": "TEST 6 WITH KEEP-LOG (only if test6 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test6's D5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+  },
+  {
+   "name": "Test4 keep log",
+   "args": [
+    "test4",
+    "--keep-log",
+    "--movie-check"
+   ],
+   "text": "TEST 4 WITH KEEP-LOG (test4 restarted the camera on 2026-12-05; after test5 and test6, cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test4's Q5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+  },
+  {
+   "name": "Test1 keep log",
+   "args": [
+    "test1",
+    "--keep-log",
+    "--movie-check"
+   ],
+   "text": "TEST 1 WITH KEEP-LOG (test1 restarted the camera on 2026-12-04; optional, cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test1's L5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+  },
+  {
+   "name": "Keep log putback",
+   "args": [
+    "keeplog-putback"
+   ],
+   "text": "put back keep-log (K17): the camera core's forced restarts on again. A battery pull does the same, and is what a keep-log run asks for anyway."
+  },
   {
    "name": "Test3 tables only",
    "args": [
     "test3",
     "--movie-check"
    ],
-   "text": "TEST 3 (kit 0.3: run this FIRST, from a cold boot, SteadyShot OFF): L5's tables and stored records (column map, read-out, stream-0 vertical, 678 phase-detect rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. EXPECTED in Movie: a 16:9 picture moved UP by about 9%, as test0. Record 2 s; the closing read-only dump then reads the camera core's FW: lines. A restart: the tables are what the camera core refuses."
+   "text": "TEST 3 (kit 0.3, run on 2026-12-05: it held, purple picture; cold boot, SteadyShot OFF): L5's tables and stored records (column map, read-out, stream-0 vertical, 678 phase-detect rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. EXPECTED in Movie: a 16:9 picture moved UP by about 9%, as test0. Record 2 s; the closing read-only dump then reads the camera core's FW: lines. A restart: the tables are what the camera core refuses."
   },
   {
    "name": "Test3 putback",
    "args": [
     "putback-test3"
    ],
-   "text": "put back test3 (F6). A cold boot does the same, and is needed before test4."
+   "text": "put back test3 (F6). A cold boot does the same."
   },
   {
    "name": "Test4 timing pair",
@@ -83,7 +157,7 @@
     "test4",
     "--movie-check"
    ],
-   "text": "TEST 4 (kit 0.3, after test3 and a cold boot, SteadyShot OFF): all of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz timing tables). EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s; the closing dump reads the FW: lines. A restart: send the dump."
+   "text": "TEST 4 (kit 0.3, run on 2026-12-05: it restarted like test1; cold boot, SteadyShot OFF): all of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz timing tables). EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s; the closing dump reads the FW: lines. A restart: send the dump."
   },
   {
    "name": "Test4 putback",
