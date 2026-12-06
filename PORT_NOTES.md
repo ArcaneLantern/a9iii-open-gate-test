@@ -1,6 +1,55 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-06 (kit 0.5): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-06 (kit 0.6; kit 0.5 ran the same day: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.6 (2026-12-06)
+
+**What kit 0.5's run says.** test7 (0x35 = 0x00 with column 7): no picture, about six vertical strips of purple noise: 0x35 is a
+read-out format setting; the colour lead is refuted. test8 / test9 came back stock after the power switch. The kernel log shows
+`suspend start: liro` at the switch-off, then `WARMBOOT`, `liro resume (WBI)` and the coprocessor's backup image restored
+(cp_backup 2,017,986 bytes): the same start as after a battery pull. **Every A9 III power-on restores the system and the camera core
+from the warm-boot image**, so no memory-only change survives a switch-off and Init_DFE only ever copies the stock banks: the
+image-copy route (E16) is closed. The probe: in standby the window shows none of the five start-up banks (334 non-zero bytes, nearly all
+single bits: a sparse bitmap, inferred defect data) and did not move between its two passes. No other movie list reads the full height
+(every 113-block list is a stills or sub-sampled one), so re-pointing the mode table cannot help.
+
+**W16 (`a9m3win.c`, label `a9m3win_v1`, design `dfelist_a9m3_v1`'s 83 window words).** Its own source, not `readcheck.c`; header
+`a9m3win_expected.h` from `gen_a9m3_win.py`, which walks the start-up link list 0x13a70d0 and asserts that bank 0x0f810000 is one
+contiguous 32 KB image copy at 0xfdc0a0 (every chunk at its bank offset). All transfers are `sen_dma_transfer` through one DMM buffer
+(the read-only libraries' method); the step's `cp_read` / `cp_write` refuse anything but: coprocessor RAM, the window in 64-byte lines,
+the register as one 8-byte transfer holding 0x0f810000 or the value it found, the self-test word and its line, and the 11 exact runs.
+
+| Part | What it does | On failure |
+|---|---|---|
+| A, read only | table entry 0xfd3fcc = {0x0f8149a0, 132}; the image's 4K list = 4.00 (an E16 still applied refuses); 8-byte self-test on RAM (64-byte read, 8-byte read must match, 8-byte write of the same bytes, line re-read); the register read 6 times 100 ms apart, the same, plausible (non-zero, < 4 GB, 32 KB aligned) | nothing written |
+| B | register := 0x0f810000 (8 bytes), read back (skipped if it already holds it) | moved: register left alone, UNDO INCOMPLETE |
+| C | the whole window against 0xfdc0a0 outside the runs, in 2 KB pieces; each run stock / new / other | other or a difference: register put back, nothing written; all new: NOTHING TO DO |
+| D | per run: register check, state still stock, write the run, register check, read back | a run fails: undo every written run, register back, NOT DONE; register moved: stop, UNDO INCOMPLETE |
+| E | register := the value it found, read back | DONE with a line that it is not back |
+
+The 11 runs (window offset, bytes): c9c0 256, cb00 128, cbc0 256, cd00 64, ce00 512, d040 64, d0c0 256, d200 384, d3c0 192, d800 128,
+d900 64; 2,304 bytes, 36 lines, each run inside one 4 KB page. Bytes of a line outside the list are the bank's own image bytes. The one
+race the checks cannot close (the window moves between a run's state read and its write) can put one run (at most 512 bytes) into
+another bank; the read back and the register check catch it at once and the step ends UNDO INCOMPLETE, cleared by any power-on.
+
+**Tests.** test10 = D5 + W16 (test6 with the list). test11 = T5 + W16 + G16 (test9 with the list written through the window), only
+after test10 shows no breaks. No put back steps: W16 cannot be undone by a step once the session ends, D6 / T6 alone would leave the
+full-height list under a stock sensor set-up, and the power switch restores everything. kit 0.5's launchers are retired (the script
+keeps test7 to test9). The list is shared by 0x820 / 0x8c0 / 0x2820 / 0x28c0.
+
+**Checked offline (kit 0.6):** the W16 emulation, 42 / 42 (`emu_a9m3_win.py`: the real library in Unicorn on the image's RAM and the
+five banks, the run-time bank = the probe's window bytes): DONE from three register values (0x0f850000, 0x0f828000, already 0x0f810000);
+a rerun NOTHING TO DO; the register moving at reads 2 / 4 / 6, right after the switch, after runs 1 / 5 / 11, between a run's check and
+its write, before a state read; implausible values; 8-byte transfers that fail, read junk or write 64 bytes (the self-test repairs the
+line, or ends UNDO INCOMPLETE if it cannot); a wrong table entry; E16 still in the image; a bank byte that differs (its place named); a
+register that does not take the value; a mixed run; one run already new; run writes that fail or are lost at runs 1 / 7 / 11 (NOT DONE,
+all put back); a lost undo write (UNDO INCOMPLETE); a register restore that fails. Every write in every case was one the step allows.
+A clean run makes 129 transfers, 11 run writes and 2 register writes. 38 / 38 write libraries rebuilt byte for byte from the published
+sources.
+
+**Not known until an A9 III runs it:** whether an 8-byte PCIe DMA reaches the register (the self-test shows the transfer size works on
+RAM only); whether the DFE re-reads the list from its memory at the next Movie start (the start-up copy is the only writer in the
+firmware that was found; the driver's run-time copy lists turn the window to other banks); the colour; AF.
 
 ## Kit 0.5 (2026-12-06)
 

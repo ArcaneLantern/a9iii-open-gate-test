@@ -146,9 +146,18 @@ WRITE_STEPS = {
     "G16": ("libJit_a9m3_G16.so", "f277a8d549d010244ba9a1b326c55e9a55acc42cf5a811fabdbc2ef56a68f5bb",
             "apply DFECore table D dfecore_a9m3_v1 (the DFE-output frame of the 4K modes: skip 56, pass 4,020 rows; the table and its RAM copies)"),
     "G17": ("libJit_a9m3_G17.so", "6f22472fdf2c6be4f610481326667a2f1d61da192a03101cc65e927cb745a7e1", "put back DFECore table D dfecore_a9m3_v1"),
+    # Kit 0.6 (modding/A9M3_PORT.md section 17): kit 0.5 showed that every A9 III power-on restores the camera core from the warm-boot image,
+    # so E16's image copy never reaches the DFE. W16 (a9m3win.c, a9m3win_v1; its own source, not readcheck.c) writes the same 83 words of
+    # dfelist_a9m3_v1 THROUGH THE DFE WINDOW in the USB session: guards (table entry, the image's 4K list stock, an 8-byte RAM self-test,
+    # the window register read 6 times and plausible), the register set to the 4K list's bank 0x0f810000, the whole bank compared with its
+    # image copy, then 11 runs of 64-byte lines, each with a register check before and after and a read back; any failure undoes the
+    # runs and puts the register back. It lasts until the camera is switched off (the next power-on copies the stock banks again): it
+    # has no put back step. Emulated: helper_a9m3/emu_a9m3_win.py (42 cases).
+    "W16": ("libJit_a9m3_W16.so", "200e530b540339554c014eef6db66bd0afd64299c0946c12db61c048c1fc8301",
+            "write the 4K DFE list dfelist_a9m3_v1 THROUGH THE DFE WINDOW (83 words in 11 runs, guarded; lasts until the camera is switched off)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records

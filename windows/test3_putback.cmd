@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.5"
+set "VERSION=0.6"
 title A9 III open gate test3 putback - kit %VERSION%
 rem A9 III (firmware 4.00): put back test3 (F6). A cold boot does the same.
-rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
+rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate test3 putback, kit %VERSION%: a9m3_apply.py putback-test3 (3c2b59219a24); F6 239bf007 ====
+echo ==== A9 III open gate test3 putback, kit %VERSION%: a9m3_apply.py putback-test3 (1925064ecbcc); F6 239bf007 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

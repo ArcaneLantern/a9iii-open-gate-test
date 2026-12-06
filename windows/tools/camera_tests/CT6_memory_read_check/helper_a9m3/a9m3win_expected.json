@@ -1,0 +1,63 @@
+{
+ "label": "a9m3win_v1",
+ "design": "dfelist_a9m3_v1",
+ "window": "0xe3008000",
+ "window_length": 32768,
+ "window_register": "0xe3000470",
+ "bank": "0xf810000",
+ "bank_image": "0xfdc0a0",
+ "list_window": "0xe300c9a0",
+ "list_image": "0xfe0a40",
+ "list_length": 4224,
+ "entry": "0xfd3fcc",
+ "selftest": "0xfe0a40",
+ "words": 83,
+ "lines": 36,
+ "runs": [
+  [
+   "0xe300c9c0",
+   256
+  ],
+  [
+   "0xe300cb00",
+   128
+  ],
+  [
+   "0xe300cbc0",
+   256
+  ],
+  [
+   "0xe300cd00",
+   64
+  ],
+  [
+   "0xe300ce00",
+   512
+  ],
+  [
+   "0xe300d040",
+   64
+  ],
+  [
+   "0xe300d0c0",
+   256
+  ],
+  [
+   "0xe300d200",
+   384
+  ],
+  [
+   "0xe300d3c0",
+   192
+  ],
+  [
+   "0xe300d800",
+   128
+  ],
+  [
+   "0xe300d900",
+   64
+  ]
+ ],
+ "run_bytes": 2304
+}

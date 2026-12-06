@@ -1,9 +1,9 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.5)",
- "version": "0.5",
- "subtitle": "Firmware 4.00 · UNTESTED on an A9 III · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
+ "title": "A9 III open gate (kit 0.6)",
+ "version": "0.6",
+ "subtitle": "Firmware 4.00 · memory only: every power-on (power switch or battery) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -58,55 +58,35 @@
   }
  ],
  "before": [
-  "Kit 0.5. On 2026-12-06 test6 held and recorded at the full sensor height (purple, with horizontal breaks) and test5 restarted at REC: the front end (the DFE) kept the 4K mode's own set-up. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
-  "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Order: Test7 colour byte (Movie, look, record 2 s, the dump follows), cold boot, Test8 dfe list (the closing session asks for a power-switch cycle before Movie: off, 10 s, on; not the battery), cold boot, Test9 tall stage only if test8 showed no breaks, then send the dumps and clips. Optional at the end: probe_dfe (read-only). Do not run Open gate apply until these are known. For every test report the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and whether it restarted (in standby or at REC)."
+  "Kit 0.6. Kit 0.5 (2026-12-06): test7 gave no picture, and test8 / test9 came back stock after the power switch: every A9 III power-on restores the camera from its warm-boot image. Kit 0.6 writes the front end's 4K list through its window, in the USB session (W16, guarded), and it lasts until the camera is switched off.",
+  "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M). SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
+  "Order: Test10 dfe window (Movie, look, record 2 s, the dump follows), switch off and cold boot, Test11 tall window only if test10 showed no breaks, then send the dumps and clips. If test10 restarted the camera: Test10 keep log instead of test11. There are no put back launchers for these: switching the camera off puts them back. Do not run Open gate apply until these are known. For every test report the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and whether it restarted (in standby or at REC)."
  ],
  "actions": [
   {
-   "name": "Test7 colour byte",
+   "name": "Test10 dfe window",
    "args": [
-    "test7",
+    "test10",
     "--movie-check"
    ],
-   "text": "TEST 7 (kit 0.5, run it first; cold boot, SteadyShot OFF): test6 plus ONE byte of the sensor setting, sensor register 0x35 in its 4K form (the form the 4K front-end list is set for): the colour lead. EXPECTED in Movie: test6's picture, horizontal breaks included. Say whether the COLOUR is now normal. Record 2 s; the closing dump follows."
+   "text": "TEST 10 (kit 0.6, run it first; cold boot, SteadyShot OFF): test6's sensor step (D5), then W16: the front end's 4K list set for the full sensor height, written where the front end reads it, through its window, in the same USB session, with guards (the whole 32 KB compared with the firmware's copy first, the window checked around every write, every write read back, everything put back on any doubt). It lasts until the camera is switched off: there is NO put back launcher, switching off puts it back. EXPECTED in Movie: NO horizontal breaks, the 16:9 picture moved up about 10 %. Say the colour and whether autofocus works. Record 2 s; the closing dump follows. Use only full-frame 4K 24p / 25p while it is applied."
   },
   {
-   "name": "Test7 putback",
+   "name": "Test11 tall window",
    "args": [
-    "putback-test7"
-   ],
-   "text": "put back test7 (H6). A cold boot does the same, and is needed before test8."
-  },
-  {
-   "name": "Test8 dfe list",
-   "args": [
-    "test8",
+    "test11",
     "--movie-check"
    ],
-   "text": "TEST 8 (kit 0.5, after test7 and a cold boot, SteadyShot OFF): test6, then E16: the front end's 4K list set for the full sensor height, in the firmware image's copy, which the camera copies into the front end when it starts. So the closing session asks for a POWER-SWITCH cycle (off, 10 s, on; NOT the battery) before Movie. EXPECTED if the camera takes the list: NO horizontal breaks, the 16:9 picture moved up about 10 %. Breaks as before: it did not (the dump says whether the patch survived the switch). Record 2 s. Use only full-frame 4K 24p / 25p while it is applied."
+   "text": "TEST 11 (kit 0.6, only if test10 showed NO breaks; switch off, cold boot, SteadyShot OFF): the tall stage: T5 (picture records for 4,020 rows), W16 (test10's front-end list through the window) and G16 (the front end passes 4,020 rows). EXPECTED: the stock 16:9 framing over the whole frame, no band, and REC WORKS. 24p / 25p only. Record 2 s; the closing dump follows. Switching the camera off puts it back."
   },
   {
-   "name": "Test8 putback",
+   "name": "Test10 keep log",
    "args": [
-    "putback-test8"
-   ],
-   "text": "put back test8 (E17, then D6). A cold boot does the same."
-  },
-  {
-   "name": "Test9 tall stage",
-   "args": [
-    "test9",
+    "test10",
+    "--keep-log",
     "--movie-check"
    ],
-   "text": "TEST 9 (kit 0.5, only if test8 showed no breaks; cold boot, SteadyShot OFF): the tall stage: T5 (picture records for 4,020 rows), E16 (test8's front-end list) and G16 (the front end passes 4,020 rows), then the same power-switch cycle before Movie. EXPECTED: the stock 16:9 framing over the whole frame, no band, and REC WORKS. 24p / 25p only. Record 2 s; the closing dump follows."
-  },
-  {
-   "name": "Test9 putback",
-   "args": [
-    "putback-test9"
-   ],
-   "text": "put back test9 (G17, E17, then T6). A cold boot does the same."
+   "text": "TEST 10 WITH KEEP-LOG (only if test10 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test10's D5 and W16. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
   },
   {
    "name": "Test5 stock layouts",

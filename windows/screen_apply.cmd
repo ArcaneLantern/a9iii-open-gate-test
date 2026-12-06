@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.5"
+set "VERSION=0.6"
 title A9 III open gate screen apply - kit %VERSION%
 rem A9 III (firmware 4.00): only the screen step S16 (the 3:2 rear screen filled, the focus frames moved), on top of an applied open gate. Sent only if the read-only check reads rear panel type 3.
-rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
+rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate screen apply, kit %VERSION%: a9m3_apply.py screen (3c2b59219a24); check 105a68bb S16 d0a94843 ====
+echo ==== A9 III open gate screen apply, kit %VERSION%: a9m3_apply.py screen (1925064ecbcc); check 105a68bb S16 d0a94843 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

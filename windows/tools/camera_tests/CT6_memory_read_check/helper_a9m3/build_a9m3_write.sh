@@ -49,5 +49,8 @@ for L in 19 20; do
   "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_ogfilesi2560_a9m3_v2.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_J$L.so"
 done
 "${CC[@]}" -DLEVEL=19 '-DMP_H="expected_mp_ogfile2560_hs_s_a9m3_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_N19.so"
+# Kit 0.6: W16 = the 4K DFE list written THROUGH THE WINDOW (a9m3win.c, a9m3win_v1, from gen_a9m3_win.py: register 0xe3000470 set to
+# 0x0f810000 with guards, 11 runs of 64-byte lines, register put back). Its own source, not readcheck.c; emulated by emu_a9m3_win.py.
+"${CC[@]}" -I"$H" "$H/a9m3win.c" "$SEN" -o "$H/libJit_a9m3_W16.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

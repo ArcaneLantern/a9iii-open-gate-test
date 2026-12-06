@@ -1,10 +1,68 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
-**UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05) and test5 and test6
-(kit 0.4, 2026-12-06) have run, on one A9 III; everything else was built from the A9 III's own firmware 4.00 files and checked in
-emulation only. It is a test kit for people who accept that. This is kit 0.5; every launcher shows the kit version when it starts.
+**UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05), test5 and test6
+(kit 0.4, 2026-12-06) and test7, test8 and test9 (kit 0.5, 2026-12-06) have run, on one A9 III; everything else was built from the
+A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.6; every
+launcher shows the kit version when it starts.
 
-## Kit 0.5 (2026-12-06): the front end that every test so far left alone
+## Kit 0.6 (2026-12-06): the front end's list written where the front end reads it
+
+**What the run of 2026-12-06 showed** (kit 0.5, thank you, and for the clip and the photo):
+
+- **test7 gave no picture at all**: a few vertical strips of purple noise. The sensor setting it changed is how the sensor sends
+  its rows, not the colour. The colour lead is ruled out; the purple is unexplained again.
+- **test8 and test9 came back stock after the power switch.** The camera's own log shows why: **on the A9 III every power-on (the
+  power switch, a battery pull, a restart) restores the whole camera from a saved start-up image.** A change in memory never survives
+  a switch-off, and the camera only ever copies the stock front-end set-up. So the "change the image's copy, then switch off and on"
+  route cannot work on this body.
+- **probe_dfe**: in standby the camera's window onto the front end's memory shows none of the set-ups the camera copies there at
+  start-up, and it did not move during the session.
+
+**What 0.6 does instead.** The kit now writes the front end's 4K list **where the front end reads it, through that window, in the USB
+session**, with a new step, **W16**. Nothing like it has run on any camera before, so it is built to stop rather than guess:
+
+- Before anything is written it checks: the camera's table says the 4K modes use that list; the firmware's copy of the list is the
+  stock 4.00 one; the kind of transfer it needs works, tried first on ordinary memory with the same bytes written back; and the
+  window's position, read six times over half a second, stays the same and makes sense.
+- It turns the window to the 4K list, reads the position back, and compares **the whole 32 KB** behind the window with the firmware's
+  copy. Any difference outside the list's own lines, and it puts the window back and writes nothing.
+- It writes the 83 changed words in 11 short runs. Before and after every run it checks the window has not moved, and it reads every
+  run back. If anything fails, it puts back every run it wrote and the window, and says **NOT DONE**. If the window moves by itself,
+  it stops at once, writes nothing more, and says **UNDO INCOMPLETE**: then **switch the camera off** (that is enough: every power-on
+  copies the stock lists again). Do not set Movie after either.
+- When done it turns the window back to where it was.
+- **It lasts until the camera is switched off.** There is no put back launcher for test10 and test11: switching the camera off puts
+  them back.
+
+All of this was run in emulation against the firmware's own data: 42 cases, including a window that moves at every point, writes that
+fail or are lost, junk reads and a register that does not take the value. Every case ended as designed. Whether the front end uses the
+list written this way at the next Movie start is what test10 finds out.
+
+**What 0.6 adds:**
+
+- **`test10_dfe_window`**: test6's sensor step, then **W16**. **Expected:** **no horizontal breaks**; a normal 16:9 picture moved up
+  about 10 %. Say the **colour** and whether **autofocus** works. Breaks as in test6: the front end did not use the list (report it).
+- **`test11_tall_window`** (only if test10 showed no breaks): the picture stage for the whole height (**T5**), **W16** and **G16**
+  (the front end passes 4,020 rows). **Expected:** the stock 16:9 framing over the whole frame, no band, and **REC works**. 24p / 25p
+  only (not 30p).
+- **`test10_keep_log`** (only if test10 restarted the camera): the same with the keep-log step first, so that the dump can read why.
+  Battery out afterwards.
+- While test10 or test11 is applied use only **full-frame 4K at 24p / 25p**: the front-end list is shared with the camera's other 4K
+  modes.
+- kit 0.5's launchers (test7, test8, test9 and their put backs) are gone; `probe_dfe` stays.
+
+**Order of work for 0.6:**
+
+1. Cold boot (battery out for 10 seconds), switch on in stills, SteadyShot off, on a tripod. `test10_dfe_window`: Movie, look,
+   **record 2 seconds**, the dump follows. Then **switch the camera off**.
+2. **Cold boot.** Only if test10 showed no breaks: `test11_tall_window`, the same way. If test10 restarted the camera:
+   `test10_keep_log` instead.
+3. Send the dumps (the whole newest folders in camera_private: W16's own result says what it read and wrote), the clips and photos.
+
+**For each test, please report:** the framing, whether the **breaks** are there, the **colour**, **autofocus**, the format and frame
+rate, a photo, the clip, and whether it **restarted** (and when: in standby or at REC).
+
+## Kit 0.5 (2026-12-06, run the same day): the front end that every test so far left alone
 
 **What the run of 2026-12-06 showed** (kit 0.4, thank you, and for the clip):
 
@@ -249,7 +307,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work (kit 0.2; for kit 0.5 see "Kit 0.5" at the top: test7, test8, test9, before anything below)
+## Order of work (kit 0.2; for kit 0.6 see "Kit 0.6" at the top: test10, test11, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
@@ -288,8 +346,8 @@ then send the folder (see below). The dump copies the camera's own logs, which n
 - The camera's second pair of 4K settings (drive modes 0x2820 / 0x28c0, which the firmware also has) stays stock. If a recording comes out
   3840 x 2160 at 16:9 while the kit is applied, the camera used that pair: please report your settings.
 - **De-Squeeze Display stays off.** This kit has no De-Squeeze menu; the screen step shows the whole picture at 3:2.
-- Keep the camera switched on between the steps. A cold boot clears the patch, and so does a restart of the camera core. The power
-  switch is expected to clear it as well (as on the other bodies), but that is not confirmed on an A9 III.
+- Keep the camera switched on between the steps. Every power-on clears the patch: the power switch, a battery pull and a restart of
+  the camera core all restore the camera from its saved start-up image (seen in kit 0.5's logs).
 - With the screen step every 16:9 picture on the rear screen is stretched over the 3:2 panel (the open-gate live view is then right;
   other movie formats and 16:9 playback look stretched until the put back). The viewfinder is not changed: it shows the open-gate picture
   squeezed into 16:9.
