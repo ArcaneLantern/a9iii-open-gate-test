@@ -22,6 +22,16 @@ its part notes):
   expected_words_keeplog_a9m3_v1.h           levels 16/17 (K16/K17, kit 0.4 keep-log option): debug byte 0x1b03136 0x00 -> 0x40, which skips
                                              the camera core's two forced exceptions (build/build_keeplog_a9m3.py); its guards are the code
                                              that tests the bit and the debug block's next 16 bytes
+  expected_sites_fhpd35_a9m3_v1.h            levels 5/6 (H5/H6, test7, kit 0.5): test6 plus register-matrix row 20, column 7 (sensor register
+                                             0x35) 0x80 -> 0x00: the 4K DFE list's form (work/a9m3_trace/COLOUR_TRACE.md)
+  expected_sites_ogstage_a9m3_v1.h           levels 5/6 (T5/T6, test9, kit 0.5): the tall stage: a design's sensor tables with picture records
+                                             for a 4,020-row stage from DFE-output row 56 (work/a9m3_trace/TEST5_TRACE.md section 6)
+  expected_words_dfelist_a9m3_v2.h           levels 16/17 (E16/E17, test8 and test9, kit 0.5): the 4K DFE register list at full-height values in
+                                             the IMAGE's copy only (build/build_dfelist_img_a9m3.py): the DFE's own memory is behind a window the
+                                             camera core never turns to that list after start-up (work/a9m3_trace/DFE_WINDOW.md); the copy acts
+                                             only if the start-up copy runs again (a power-switch cycle)
+  expected_words_dfecore_a9m3_v1.h           levels 16/17 (G16/G17, test9, kit 0.5): DFECore table D rows 18 / 19 (the DFE-output frame: skip 56,
+                                             pass 4,020) in the image and in their RAM copies (build/build_dfecore_a9m3.py)
   expected_mp_ogfile2560_hs_s_a9m3_v2.h      levels 19/20 (L19): encoder side with the two MP4 header heights (`mov w5` on this body)
   expected_mp_ogfile2560_hs_s_a9m3_v1.h      levels 19/20 (N19): the same without the heights (--no-meta)
   expected_mp_ogfile2560_hs_s_a9m3_v3.h      levels 19/20 (M19/M20): v2 plus 29.97p (--rate30). v1's sites are v2's, v2's are v3's, with the same
@@ -72,17 +82,23 @@ PROFILE_END = 0x3D5C1C                                # the second profile table
 LM_SEG0 = 0x2E4DD4                                    # libmpr.so's first loadable segment (file size)
 REC = 0x170
 MODES = (0x820, 0x8C0)
-SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1", "ogsqspd_a9m3_v1", "fhpd_a9m3_v1")
+CP_HI_WORDS = 0x10000000                              # readcheck.c levels 16/17: CP_HI; anything above must be in the header's one window
+SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1", "ogsqspd_a9m3_v1", "fhpd_a9m3_v1",
+          "fhpd35_a9m3_v1", "ogstage_a9m3_v1")                                         # kit 0.5: test7 (H5), test9 (T5)
 # the band diagnostic (B5): the column map + the read-out rows; test3 (F5): L5's six table sites; test4 (Q5): L5's ten and the two timing rows;
 # test5 (P5, kit 0.4): L5 without the two layouts; test6 (D5, kit 0.4): test3's six (stream-1 = 0x5002's row) and 0x5002's two layouts
-N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12, "ogsqspd_a9m3_v1": 8, "fhpd_a9m3_v1": 8}
-NO_SQUEEZE = ("fhband_a9m3_v1", "fhtab_a9m3_v1", "fhpd_a9m3_v1")     # the stored records keep the sampling ratio 1/1 (stock picture records)
+N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12, "ogsqspd_a9m3_v1": 8, "fhpd_a9m3_v1": 8, "fhpd35_a9m3_v1": 9, "ogstage_a9m3_v1": 8}
+# the stored records keep the sampling ratio 1/1: stock picture records, and (kit 0.5) test9, whose 27/32 would not reach the fit
+NO_SQUEEZE = ("fhband_a9m3_v1", "fhtab_a9m3_v1", "fhpd_a9m3_v1", "fhpd35_a9m3_v1", "ogstage_a9m3_v1")
 # Kit 0.4: test5's sites are L5's with the same bytes and the same stored records, so by sites and records alone test5's put back (P6) would
 # accept L5's state and leave L5's two layouts behind. So every sensor step also lists, as GUARDS, every other sensor step's table sites it
 # does not write (readcheck.c SITE_GUARDS: a site whose stock and new arrays are the same must hold its stock bytes; never written).
 # One ordered pair is still accepted, on purpose: L5 / L6 on test5's state (L5's sites include test5's with the same bytes): L5 then
 # finishes L5's own state (it writes the two layouts) and L6 puts everything back. Both end in a whole state of a design or stock.
-COMPLETES = {("ogsqspd_a9m3_v1", "ogsq_a9m3_v1")}
+COMPLETES = {("ogsqspd_a9m3_v1", "ogsq_a9m3_v1"),
+             # kit 0.5: test7's sites are test6's plus one (the same bytes, the same stored records): H5 on test6's state finishes test7's,
+             # H6 puts all of it back; test9's sites are test3's plus the picture records (the same stored records): likewise T5 / T6
+             ("fhpd_a9m3_v1", "fhpd35_a9m3_v1"), ("fhtab_a9m3_v1", "ogstage_a9m3_v1")}
 VARIANT_GUARDS = (0xD0, 0xD1, 0x13C, 0x13D)             # see the docstring
 ENCODER = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
 hx = lambda b: ", ".join("0x%02x" % x for x in b)
@@ -244,14 +260,15 @@ def regions(name):
     r = design(name)["word_regions"]                   # lcdfill_a9m3_v1 (build/build_lcd_a9m3.py): sites only in FIT and FRAMES
     to = lambda p: (int(p[0], 16), int(p[1], 16))
     if "SITES" in r:                                   # keeplog_a9m3_v1 (build/build_keeplog_a9m3.py): the debug block; guards in its two readers
-        return (to(r["SITES"]),), tuple(to(p) for p in r["guard_only"])
+        many = isinstance(r["SITES"][0], list)          # kit 0.5 (dfelist, dfecore): one range per address space
+        return (tuple(to(p) for p in r["SITES"]) if many else (to(r["SITES"]),)), tuple(to(p) for p in r["guard_only"])
     return (to(r["FIT"]),) + tuple(to(p) for p in r["FRAMES"]), tuple(to(p) for p in r["guard_only"])
 
 
 def words_header(name):
     d = design(name)
     assert d["kind"] == "ram_words"
-    sites = [(int(s["ram_address"], 16), bytes.fromhex(s["old"]), bytes.fromhex(s["new"])) for s in d["sites"]]
+    sites = [(int(x["ram_address"], 16), bytes.fromhex(x["old"]), bytes.fromhex(x["new"])) for x in d["sites"]]
     guards = [(int(g["ram_address"], 16), bytes.fromhex(g["bytes"])) for g in d["guards"]]
     site_regions, guard_only = regions(name)
     within = lambda a, n, rs: any(lo <= a and a + n <= hi for lo, hi in rs)
@@ -265,12 +282,35 @@ def words_header(name):
     for a, b in guards:
         if BASE <= a < IMAGE_END:
             assert IMAGE[a - BASE:a - BASE + len(b)] == b
-    # the screen words are all bytes of the file; the size table is RAM above the image's end (filled by the set-up 0x508f4c)
-    assert in_image == (len(sites) if name.startswith("lcd") else 0), name
+    # the screen words are all bytes of the file; the size table is RAM above the image's end (filled by the set-up 0x508f4c); kit 0.5:
+    # the DFE list is half in the image (its copy) and half in the DFE's memory, DFECore table D half in the image and half in RAM
+    by_note = sum(1 for x in d["sites"] if "(image)" in x.get("note", "") or x.get("note", "").startswith("image "))
+    want = {"dfelist_a9m3_v2": len(sites), "dfecore_a9m3_v1": 6}.get(name, len(sites) if name.startswith("lcd") else 0)
+    assert name not in ("dfelist_a9m3_v2", "dfecore_a9m3_v1") or by_note == want, (name, by_note, want)
+    assert in_image == want, (name, in_image, want)
     assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
+    win = [(int(lo, 16), int(hi, 16)) for lo, hi in d.get("windows", [])]
+    assert len(win) <= 1 and all(lo >= CP_HI_WORDS and lo % 4096 == 0 and hi % 4096 == 0 and hi > lo for lo, hi in win), "one page-aligned window above CP_HI"
+    outside = [a for a, _, _ in sites if a >= CP_HI_WORDS] + [a for a, _ in guards if a >= CP_HI_WORDS]
+    assert all(win and win[0][0] <= a < win[0][1] for a in outside), "a word outside 0x108000..0x10000000 and outside the design's window"
+    assert bool(outside) == bool(win), "a window with nothing in it, or words outside without one"
     out = [HEAD % name, "/* Words of the coprocessor's tables (cpapp-b.bin 4.00): %d site(s), %d guard(s). */" % (len(sites), len(guards)),
-           '#define WORDS_DESIGN "%s"' % name, "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
-    out += ["    { 0x%x, { %s }, { %s } }," % (a, hx(o), hx(n)) for a, o, n in sites]
+           '#define WORDS_DESIGN "%s"' % name]
+    if win:
+        out += ["/* readcheck.c levels 16/17 read and write coprocessor addresses in 0x108000..0x10000000 and, because this header names it, in this",
+                "   one window as well: the DFE's own memory, where the camera core's start-up copies the DFE register lists (kit 0.5). */",
+                "#define WORDS_WIN_LO 0x%xUL" % win[0][0], "#define WORDS_WIN_HI 0x%xUL" % win[0][1]]
+    has_mask = any("mask" in x for x in d["sites"])
+    if has_mask:                                           # kit 0.5 (dfecore): gen_expected.py's convention, readcheck.c WORDS_MASK
+        masks = [bytes.fromhex(x["mask"]) for x in d["sites"]]
+        assert all("mask" in x for x in d["sites"]) and all(len(m) == 4 and set(m) <= {0, 0xFF} and any(m) for m in masks)
+        assert all(all(o[k] == n[k] == 0 for k in range(4) if not m[k]) for (_, o, n), m in zip(sites, masks)), "unmasked bytes in old/new must be zero"
+        assert all(any(o[k] != n[k] and m[k] for k in range(4)) for (_, o, n), m in zip(sites, masks)), "a masked site must change a masked byte"
+        out += ["#define WORDS_MASK 1", "struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; u8 mask[4]; };", "static const struct ram_word ram_words[] = {"]
+        out += ["    { 0x%x, { %s }, { %s }, { %s } }," % (a, hx(o), hx(n), hx(m)) for (a, o, n), m in zip(sites, masks)]
+    else:
+        out += ["struct ram_word { u32 address; u8 stock[4]; u8 changed[4]; };", "static const struct ram_word ram_words[] = {"]
+        out += ["    { 0x%x, { %s }, { %s } }," % (a, hx(o), hx(n)) for a, o, n in sites]
     out += ["};", "/* bytes beside the sites that must be as listed before anything is written */",
             "struct ram_guard { u32 address; u32 len; u8 bytes[16]; };", "static const struct ram_guard ram_guards[] = {"]
     out += ["    { 0x%x, %d, { %s } }," % (a, len(b), hx(b.ljust(16, b"\0"))) for a, b in guards]
@@ -361,7 +401,7 @@ if __name__ == "__main__":
     for n in SENSOR:
         print("sites header %s: (sites, record bytes changed, variant guards, other steps' bytes, modes, design)" % n, sites_header(n))
     print("each sensor step refuses every other's state (ordered pairs refused, pairs that complete the other design):", refusal_checks())
-    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1"):
+    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1", "dfelist_a9m3_v2", "dfecore_a9m3_v1"):
         print("words header %s:" % n, words_header(n))
     for n in ENCODER:
         print("mp header", n, mp_header(n))

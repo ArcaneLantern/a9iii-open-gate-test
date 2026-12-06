@@ -17,7 +17,9 @@
 # own phase-detect set-up, kit 0.4), N19 = the encoder side without the header heights, I = XAVC S-I 4K (19/20),
 # M = the encoder side with 29.97p as well (19/20, in L19's place), J = XAVC S-I 4K with 29.97p as well (19/20, in I19's place), S = the
 # screen words for the 3:2 rear panel (16/17, lcdfill_a9m3_v1), K16/K17 = keep the log (16/17, keeplog_a9m3_v1: debug byte 0x1b03136
-# 0x00 -> 0x40, the camera core's two forced exceptions skipped, kit 0.4 option). M20 puts back L19's and N19's state too, J20 I19's (their sites are M19's /
+# 0x00 -> 0x40, the camera core's two forced exceptions skipped, kit 0.4 option). Kit 0.5: H5/H6 = test7 (fhpd35_a9m3_v1: test6 plus
+# register-matrix row 20, column 7 0x80 -> 0x00), T5/T6 = test9's sensor step (ogstage_a9m3_v1: the tall stage), E16/E17 = the 4K DFE
+# register list at full-height values in the image's copy (dfelist_a9m3_v2), G16/G17 = DFECore table D rows 18 / 19 and their RAM copies (dfecore_a9m3_v1). M20 puts back L19's and N19's state too, J20 I19's (their sites are M19's /
 # J19's with the same bytes). No bottom-band design (no T5) on this body, no raw-write-buffer step (the stock buffer holds the 4,020-row
 # stage), no resize-override step (this body has no override) and no C-key routine.
 set -e
@@ -28,7 +30,7 @@ CC=(../../../work/venv_zig/Scripts/python.exe -m ziglang cc -target aarch64-linu
     -fno-stack-protector -fno-builtin -fno-asynchronous-unwind-tables -Wl,-soname,libJit.so -Wl,--no-undefined -Wl,-z,now -g0 -s -Wl,-z,max-page-size=4096)
 SENSOR=(-DIMAGER=0x19555ccUL -DCTRL_DRVPARAM=0x6bcU -DREC=0x170U)
 for L in 5 6; do
-  for PAIR in L:ogsq_a9m3_v1 R:ogh2560_a9m3_v1 B:fhband_a9m3_v1 F:fhtab_a9m3_v1 Q:ogsqt_a9m3_v1 P:ogsqspd_a9m3_v1 D:fhpd_a9m3_v1; do
+  for PAIR in L:ogsq_a9m3_v1 R:ogh2560_a9m3_v1 B:fhband_a9m3_v1 F:fhtab_a9m3_v1 Q:ogsqt_a9m3_v1 P:ogsqspd_a9m3_v1 D:fhpd_a9m3_v1 H:fhpd35_a9m3_v1 T:ogstage_a9m3_v1; do
     S="${PAIR%%:*}"; D="${PAIR##*:}"
     "${CC[@]}" -DLEVEL=$L "-DSITES_H=\"expected_sites_$D.h\"" "-DDESIGN_LABEL=\"$D\"" "${SENSOR[@]}" readcheck.c "$SEN" -o "$H/libJit_a9m3_$S$L.so"
   done
@@ -37,6 +39,8 @@ for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_outsz2560_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_L$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_lcdfill_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_S$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_keeplog_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_K$L.so"
+  "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_dfelist_a9m3_v2.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_E$L.so"
+  "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_dfecore_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_G$L.so"
 done
 for L in 19 20; do
   "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_ogfile2560_hs_s_a9m3_v2.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_L$L.so"
@@ -46,4 +50,4 @@ for L in 19 20; do
 done
 "${CC[@]}" -DLEVEL=19 '-DMP_H="expected_mp_ogfile2560_hs_s_a9m3_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_N19.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 L16 L17 S16 S17 K16 K17 L19 L20 N19 I19 I20 M19 M20 J19 J20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

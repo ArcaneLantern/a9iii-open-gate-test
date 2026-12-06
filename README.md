@@ -1,8 +1,61 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
-**UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04) and test3 and test4 (kit 0.3, 2026-12-05) have run, on one A9 III;
-everything else was built from the A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept
-that. This is kit 0.4; every launcher shows the kit version when it starts.
+**UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05) and test5 and test6
+(kit 0.4, 2026-12-06) have run, on one A9 III; everything else was built from the A9 III's own firmware 4.00 files and checked in
+emulation only. It is a test kit for people who accept that. This is kit 0.5; every launcher shows the kit version when it starts.
+
+## Kit 0.5 (2026-12-06): the front end that every test so far left alone
+
+**What the run of 2026-12-06 showed** (kit 0.4, thank you, and for the clip):
+
+- **test6 held and recorded.** The sensor read its full height, with the camera's own full-height phase-detect set-up, and no
+  restart. Still purple, so the phase-detect set-up is not what makes it purple.
+- **test5 held in standby**, where test1 and test4 restarted within a second. The only difference is the phase-detect layouts, so
+  those were what the camera refused. Its picture was not taller, had a band of garbage near the bottom, and REC restarted the camera.
+- **The clip has five horizontal breaks** at the same rows in every frame. Measured: six slices of 576 sensor rows at the normal
+  scale, with about 108 rows missing between them.
+- **Keep-log did not help**: the frozen camera never switched to the mode the dump needs, so nothing could be read.
+
+**The cause, found in the firmware.** Between the sensor and the picture stages the A9 III has a front-end block (the DFE) with its own
+set-up for each movie mode. Every test so far changed the sensor and the picture side, never this block, so it kept the 4K mode's own
+set-up: it expects 96 blocks of rows and the sensor now sends 114. That explains the breaks (16 of every 19 blocks kept) and test5's
+band. The colour has a strong lead: one sensor setting that the full-height mode has and the 4K front-end set-up does not expect. Not
+proven yet.
+
+**A limit we found while building this kit.** The front end keeps its set-up in its own memory. The camera copies it there from the
+firmware image **once, when it starts**, and afterwards never looks at that part of the front end's memory again. So a step cannot
+safely change the front end's copy in a running camera. What a step can change is the image's copy (ordinary memory, like every other
+step). That only matters if the camera copies it again, and **whether the power switch makes it do that, and keeps our changes, is not
+known on an A9 III**. test8 finds that out.
+
+**What 0.5 adds:**
+
+- **`test7_colour_byte`**: test6 plus **one byte** of the sensor setting (the one the colour lead points to). **Expected:** test6's
+  picture, breaks included. Say whether the **colour is now normal**.
+- **`test8_dfe_list`**: test6, then a new step, **E16**, which sets the front end's 4K list for the full height **in the firmware
+  image's copy**. The script then asks for a **power-switch cycle** (switch off, 10 seconds, switch on; **not** the battery) before you
+  set Movie. **Expected if the camera copies the list again and keeps the changes:** no breaks, the 16:9 picture moved up about 10 %.
+  **Breaks as in test6:** it did not; the dump says whether the changes survived the switch.
+- **`test9_tall_stage`** (only if test8 showed no breaks): test8 plus the picture stage for the whole height (**T5**) and **G16**,
+  which tells the front end to pass 4,020 rows; the same power-switch cycle. **Expected:** the stock 16:9 framing over the whole frame,
+  no band, and **REC works**. 24p / 25p only (not 30p).
+- Put back with `test7_putback`, `test8_putback`, `test9_putback`, or a cold boot (needed between tests anyway).
+- While test8 or test9 is applied use only full-frame 4K at 24p / 25p: the front-end list is shared with the camera's other 4K modes.
+- **`probe_dfe`** (optional, READ-ONLY): the read-only check, then a read of the camera's window onto the front end's memory, twice,
+  compared with the firmware file. No kit has read that memory before: if the camera stops, take the battery out for 10 seconds.
+
+**Order of work for 0.5:**
+
+1. `test7_colour_byte` from a cold boot, SteadyShot off, on a tripod: Movie, look, **record 2 seconds**, the dump follows.
+2. **Cold boot.** `test8_dfe_list`: after the steps the script asks you to unplug, **switch off and on with the power switch**, set
+   Movie, look, record 2 seconds, and plug in again for the dump.
+3. **Cold boot.** Only if test8 showed no breaks: `test9_tall_stage`, the same way.
+4. **Cold boot**, and 2 seconds of the same scene with the stock camera.
+5. Optional: `probe_dfe`.
+6. Send the dumps and the clips.
+
+**For each test, please report:** the framing, whether the **breaks** are there, the **colour**, **autofocus**, the format and frame
+rate, a photo, the clip, and whether it **restarted** (and when: in standby or at REC).
 
 ## Kit 0.4 (2026-12-06): two tests that split test4, and a dump that reads the camera core's own text log
 
@@ -196,7 +249,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work (kit 0.2; for kit 0.4 see "Kit 0.4" at the top: test5, cold boot, test6, before anything below)
+## Order of work (kit 0.2; for kit 0.5 see "Kit 0.5" at the top: test7, test8, test9, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
@@ -272,7 +325,7 @@ Zip `windows/camera_private` (every OS writes there; the Android app has an Expo
 
 ## What is inside
 
-`windows/tools` holds everything every OS runs: the session scripts, 31 pinned helper libraries with their C source and build scripts,
+`windows/tools` holds everything every OS runs: the session scripts, 40 pinned helper libraries with their C source and build scripts,
 the designs (JSON: every byte each step changes, with the stock bytes it must find first), the builders and emulations that produced
 them, and a pinned copy of Sony-PMCA-RE for the USB service login. `PORT_NOTES.md` has the technical summary.
 

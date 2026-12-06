@@ -1631,7 +1631,11 @@ __attribute__((noinline)) static int word_write(const struct ram_word *s, const 
     u64 base = s->address & ~63UL;
     if (!cp_read(base, 64)) return 1;                               /* the other 60 bytes of the line go back as they are now */
     u8 *at = l16_buf + (s->address - base);
+#ifdef WORDS_MASK
+    for (u32 i = 0; i < 4; i++) if (s->mask[i]) at[i] = bytes[i];
+#else
     for (u32 i = 0; i < 4; i++) at[i] = bytes[i];
+#endif
     return sen_dma_transfer(1, l16_phys, base, 64) != 0;
 }
 /* What a site holds: 0 its FROM bytes, 1 its TO bytes, 2 something else, 3 the read failed. */
@@ -1640,7 +1644,11 @@ static int word_state(const struct ram_word *s)
     const u8 *p = cp_read(s->address, 4);
     if (!p) return 3;
     int from = 1, to = 1;
+#ifdef WORDS_MASK
+    for (u32 i = 0; i < 4; i++) if (s->mask[i]) { if (p[i] != FROM(s)[i]) from = 0; if (p[i] != TO(s)[i]) to = 0; }
+#else
     for (u32 i = 0; i < 4; i++) { if (p[i] != FROM(s)[i]) from = 0; if (p[i] != TO(s)[i]) to = 0; }
+#endif
     return to ? 1 : from ? 0 : 2;
 }
 static void say_word(const char *what, const struct ram_word *s) { put32(what, s->address); puts_(": "); }

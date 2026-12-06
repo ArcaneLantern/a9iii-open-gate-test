@@ -1,8 +1,8 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.4)",
- "version": "0.4",
+ "title": "A9 III open gate (kit 0.5)",
+ "version": "0.5",
  "subtitle": "Firmware 4.00 · UNTESTED on an A9 III · memory only: a cold boot (battery out for 10 seconds) returns the camera to stock",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
@@ -58,18 +58,63 @@
   }
  ],
  "before": [
-  "Kit 0.4. On 2026-12-05 test3 (L5's tables) held with a purple picture and test4 (all of L5) restarted the camera, as test1 did on 2026-12-04. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
+  "Kit 0.5. On 2026-12-06 test6 held and recorded at the full sensor height (purple, with horizontal breaks) and test5 restarted at REC: the front end (the DFE) kept the 4K mode's own set-up. Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M).",
   "SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
-  "Order: Test5 stock layouts (Movie, look, record 2 s, the dump follows), cold boot, Test6 pd set up (the same), cold boot and a stock photo of the same scene, then send both dumps. If a test restarted the camera, run its Keep log launcher after a cold boot (it keeps the camera core's log for the dump; afterwards take the battery out). Do not run Open gate apply until these are known. For every test report the framing, the colour, autofocus, the format and frame rate, a photo, and whether it restarted."
+  "Order: Test7 colour byte (Movie, look, record 2 s, the dump follows), cold boot, Test8 dfe list (the closing session asks for a power-switch cycle before Movie: off, 10 s, on; not the battery), cold boot, Test9 tall stage only if test8 showed no breaks, then send the dumps and clips. Optional at the end: probe_dfe (read-only). Do not run Open gate apply until these are known. For every test report the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and whether it restarted (in standby or at REC)."
  ],
  "actions": [
+  {
+   "name": "Test7 colour byte",
+   "args": [
+    "test7",
+    "--movie-check"
+   ],
+   "text": "TEST 7 (kit 0.5, run it first; cold boot, SteadyShot OFF): test6 plus ONE byte of the sensor setting, sensor register 0x35 in its 4K form (the form the 4K front-end list is set for): the colour lead. EXPECTED in Movie: test6's picture, horizontal breaks included. Say whether the COLOUR is now normal. Record 2 s; the closing dump follows."
+  },
+  {
+   "name": "Test7 putback",
+   "args": [
+    "putback-test7"
+   ],
+   "text": "put back test7 (H6). A cold boot does the same, and is needed before test8."
+  },
+  {
+   "name": "Test8 dfe list",
+   "args": [
+    "test8",
+    "--movie-check"
+   ],
+   "text": "TEST 8 (kit 0.5, after test7 and a cold boot, SteadyShot OFF): test6, then E16: the front end's 4K list set for the full sensor height, in the firmware image's copy, which the camera copies into the front end when it starts. So the closing session asks for a POWER-SWITCH cycle (off, 10 s, on; NOT the battery) before Movie. EXPECTED if the camera takes the list: NO horizontal breaks, the 16:9 picture moved up about 10 %. Breaks as before: it did not (the dump says whether the patch survived the switch). Record 2 s. Use only full-frame 4K 24p / 25p while it is applied."
+  },
+  {
+   "name": "Test8 putback",
+   "args": [
+    "putback-test8"
+   ],
+   "text": "put back test8 (E17, then D6). A cold boot does the same."
+  },
+  {
+   "name": "Test9 tall stage",
+   "args": [
+    "test9",
+    "--movie-check"
+   ],
+   "text": "TEST 9 (kit 0.5, only if test8 showed no breaks; cold boot, SteadyShot OFF): the tall stage: T5 (picture records for 4,020 rows), E16 (test8's front-end list) and G16 (the front end passes 4,020 rows), then the same power-switch cycle before Movie. EXPECTED: the stock 16:9 framing over the whole frame, no band, and REC WORKS. 24p / 25p only. Record 2 s; the closing dump follows."
+  },
+  {
+   "name": "Test9 putback",
+   "args": [
+    "putback-test9"
+   ],
+   "text": "put back test9 (G17, E17, then T6). A cold boot does the same."
+  },
   {
    "name": "Test5 stock layouts",
    "args": [
     "test5",
     "--movie-check"
    ],
-   "text": "TEST 5 (kit 0.4: run this FIRST, from a cold boot, SteadyShot OFF): all of test1 (L5) except the phase-detect layouts, which stay the 4K's own (stock): the column map, the tables, the picture records and the stored records. EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s, then the closing read-only dump reads the camera core's text log. HOLDS: L5's layouts were what the camera refused. RESTARTS: the picture records or the ratio were."
+   "text": "TEST 5 (kit 0.4, run on 2026-12-06: it held in standby and restarted at REC; cold boot, SteadyShot OFF): all of test1 (L5) except the phase-detect layouts, which stay the 4K's own (stock): the column map, the tables, the picture records and the stored records. EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s, then the closing read-only dump reads the camera core's text log. HOLDS: L5's layouts were what the camera refused. RESTARTS: the picture records or the ratio were."
   },
   {
    "name": "Test5 putback",
@@ -84,7 +129,7 @@
     "test6",
     "--movie-check"
    ],
-   "text": "TEST 6 (kit 0.4, after test5 and a cold boot, SteadyShot OFF): test3 (the tables, stock picture records) with 0x5002's own phase-detect set-up: its stream-1 rows (3 / 4 / 224) and both phase-detect layouts byte for byte. EXPECTED in Movie: test3's picture (16:9 moved up about 9%). Say whether the colour is still purple and whether autofocus works. Record 2 s; the closing dump then reads the text log. A restart: send the dump."
+   "text": "TEST 6 (kit 0.4, run on 2026-12-06: it held and recorded, purple, with breaks; cold boot, SteadyShot OFF): test3 (the tables, stock picture records) with 0x5002's own phase-detect set-up: its stream-1 rows (3 / 4 / 224) and both phase-detect layouts byte for byte. EXPECTED in Movie: test3's picture (16:9 moved up about 9%). Say whether the colour is still purple and whether autofocus works. Record 2 s; the closing dump then reads the text log. A restart: send the dump."
   },
   {
    "name": "Test6 putback",

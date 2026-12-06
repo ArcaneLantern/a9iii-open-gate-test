@@ -1,9 +1,9 @@
 #!/bin/bash
 # A9 III (firmware 4.00): TEST 0 (run on 2026-12-04; cold boot, SteadyShot OFF): only the column map (the 4K modes on 0x5002's full-height sensor set-up) and the read-out rows, everything else stock. EXPECTED in Movie: the stock 3840x2160 picture moved UP by about 9% of its height (more above, less below). The same framing as stock: the camera did not take the full-height set-up. A restart: stop and send the dump. Then one read-only session.
 # UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
-VERSION="0.4"
+VERSION="0.5"
 printf '\033]0;%s\007' "A9 III open gate test0 sensor band - kit $VERSION"
-echo "==== A9 III open gate test0 sensor band, kit $VERSION: a9m3_apply.py test0 --movie-check (0e3fddb17120); check 105a68bb B5 9f2ca985 ===="
+echo "==== A9 III open gate test0 sensor band, kit $VERSION: a9m3_apply.py test0 --movie-check (3c2b59219a24); check 105a68bb B5 019827e8 ===="
 cd "$(dirname "$0")" || exit 1
 "$PWD/run.sh" apply test0 --movie-check "$@"
 rc=$?

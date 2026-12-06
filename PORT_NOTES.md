@@ -1,6 +1,67 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-06 (kit 0.4): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** No other write step has run on a camera.
+Status 2026-12-06 (kit 0.5): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.5 (2026-12-06)
+
+**What 2026-12-06 says.** test6 (D5) holds and records: column 7 runs under a 4K movie mode with 0x5002's own phase-detect set-up, and
+the picture is as purple as test3's, so the phase-detect set-up is not the colour. test5 (P5) holds in standby where test1 / test4
+restarted: L5's scaled phase-detect layouts were the refusal. Its picture is not taller, real rows end at 90.7 % of the height, then a
+band, and REC restarts the camera (no register dump kept). Keep-log K16 turned that restart into a freeze, but the frozen camera never
+switched to service mode, so nothing could be read. The test6 clip (XAVC HS 4K, S-Log3) has breaks every 576 stage rows (16 blocks of
+36), about 107 sensor rows missing at each, the stock scale inside each slice, and black at code 370 (S-Log3 black 95).
+
+**The cause: the DFE.** Between the sensor and the picture records the camera core has a front end (DFE) with its own per-mode set-up:
+
+- a register list per drive mode id (switch 0x332b74 -> table 0xfd3f4c; 0x820 / 0x8c0 / 0x2820 / 0x28c0 -> {0x0f8149a0, 132 records of
+  32 bytes}; image copy 0xfe0a40..). The 4K list: 95 window blocks, 4,032 lines, 3,456 x 6,144 out. Column 7 sends 113 blocks, 4,788
+  lines. This explains the breaks (16 of every 19 blocks kept, inferred from the numbers) and test5's band;
+- DFECore tables per mode index (A 0xfcdf7c, B 0xfce810, C 0xfcebe0, D 0x11644e8, E 0x1164df6; filled into RAM at start-up by 0x3321d4).
+  Table D for 0x820 / 0x8c0 says skip 44, pass 3,396. The resize fit reads its ratio from the DFE-output record, not from the sensor-side
+  +6 / +7 where L5 wrote 27/32;
+- a colour lead: matrix row 20 is sensor register 0x35 (0x80 in column 7, 0x00 in the full-width movie columns 8 to 11), and exactly one
+  DFE list register follows it in 46 of 47 modes: a2.0:ad, 00020800 with 0x80, 00010400 with 0x00. Every column-7 design ran 0x80
+  against 00010400. That this pair sets the black level is not proven.
+
+**Where the list lives.** The DFE's memory is seen by the camera core only through a 32 KB window (0xe3008000..0xe3010000) onto one of
+five banks, chosen by register 0xe3000470. The start-up link list (0x13a70d0, run once by Init_DFE in the start task) copies all five
+banks from the image and leaves the window on 0x0f828000; the 4K list is in bank 0x0f810000, which nothing selects again. At run time
+the driver's own copy lists move the window to other banks (defect and DC data), with no lock. So a step cannot write the DFE's copy of
+the list safely, and does not. What it can write is the image's copy (ordinary coprocessor RAM). That copy reaches the DFE only if the
+camera core's start-up runs again over memory that keeps it; whether the power switch does that on the A9 III is not known. test8 asks
+for a power-switch cycle and its closing dump shows whether the changes survived it.
+
+**The steps:**
+
+| Step | Design | What it changes |
+|---|---|---|
+| H5 / H6 (test7) | `fhpd35_a9m3_v1` | test6 plus matrix row 20, column 7 (0x13ad05f) 0x80 -> 0x00: sensor register 0x35 in the 4K list's form. Stored records = test6's (emulated with and without the cell). 0x5002 runs with 0x00 too while it is applied |
+| E16 / E17 (test8, test9) | `dfelist_a9m3_v2` | 83 words of the 4K DFE list in the image's copy (0xfe0a9c..0xfe19d4): the height fields for 113 blocks, 4,104 rows (rules from 0x8c0 against 0x821, 0xae0, 0x7e0 and checked on the stills lists; 100 halves kept, reasons in `dfelist_a9m3_v1_derivation.txt`) and a2.0:ad 00020800. 49 guards (record headers, the table entry). `dfelist_a9m3_v1` lists the same words at the window too; it is kept for the record and is not sent |
+| T5 / T6 (test9) | `ogstage_a9m3_v1` | test5's tables (678 phase-detect rows, stock 4K layouts) with L5's picture records moved to stage row 56 (the stream prefix is 26 + stream-0 [11] + 30 - 12, not a constant 32), stage 6042 x 4020; stored ratio 1/1 (records = test3's) |
+| G16 / G17 (test9) | `dfecore_a9m3_v1` | table D rows 18 / 19 (26, 18, 12, 3372, 12, 12 -> 26, 30, 12, 3996, 12, 24: skip 56, pass 4,020) in the image and in its three RAM copies (param B + 0x28, and a derived row at 0x26f724c + 18 i), one word masked (its other half is the frame period) |
+| probe (read-only) | `a9m3read.c -DPROBE=1` | the check, then the window's 8 pages read twice; the PC names the bank by every chunk the start-up copies (SHA-256 of the image bytes) and says whether the window moved between the passes |
+
+test9 is 23.98p / 24p / 25p only: the second timing pair reads as the DFE-output raster, and 0x820 at 29.97p has 3,640 lines, fewer
+than the stage's 4,076.
+
+**Guards and pairs.** Nine sensor steps, 72 ordered pairs: 69 refuse; three complete by design (L5 / L6 on test5's state, H5 / H6 on
+test6's, T5 / T6 on test3's: the second step's sites include the first's with the same bytes and the same stored records). Every sensor
+library was rebuilt (the new sites are guards of the others); the words, encoder and read-only check / dump libraries are byte for byte
+kit 0.4's.
+
+**readcheck.c.** G16 / G17 use the WORDS_MASK form of levels 16 / 17 (a word of which only some bytes are written). The review copy is
+kit 0.4's (f84c47ab...) with the two WORDS_MASK blocks added, 29e85b54...; every other library of this kit and of the other kits builds
+byte for byte as before from it.
+
+**Checked offline (kit 0.5):** the write emulation 593 / 593 (every sensor pair, NTSC and PAL; E16 never touches the DFE window, whatever
+bank it shows; G16 keeps the masked word's other half); the read emulation 78 cases of the three libraries and 11 other kits' checks
+(the probe: stock, the 4K list's bank, a window that moves between passes, zeros, a failed transfer; check and dump never read the
+window); every runner self-test; 18 closing-session cases (test8 / test9 ask for the power-switch cycle); 37 of 37 write libraries
+rebuilt byte for byte from the published review copy.
+
+**Not known until an A9 III runs it:** whether the power switch restarts the camera core over memory that keeps the patch (test8);
+whether sensor register 0x35 is the colour (test7); whether the DFE list's kept fields (output-stage hi halves, 80.0 timing words,
+shading-like centres) cut or misplace the bottom rows; whether AF works with the tall stage.
 
 ## Kit 0.4 (2026-12-06)
 

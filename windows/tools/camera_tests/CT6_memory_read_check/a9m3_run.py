@@ -2,6 +2,7 @@
 
   python a9m3_run.py check --dry-run | --selftest
   python a9m3_run.py dump  --dry-run | --selftest
+  python a9m3_run.py probe --dry-run | --selftest | --go --firmware-shown 4.00      (kit 0.5: the check, then the DFE's own memory)
   python a9m3_run.py check --go --firmware-shown 4.00
   python a9m3_run.py dump  --go --firmware-shown 4.00 [--clear-result SHA256]
   python a9m3_run.py <write step> --go --writes-memory --firmware-shown 4.00      (a9m3_apply.py runs these)
@@ -14,7 +15,11 @@
           camera core's `FW:` lines: its log memory searched whole (RBUF areas and every line holding "FW:"), printed first in the
           report: after a restart the `FW: <stage> Error 0x..` line names the camera-core stage that refused its parameters
 
-Both read-only libraries only read. Each creates one file, its result, on the camera's RAM disk; this script fetches it. The
+  probe   (kit 0.5) the check, then four pages of the DFE's own memory (the front end's register lists, which the camera core copies
+          there at start-up), each compared with the firmware file's copy: SAME, DIFFERS or NOT READ. No kit had read that memory before:
+          the check's part is in the result before it.
+
+The read-only libraries only read. Each creates one file, its result, on the camera's RAM disk; this script fetches it. The
 library is written to the camera's service partition, loaded once, and deleted again in the same session.
 
 The A9 III counterpart of a7r5_run.py (A9 III port, 2026-11-30; made from the A7R V kit's): this camera's libraries, pins and result
@@ -45,52 +50,54 @@ import ct6_level1_run as R  # noqa: E402
 FIRMWARE, MODEL, BUILD = "4.00", "ILCE-9M3", "a9m3_400"
 S3 = HERE / "helper_a9m3"                      # this kit's folder (the name S3 is kept from s3_run.py)
 PINS = {"check": ("libJit_a9m3_check.so", "105a68bb599af7fd42aa0c8240af012205c565d273c4173e8ecff4b0219257d9"),      # a9m3read_v1 (2026-11-30)
-        "dump": ("libJit_a9m3_dump.so", "1beef10878852e5bb0837ace4b83769c0e288a1f980513f80dc7edc0d4ebeb00")}       # + the pages and the logs (kit 0.4: the camera core's two text areas first, then its whole log window)
-LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
+        "dump": ("libJit_a9m3_dump.so", "1beef10878852e5bb0837ace4b83769c0e288a1f980513f80dc7edc0d4ebeb00"),      # + the pages and the logs (kit 0.4: the camera core's two text areas first, then its whole log window)
+        "probe": ("libJit_a9m3_probe.so", "1bc29ff958e3be8cf6666f4cc296697843d539f39eea41b9847fc38b3cacf923")}      # kit 0.5: the check, then the DFE's own memory (a9m3read.c part P)
+LEVELS = {"check": 101, "dump": 102, "probe": 103}  # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.
-# Every sensor step (L5, R5, B5, F5, Q5, P5, D5 and their put backs) lists the same 31 stored-record bytes (24 in kit 0.1 / 0.2, 28 in
-# 0.3) and (kit 0.4) every other sensor step's table sites as guards, which must be stock, so each refuses the others' states
-# (helper_a9m3/gen_a9m3_write.py: 41 of the 42 ordered pairs; the 42nd, L5 / L6 on test5's state, ends in L5's whole state or stock).
+# Every sensor step (L5, R5, B5, F5, Q5, P5, D5, and kit 0.5's H5 and T5, and their put backs) lists the same 31 stored-record bytes (24
+# in kit 0.1 / 0.2, 28 in 0.3) and (kit 0.4) every other sensor step's table sites as guards, which must be stock, so each refuses the
+# others' states (helper_a9m3/gen_a9m3_write.py: 69 of the 72 ordered pairs; the other three, L5 / L6 on test5's state, H5 / H6 on
+# test6's and T5 / T6 on test3's, end in the second step's whole state or stock). Kit 0.5 rebuilt them all (the guards of test7 / test9).
 # This body has no bottom-band step (the T5 of other kits); here test5 / test6 are the kit 0.4 diagnostics.
 WRITE_STEPS = {
-    "L5": ("libJit_a9m3_L5.so", "16261c7e4c7544db423cba51fa2c92f0150b58b60ea875c2b91831bd06b5040f",
+    "L5": ("libJit_a9m3_L5.so", "511d77183262b75a5bd5289230b0996aff360c828a955c221a91338640fcdb6d",
            "apply the sensor-side design ogsq_a9m3_v1 (the 4K modes 0x820/0x8c0 switched to 0x5002's full-height sensor set-up, 6018x3996 "
            "unbinned: the column map, 5 table spans, 2 phase-detect layouts, 2 picture records squeezed into the stock 4384x2466 front end, "
            "the 2 stored records with 27/32)"),
-    "L6": ("libJit_a9m3_L6.so", "e0229b8fa914eb1bc254440ebb8c3f04044c0651df41b7fe91a0f9ecceb25c06", "put back the sensor-side design ogsq_a9m3_v1"),
+    "L6": ("libJit_a9m3_L6.so", "07dabda8eca35592a14a73f62eb53b4c3da526c9dee92b2dd5c8fd7b0ce4cc66", "put back the sensor-side design ogsq_a9m3_v1"),
     # R5/R6: the real-rows alternative (ogh2560_a9m3_v1): the same full-height read-out, the first scaler makes a 4384x2560 picture (the A7 IV's
     # ogh2560_v1 shape). Apply with --real-rows instead of L5; R6 puts it back (L6 refuses R5's picture records, and the reverse).
-    "R5": ("libJit_a9m3_R5.so", "c2541590d979c23ffdaaf7e5eb850eb90e640ff188cf4cb6b722b8785439e6bd",
+    "R5": ("libJit_a9m3_R5.so", "a9aad878fd74ecaa3a5280f88abf8c8eb3d1fbe3ee150344c56c8b45e9b6976b",
            "apply the sensor-side design ogh2560_a9m3_v1 (the same full-height read-out; the first scaler makes 4384x2560: real rows)"),
-    "R6": ("libJit_a9m3_R6.so", "3918667e4b1166c5a8f9d0f7a7d9b926a2af9ccce50351fe9a30399f041acd78", "put back the sensor-side design ogh2560_a9m3_v1"),
+    "R6": ("libJit_a9m3_R6.so", "5590f99dfd545e6b2eaa121e5a75fecf65513acd468e1d1d797245d937f93802", "put back the sensor-side design ogh2560_a9m3_v1"),
     # B5/B6 (test0): fhband_a9m3_v1, the first diagnostic: only the column map (9 -> 7, 0x5002's full-height set-up) and 0x5002's read-out
     # rows; every other table, the layouts and the picture-record pair stock (the first stage keeps its stock 3,396 rows and takes the
     # first lines the sensor sends): the stock 3840x2160 picture moves UP by about 9% of its height if the sensor reads its full height.
-    "B5": ("libJit_a9m3_B5.so", "9f2ca9853b97a3c71a971cbdd407313f19f67c7a57b69a9ff151339ad94f044d",
+    "B5": ("libJit_a9m3_B5.so", "019827e87f1644114d2d18cebd10da9b1e319923d4373ecfb863f32df3318e97",
            "apply the diagnostic sensor step fhband_a9m3_v1 (the column map and the read-out rows of 0x5002's full-height set-up; everything else stock: test0)"),
-    "B6": ("libJit_a9m3_B6.so", "789868dc565d3f350f4ec472574faa8d6dcf2c598329a89919e5e2087d10caad", "put back the diagnostic sensor step fhband_a9m3_v1"),
+    "B6": ("libJit_a9m3_B6.so", "6a4ab9c89bc82e5104a1ddd4467a03bbde428dadf2d1db567cad993294247475", "put back the diagnostic sensor step fhband_a9m3_v1"),
     # F5/F6 (test3, kit 0.3): fhtab_a9m3_v1 = L5's tables and stored records (column map 9 -> 7, read-out, stream-0 vertical, stream-1 678
     # phase-detect rows, LC, geometry band) with the STOCK picture records and phase-detect layouts. Expected: a 16:9 picture moved up
     # about 9 % as test0. A restart: the tables themselves are what a camera-core stage refuses.
-    "F5": ("libJit_a9m3_F5.so", "c68eb4be4466967a9702ceea2257ef2af1cad2b662bfa141f6bf9fdfa160467b",
+    "F5": ("libJit_a9m3_F5.so", "655606a0c8724818bdf69e5071a37b03c5fa6d066dd4d12d6ebb8b96d8a9c23b",
            "apply the diagnostic sensor step fhtab_a9m3_v1 (L5's 6 table sites and its stored records, stock picture records and phase-detect layouts: test3)"),
-    "F6": ("libJit_a9m3_F6.so", "47314d86cb4595f7566ec617b41c23bb818bf3c1b6a0fc0e4be1a4f7029f5a5e", "put back the diagnostic sensor step fhtab_a9m3_v1 (test3)"),
+    "F6": ("libJit_a9m3_F6.so", "239bf007e6e73b77806ab8ea34f2bbb06416c3048eeeb19e9cf9c35cdae7e388", "put back the diagnostic sensor step fhtab_a9m3_v1 (test3)"),
     # Q5/Q6 (test4, kit 0.3): ogsqt_a9m3_v1 = the whole of L5 plus the timing rows' second pair in 0x5002's form (the 60 Hz and 50 Hz
     # timing tables' rows of 0x820 / 0x8c0: 330 x V2 -> 660 x V2 / 2; stored record +0x34 / +0x38 follow).
-    "Q5": ("libJit_a9m3_Q5.so", "5ea9426f77e57c9aa960b73ae12b9f3a043245ae431b91a16eb6021f4721b625",
+    "Q5": ("libJit_a9m3_Q5.so", "af1a162d54037c2a761d83de269724f162a402e2d45a29f2647f013792971fe3",
            "apply the sensor-side design ogsqt_a9m3_v1 (L5 plus the timing rows' second pair in 0x5002's form: 12 sites and the 2 stored records: test4)"),
-    "Q6": ("libJit_a9m3_Q6.so", "8eb67259eead07fe27e1d05ee172218201d41d3cbb14eb9316d8fa202dfdbe76", "put back the sensor-side design ogsqt_a9m3_v1 (test4)"),
+    "Q6": ("libJit_a9m3_Q6.so", "4661f1b04d18b7cfb287abb166a2c56aac747b447732e1a0ae42a8d9fe361562", "put back the sensor-side design ogsqt_a9m3_v1 (test4)"),
     # P5/P6 (test5, kit 0.4): ogsqspd_a9m3_v1 = L5 with the 4K's own (stock) phase-detect layouts: the picture records, 27/32 and test3's
     # tables. Holds: L5's layouts were what the camera core refused. Restarts: the picture records or the ratio.
-    "P5": ("libJit_a9m3_P5.so", "07b0333d687aa4a84114c0c1923675b331891ceedd33af6b24689e37cccba662",
+    "P5": ("libJit_a9m3_P5.so", "cfcfec778f7c3926dfffd8e9087ef147dfc932e18b2acf91788f8b352a6d9503",
            "apply the diagnostic sensor step ogsqspd_a9m3_v1 (L5 with the 4K's own phase-detect layouts: 8 sites and the 2 stored records: test5)"),
-    "P6": ("libJit_a9m3_P6.so", "f2a8fc71304c868cf9f7b19f86db9c4c52b1e9eae32ead67a6cda009e124b3e0", "put back the diagnostic sensor step ogsqspd_a9m3_v1 (test5)"),
+    "P6": ("libJit_a9m3_P6.so", "921861ca2e226229d3805f43433927a5be5eea9fc37ff7cf2e2241fd980eee78", "put back the diagnostic sensor step ogsqspd_a9m3_v1 (test5)"),
     # D5/D6 (test6, kit 0.4): fhpd_a9m3_v1 = test3 with 0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both
     # layouts byte for byte from 0xe17cb0 / 0xe17f60. Expected: test3's picture (16:9 moved up); watch the colour, AF and any restart.
-    "D5": ("libJit_a9m3_D5.so", "94bb8f91ceb8568fd73fb4ddd13c43712c71f8dbe10cec4ce0bc4874aa8abf51",
+    "D5": ("libJit_a9m3_D5.so", "ea46d6149c5ec62e35f6bcca4716b8176e17439e2929223e46c3cf11d7ce367d",
            "apply the diagnostic sensor step fhpd_a9m3_v1 (test3 with 0x5002's own phase-detect set-up: 8 sites and the 2 stored records: test6)"),
-    "D6": ("libJit_a9m3_D6.so", "d4f536e7b31836a6c4d0bd50e333458031524998a6d8ce9244530ed8cf8b53d0", "put back the diagnostic sensor step fhpd_a9m3_v1 (test6)"),
+    "D6": ("libJit_a9m3_D6.so", "bb98735aa4a696ff9aaad494bf4ba6e68bc56c16cf08dbcc7871af7e6d7f6e0a", "put back the diagnostic sensor step fhpd_a9m3_v1 (test6)"),
     "L16": ("libJit_a9m3_L16.so", "569fe0191d574ca152273e66826c07de45f449b276355021659a7d675cf83ef4", "apply the output size outsz2560_a9m3_v1 (one word: 3840x2160 -> 3840x2560)"),
     "L17": ("libJit_a9m3_L17.so", "847fcd76066a18f363689e292ba3dc8e8415b9ce825cea8c8d097962bed9e8e9", "put back the output size outsz2560_a9m3_v1"),
     # L19: the encoder side with the MP4 header heights (ogfile2560_hs_s_a9m3_v2: tkhd, stsd and Sony's PROF say 3840x2560), 23.98p and 25p.
@@ -118,9 +125,30 @@ WRITE_STEPS = {
     "K16": ("libJit_a9m3_K16.so", "04b5c6c3f51fb176fdfd77aa1c27cb9254f76057c285decccb37959878f8c505",
             "apply keep-the-log keeplog_a9m3_v1 (one word: debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced restarts skipped)"),
     "K17": ("libJit_a9m3_K17.so", "a4c3ea5eaf387c5e5ec17f794055570072d3a35a243bd4f33673c2e0eff807c2", "put back keep-the-log keeplog_a9m3_v1 (the forced restarts on again)"),
+    # Kit 0.5 (work/a9m3_trace/COLOUR_TRACE.md, TEST5_TRACE.md: the DFE between the sensor and the picture records keeps a set-up per
+    # drive mode that no earlier design touched).
+    # H5/H6 (test7): fhpd35_a9m3_v1 = test6 plus register-matrix row 20, column 7 (sensor register 0x35) 0x80 -> 0x00, the form the 4K DFE
+    # list is set for: the colour lead. The breaks stay.
+    "H5": ("libJit_a9m3_H5.so", "099737e0b4e122d1b91eeb55ca78832a595b8121899e4a10cd6101737e0048c4",
+           "apply the diagnostic sensor step fhpd35_a9m3_v1 (test6 plus one byte: sensor register 0x35 in column 7, 0x80 -> 0x00: test7)"),
+    "H6": ("libJit_a9m3_H6.so", "530268d84c4944219c9223446be0d33a5a1f9cb66c642d3817098ee2573eac1f", "put back the diagnostic sensor step fhpd35_a9m3_v1 (test7)"),
+    # E16/E17 (test8, test9): dfelist_a9m3_v2 = the 4K DFE register list at full-height values in the IMAGE's copy (cpapp-b.bin 0xfe0a40..),
+    # ordinary coprocessor RAM. The DFE's own memory is behind a window the camera core never turns to that list after start-up
+    # (work/a9m3_trace/DFE_WINDOW.md): the copy reaches the DFE only if the camera core's start-up copy runs again (a power-switch cycle).
+    "E16": ("libJit_a9m3_E16.so", "8eb9337840bacc6c8e7c34d19f8ddf9d6f252a38edda87c0cf423335f8ed7cc5",
+            "apply the DFE list dfelist_a9m3_v2 (the 4K modes' front-end register list at full-height values, in the image's copy: 83 words; it acts after a power-switch cycle, if at all)"),
+    "E17": ("libJit_a9m3_E17.so", "f87819bdb8da8cae8114ccfd504256d53798c2cfdf1e61d387bd9d1dc1992546", "put back the DFE list dfelist_a9m3_v2"),
+    # T5/T6 (test9): ogstage_a9m3_v1 = a design's sensor tables with picture records for a 4,020-row stage from DFE-output row 56;
+    # G16/G17: dfecore_a9m3_v1 = DFECore table D rows 18 / 19 (skip 56, pass 4,020) in the image and in their RAM copies.
+    "T5": ("libJit_a9m3_T5.so", "5515805e7a1434299d4f90a8daa68843316c7edc5ec08eb09f2f2a8a54ec991a",
+           "apply the diagnostic sensor step ogstage_a9m3_v1 (the tall stage: picture records for 4,020 rows from DFE-output row 56: test9)"),
+    "T6": ("libJit_a9m3_T6.so", "ec77086fe919f03ba758063e92ffc84a6034a3a69ceb369a8367d6de5fbb8252", "put back the diagnostic sensor step ogstage_a9m3_v1 (test9)"),
+    "G16": ("libJit_a9m3_G16.so", "f277a8d549d010244ba9a1b326c55e9a55acc42cf5a811fabdbc2ef56a68f5bb",
+            "apply DFECore table D dfecore_a9m3_v1 (the DFE-output frame of the 4K modes: skip 56, pass 4,020 rows; the table and its RAM copies)"),
+    "G17": ("libJit_a9m3_G17.so", "6f22472fdf2c6be4f610481326667a2f1d61da192a03101cc65e927cb745a7e1", "put back DFECore table D dfecore_a9m3_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records
@@ -449,6 +477,9 @@ def sensor_state(sites, records, stored=None, layouts=None):
             and all(x == "STOCK" for x in rec) and stored and all(v.startswith("test6") for v in stored)
             and all(v.startswith("fhpd_a9m3_v1") for v in (layouts or {}).values())):
         return "test6 (D5: test3 with 0x5002's own phase-detect set-up)"
+    if (all(st.get(n) == ("TARGET" if n in TABLES_ONLY else "STOCK") for n in TABLE_SITES) and records
+            and all(v == "ogstage_a9m3_v1" for v in records.values()) and len(records) == 2):
+        return "test9 (T5: test5's tables with the tall-stage picture records)"
     if all(x == "TARGET" for x in tab) and records and len(set(records.values())) == 1:
         return {"ogh2560_a9m3_v1": "open gate, real rows (R5)"}.get(next(iter(records.values())), "other")
     return "other (a mix of stock and changed sites)"
@@ -503,13 +534,76 @@ def check_result(data):
     s3["fw"] = fw_report(lines, logs)
     s3["log_lines"] = log_lines(logs, cam=(s3["fw"] or {}).get("cam"))
     s3["restart"] = restart_evidence(logs, pages)
+    s3["probe"] = probe_facts(lines) if any(ln.startswith("== DFE memory probe") for ln in lines) else None
     return {"bytes": len(raw_bytes), "sha256": hashlib.sha256(raw_bytes).hexdigest(), "header_ok": head.startswith("a9m3read ") and "ILCE-9M3 4.00" in head,
             "euid": "not read", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(s3["problem_lines"]), "complete": "== done" in lines[-3:],
             "s3": s3, "_pages": pages, "_logs": logs}
 
 
+def probe_facts(lines):
+    """Kit 0.5: the probe's lines. The camera core sees the DFE's memory through a 32 KB window onto one of five banks (a register the DFE
+    driver moves at run time picks it; the start-up leaves it on the last). From the first pass's pages: which bank the window shows,
+    judged by every chunk the start-up copies into each bank (gen_a9m3.py: bank, window offset, length, SHA-256 of the image bytes); from
+    the second pass's hashes: whether the window moved in between; and, if it shows the 4K list's bank, whether that list is the file's."""
+    dfe = reference()["dfe"]
+    pages, raw, second = [], {}, {}
+    for ln in lines:
+        m = re.match(r"probe (0x[0-9a-f]+)(?: sha256 ([0-9a-f]{64})  (SAME|DIFFERS))?( NOT READ)?", ln)
+        if m:
+            pages.append({"address": m.group(1), "state": "NOT READ" if m.group(4) else m.group(3), "sha256": m.group(2)})
+        m = re.match(r"probe2 (0x[0-9a-f]+) sha256 ([0-9a-f]{64})$", ln)
+        if m:
+            second[m.group(1)] = m.group(2)
+        if ln.startswith("dfepage "):
+            _, addr, hx = ln.split(" ", 2)
+            raw[int(addr, 16)] = bytes.fromhex(hx.strip())
+    win, wlen = int(dfe["window"], 16), dfe["window_length"]
+    window = b"".join(raw.get(win + k, b"") for k in range(0, wlen, 0x1000)) if all(win + k in raw for k in range(0, wlen, 0x1000)) else None
+    banks = {}
+    if window:
+        for bank, off, n, h in dfe["chunks"]:
+            got = hashlib.sha256(window[off:off + n]).hexdigest() == h
+            b = banks.setdefault(bank, {"chunks": 0, "same": 0, "bytes": 0, "same_bytes": 0})
+            b["chunks"] += 1
+            b["bytes"] += n
+            b["same"] += got
+            b["same_bytes"] += n if got else 0
+    shown = max(banks, key=lambda k: banks[k]["same_bytes"]) if banks and max(v["same_bytes"] for v in banks.values()) else None
+    moved = [a for a in second if any(x["address"] == a and x["sha256"] and x["sha256"] != second[a] for x in pages)]
+    lst = dfe["list_4k"]
+    list_same = None
+    if window and shown == lst["bank"]:
+        list_same = hashlib.sha256(window[lst["window_offset"]:lst["window_offset"] + lst["length"]]).hexdigest() == lst["sha256"]
+    if not pages or any(x["state"] == "NOT READ" for x in pages) or window is None:
+        verdict = "NOT READ: the window onto the DFE's memory could not be read this way"
+    elif moved:
+        verdict = "the window MOVED between the two passes (%d pages changed): the DFE driver uses it while the camera is in this state" % len(moved)
+    elif shown is None:
+        verdict = "the window holds none of the five banks' image copies"
+    else:
+        b = banks[shown]
+        whole = b["same"] == b["chunks"]
+        verdict = ("the window shows bank %s (%s: %d of %d copied chunks as the file)%s" % (
+            shown, "the start-up's last bank" if shown == dfe["start_up_bank"] else "the 4K list's bank" if shown == lst["bank"] else "another bank",
+            b["same"], b["chunks"], "" if whole else ", the rest changed at run time")
+            + ("; the 4K list is %s" % ("the file's, byte for byte" if list_same else "NOT the file's") if list_same is not None else ""))
+    return {"pages": [{k: v for k, v in x.items() if k != "sha256"} for x in pages], "banks": banks, "shown_bank": shown, "moved_pages": moved,
+            "list_4k_same": list_same, "complete": any(ln == "probe done" for ln in lines), "verdict": verdict}
+
+
+def probe_lines(pf):
+    if not pf:
+        return []
+    out = ["DFE memory probe (kit 0.5): %s" % pf["verdict"]]
+    out += ["  page %s: %s" % (x["address"], x["state"]) for x in pf["pages"]]
+    for bank, v in sorted(pf["banks"].items()):
+        out.append("  bank %s: %d of %d copied chunks as the file (%d of %d bytes)" % (bank, v["same"], v["chunks"], v["same_bytes"], v["bytes"]))
+    return out
+
+
 RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_records_design_test0"), ("test3", "stored_records_design_test3"),
                   ("test4", "stored_records_design_test4"), ("test6", "stored_records_design_test6"))
+# kit 0.5: test7 writes test6's stored records and test9 test3's (both asserted in gen_a9m3.py): their records read as test6 / test3
 
 
 def record_state(mode, rec):
@@ -581,6 +675,9 @@ def decode_pages(pages):
             same.append(got == b"".join(struct.pack("<3I", a, a + 1, a + 2) + bytes.fromhex(h) for a, h in mrows))
     if same:
         out["matrix_equals_file"] = all(same) and len(same) == len(ref["matrices"])
+    r35 = mem(0x13AD05F, 1)                            # kit 0.5: register-matrix row 20, column 7 (sensor register 0x35): 0x80 stock, 0x00 test7 (H5)
+    if r35 is not None:
+        out["row20_column7"] = {"value": r35[0], "state": {0x80: "stock", 0x00: "test7 (H5: sensor register 0x35 in the 4K form)"}.get(r35[0], "other")}
     cm = mem(int(ref["column_map_address"], 16), 4 * len(ref["column_map"]))
     if cm is not None:
         now = list(struct.unpack("<%dI" % len(ref["column_map"]), cm))
@@ -696,7 +793,7 @@ def run_helper(data):
         import emu_a9m3
     except Exception:
         return (CANNED_CHECK % WHICH).encode(), "canned"
-    r, text = emu_a9m3.run(bytes(data))
+    r, text = emu_a9m3.run(bytes(data), probe=WHICH == "probe")
     if r.bad:
         raise AssertionError("the emulated helper stopped: %s" % r.bad)
     return r.writes.get(emu_a9m3.E.RESULT, b""), "emulated"           # the bytes as written (the dump holds raw logs)
@@ -787,6 +884,12 @@ def selftest(lib):
                   and fw_report_lines(fw)[1].startswith("  camera core text log (subsystem 3"),
                   "dump: the camera core's log memory: 4 RBUF headers, 21 FW: lines with their addresses, the stage errors listed first")
             check(f.get("restart", {}).get("state") != "restarted", "dump: the emulated camera's logs are not read as a restart")
+        if WHICH == "probe":
+            pf = f.get("probe") or {}
+            check(pf.get("complete") and pf["pages"] and all(x["state"] == "SAME" for x in pf["pages"]) and not pf["moved_pages"]
+                  and pf["shown_bank"] == reference()["dfe"]["start_up_bank"] and "the start-up's last bank" in pf["verdict"]
+                  and probe_lines(pf)[0].startswith("DFE memory probe (kit 0.5): the window shows bank 0x"),
+                  "probe: the window onto the DFE's memory read twice, the same both times, named as the start-up's last bank by its copied chunks")
     # which sensor step the sites show, on canned site lines (the emulator's cases, helper_a9m3/emu_a9m3.py, cover the real helper)
     mk = lambda tg, rec: [{"name": n, "state": "TARGET" if n in tg else "STOCK"} for n in TABLE_SITES] + [{"name": n, "state": rec} for n in RECORD_SITES]
     check(sensor_state(mk(TABLES_ONLY, "STOCK"), {}, {m: "test3 (NTSC)" for m in DESIGN_MODES}).startswith("test3 (F5")
@@ -915,6 +1018,7 @@ def report(session, facts, which):
     lines = ["A9 III 4.00 %s, %s" % (which, time.strftime("%Y-%m-%d %H:%M:%S")), f["header"], f["verdict"]]
     rl = restart_lines(f["restart"]) if f.get("restart") else []
     rl += fw_report_lines(f.get("fw"))                  # kit 0.3: the camera core's FW: lines, first (they name the stage that refused)
+    rl += probe_lines(f.get("probe"))                   # kit 0.5: the probe's verdict
     lines += rl
     pl = panel_lines(f.get("panel"))
     lines += pl
@@ -945,6 +1049,8 @@ def report(session, facts, which):
             lines.append("sensor register shadow: closest matrix column %d (%d of %d rows equal; columns with the same score %s; modes %s)"
                          % (sr["closest_column"], sr["rows_equal_per_column"][sr["closest_column"]], sr["rows"], sr["columns_with_the_same_score"], ", ".join(sr["modes_using_it"])))
         lines.append("register matrices (both) equal the file: %s" % d.get("matrix_equals_file"))
+        if d.get("row20_column7"):
+            lines.append("register-matrix row 20, column 7 (sensor register 0x35, kit 0.5's test7): %#04x, %s" % (d["row20_column7"]["value"], d["row20_column7"]["state"]))
         cm = d.get("column_map")
         if cm:
             lines.append("register-matrix column map: modes %s use columns %s -> %s (stock %d = the 16:9 window, open gate %d = 0x5002's full height)%s"
@@ -997,6 +1103,7 @@ def report(session, facts, which):
     session.save_bytes("a9m3_report.txt", ("\n".join(lines) + "\n").encode())
     shown = lines[:3] + restart_lines(f["restart"]) if f.get("restart") else lines[:3]
     shown += fw_report_lines(f.get("fw"), limit=25)      # on screen: at most 25 key and 25 other FW: lines (the file has them all)
+    shown += probe_lines(f.get("probe"))                 # kit 0.5
     for ln in shown + pl + lines[3 + len(rl) + len(pl):8 + len(rl) + len(pl) + len(f.get("log_headers", [])) + len(f.get("log_lines", []))] + lines[-6:]:
         session.say(ln)
 

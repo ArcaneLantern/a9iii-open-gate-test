@@ -1,9 +1,9 @@
 #!/bin/bash
 # A9 III (firmware 4.00): TEST 5 WITH KEEP-LOG (only if test5 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test5's P5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself.
 # UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
-VERSION="0.4"
+VERSION="0.5"
 printf '\033]0;%s\007' "A9 III open gate test5 keep log - kit $VERSION"
-echo "==== A9 III open gate test5 keep log, kit $VERSION: a9m3_apply.py test5 --keep-log --movie-check (0e3fddb17120); check 105a68bb P5 07b0333d ===="
+echo "==== A9 III open gate test5 keep log, kit $VERSION: a9m3_apply.py test5 --keep-log --movie-check (3c2b59219a24); check 105a68bb P5 cfcfec77 ===="
 cd "$(dirname "$0")" || exit 1
 "$PWD/run.sh" apply test5 --keep-log --movie-check "$@"
 rc=$?

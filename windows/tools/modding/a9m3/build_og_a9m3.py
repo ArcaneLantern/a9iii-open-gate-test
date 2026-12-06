@@ -81,12 +81,17 @@ TABLES = "--tables-only" in sys.argv                  # kit 0.3 diagnostic test3
 PD5002 = "--pd-5002" in sys.argv                      # kit 0.4 diagnostic test6: test3 with 0x5002's own phase-detect set-up (stream-1
                                                       # [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from 0xe17cb0 / 0xe17f60)
 TAB = TABLES or PD5002                                # the diagnostics with the stock picture records and the stored ratio 1/1
+ROW35 = "--row35" in sys.argv                         # kit 0.5 test7: test6 + register-matrix row 20 (sensor register 0x35), column 7: 0x80 -> 0x00
+STAGE = "--tall-stage" in sys.argv                    # kit 0.5 test9: test5's sensor side + L5's picture records from stage row 56, ratio 1/1
+assert not ROW35 or (PD5002 and not STOCK_PD), "--row35 goes with --pd-5002 (test6 + one matrix cell)"
+assert not STAGE or (STOCK_PD and not (REAL or BAND or TAB or LVT)), "--tall-stage goes with --stock-pd (test5's sensor side)"
 assert not ((LVT or TAB) and (REAL or BAND)) and not (LVT and TAB) and not (TABLES and PD5002)
 assert not (STOCK_PD and (BAND or TAB or LVT)), "--stock-pd: L5 (or --real-rows) with the 4K's own phase-detect layouts"
-NAME = ("fhpd_a9m3_v1" if PD5002 else "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND
+NAME = ("fhpd35_a9m3_v1" if ROW35 else "ogstage_a9m3_v1" if STAGE else "fhpd_a9m3_v1" if PD5002 else "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND
         else "ogsqspd_a9m3_v1" if STOCK_PD and not REAL        # kit 0.4 test5: L5 with the 4K's own (stock) phase-detect layouts
         else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else ""))
 NEW04 = PD5002 or (STOCK_PD and not REAL)
+NEW05 = ROW35 or STAGE
 X = locate_file.locate(BUILD, "cpapp-b.bin").read_bytes()
 A = locate_file.locate("a7iv_602", "cpapp-b.bin").read_bytes()
 SHA = hashlib.sha256(X).hexdigest()
@@ -116,6 +121,8 @@ PAV = (27, 32)                                        # stored record +6/+7 (ove
 GEO_FULL_BAND = 16                                    # geometry +10 = the stage's first row in sensor rows - 2 (4K 336 - 2, S35 920 - 2, 0x2820 720 - 2);
                                                       # the design: no window, stream-0 margin 30, stage margin 12 -> first row 18 -> 16
 WSTART = {9: 9, 20: 24, 19: 24, 7: 0}                 # window start block of a register-matrix column (matrix row 16)
+ROW20, ROW35_CELL, REG35 = 20, 0x13AD05F, 0x35        # kit 0.5: FULL matrix row 20 = sensor register 0x35; its column-7 byte (0x80 -> 0x00)
+DFEC = {"A": (0xFCDF7C, 36), "B": (0xFCE810, 16), "C": (0xFCEBE0, 12), "D": (0x11644E8, 0x26), "E": (0x1164DF6, 0x26)}   # DFECore rows by index
 
 u16 = lambda b, o: struct.unpack_from("<H", b, o)[0]
 rd = lambda a, n: X[a - B:a - B + n]
@@ -132,6 +139,9 @@ def ids():
 
 def colmap():
     return list(struct.unpack_from("<%dI" % NMODES, X, COLMAP - B))
+
+
+NCOLS = 24
 
 
 def matrix(base):
@@ -498,6 +508,19 @@ def cells(idx, src, geo):
         table_site(S1, idx, {f: s1_src[f] for f in (9, 10, 13)}, "stream-1 (phase detect, = 0x5002's)", sites, imgcells)
     else:
         table_site(S1, idx, {13: P_NEW}, "stream-1 (phase detect)", sites, imgcells)
+    if ROW35:                                        # test7: the one matrix cell (FULL matrix 0x13acd7c, row 20, column 7)
+        cell = MAT_FULL + MROW * ROW20 + 12 + SRC_COL
+        ptr = struct.unpack_from("<I", X, MAT_FULL - B + MROW * ROW20)[0]
+        assert cell == ROW35_CELL and X[cell - B] == 0x80 and X[MAT_FULL - B + MROW * ROW20 + 12 + STOCK_COL] == 0x00
+        assert u16(X, ptr - 2 - B) == REG35, "row 20 is not sensor register 0x35"
+        assert ptr not in [p for p, _ in matrix(MAT_PART)], "the PART matrix has a row for register 0x35"
+        rowb = matrix(MAT_FULL)[ROW20][1]
+        assert [c for c in range(NCOLS) if rowb[c] == 0] == [8, 9, 10, 11], list(rowb)
+        sites.append({"kind": "S", "addr": hex(cell), "old": "80", "new": "00", "where": "file",
+                      "note": "register matrix 0x13acd7c row 20 (sensor register 0x35, shadow 0x149cc78), column 7: 0x80 -> 0x00, the value of the "
+                              "full-width movie columns 8-11 (DFE register a2.0:ad 00010400 goes with 0x00 in every stock mode but 0x8000; "
+                              "work/a9m3_trace/COLOUR_TRACE.md). Column 7 is 0x5002's too: while applied, 0x5002 runs with 0x00"})
+        imgcells.append((cell, b"\x00"))
     lc_src = row(LC, src)
     table_site(LC, idx, ({3: lc_src[3]} if WIDE else {}) | {4: lc_src[4], 6: lc_src[6]}, "LC", sites, imgcells)
     glo, ghi = min(geo.values()), max(geo.values()) + 12
@@ -626,6 +649,123 @@ def col7_lint(idx, src, sites, cells_for, stored, ev):
     return unexplained
 
 
+# ---------------------------------------------------------------- kit 0.5: the tall stage (test9) and the DFECore lint
+
+STAGE_KINDS = ("wband", "H+wband", "act+wband")       # the record fields that are rows of the DFE output (the "+6" family of L5)
+
+
+def stream_prefix(s0):
+    """DFE-output rows before the stage: stream-0 [10] + [11] + [12] (sync / prefix rows and the top margin) - the crop's 12 rows."""
+    return s0[10] + s0[11] + s0[12] - 12
+
+
+def stage_terms(g_new, idx, src):
+    """The row-model terms the picture records are built from. Every stock pair the model was fitted on has the 4K's stream prefix
+    (stream-0 [11] = 6), so the model folded it into a constant; column 7 has [11] = 12. For --tall-stage the fields of the kinds in
+    STAGE_KINDS (positions in DFE-output rows: +0x0a = 44 stock = D's skip) take the 6 more rows; the phase-detect start (pdw, H+pdw)
+    and the band keep L5's values (not shown which of them belong to the stream-1 coordinates). Other designs: the terms unchanged."""
+    if not STAGE:
+        return g_new
+    s0_4k, s0_c7 = row(S0, idx[0]), row(S0, src)
+    extra = (s0_c7[11] - s0_4k[11])
+    assert stream_prefix(s0_4k) == 44 and stream_prefix([0] * 10 + s0_c7[10:13]) == 56 and extra == 6
+    g = dict(g_new)
+    for k in STAGE_KINDS:
+        g[k] = g[k] + extra
+    return g
+
+
+def check_stage(rec, base, idx, src):
+    """The tall stage against table D and the DFE rasters (TEST5_TRACE.md sections 1, 4, 6)."""
+    i = idx[0]
+    d = row(DFEC_ROW, i)
+    s0 = row(S0, src)
+    for h in "LR":
+        assert (u16(base[h], 0xA), u16(base[h], 0xE), u16(base[h], 0x6)) == (44, 3396, 3440), (h, u16(base[h], 0xA))
+        # stock: the record's first window = D's skip (26 + 18) and pass (12 + 3372 + 12)
+        assert u16(base[h], 0xA) == d[10] + d[11] and u16(base[h], 0xE) == d[12] + d[13] + d[14]
+        assert (u16(rec[h], 0xA), u16(rec[h], 0xE), u16(rec[h], 0x6)) == (56, 4020, 4076), (h, u16(rec[h], 0xA), u16(rec[h], 0xE), u16(rec[h], 0x6))
+    new_d = [26, 30, 12, NEW_ACT, 12, 24]
+    stream = s0[10] + s0[11] + s0[12] + s0[13] + s0[14] + s0[15]
+    assert stream == sum(new_d) == 4100 and new_d[0] + new_d[1] == 56 and sum(new_d[2:5]) == 4020
+    # the band row: the stage's first row in sensor rows - 2 (sensor coordinates, not the stream's): 0 + 30 - 12 - 2 = 16, unchanged
+    assert GEO_FULL_BAND == s0[12] - CROP_NEW[1] - 2
+    raster = {}
+    for tb, sy in ((T60, "60 Hz"), (T50, "50 Hz")):
+        for m, k in zip(MODES, idx):
+            v2 = struct.unpack_from("<6I", X, tb - B + 24 * k)[4]
+            raster[f"{m:#x} {sy}"] = {"lines": v2, "stage_end": 4076, "fits": v2 > 4076}
+    assert raster["0x8c0 60 Hz"]["fits"] and raster["0x820 50 Hz"]["fits"] and raster["0x8c0 50 Hz"]["fits"]
+    assert not raster["0x820 60 Hz"]["fits"] and raster["0x820 60 Hz"]["lines"] == 3640
+    return {"stage_rows": [56, 4020], "record_header": {"+0x0a": 56, "+0x0e": 4020, "+0x06": 4076}, "table_d_needed": new_d,
+            "stream_rows": stream, "geometry_band_row": GEO_FULL_BAND, "dfe_raster_second_timing_pair": raster,
+            "rates": "23.98p (0x8c0, 60 Hz table), 24.00p / 25p (50 Hz table); NOT 29.97p (0x820 on the 60 Hz table: 3640 lines)",
+            "phase_detect": "test5's: stream-1 [13] 678 (6 rows per block), the 4K's own stock layouts (test5 held in standby with them)"}
+
+
+DFEC_ROW = DFEC["D"]
+
+
+def row35_same_records(stored, cells_for):
+    """test7: the calculator does not read matrix row 20; the stored records with and without the cell are the same (both systems)."""
+    f = E.CONSTS[BUILD]["fields"]
+    for system, base in (("ntsc", []), ("pal", [(f[0x2C], rd(f[0x30], 24 * NMODES))])):
+        without = [(a, v) for a, v in cells_for[system] if a != ROW35_CELL]
+        assert len(without) == len(cells_for[system]) - 1
+        a, _ = E.records(BUILD, base + without)
+        for m in MODES:
+            assert bytes(stored[system][m][1]) == a[m][1], (system, hex(m))
+
+
+def dfecore_lint(idx, src, sites, ev):
+    """Kit 0.5: the DFECore per-mode tables (A 0xfcdf7c ratio / origin, B, C, D the DFE-output frame of stream 0, E of stream 1; rows by
+    drive-mode index, copied to RAM once by 0x3321d4) of indices 18 / 19 against 0x5002's (index 15), and the two rules every stock
+    mode keeps: the picture record's first window (+0x0a, +0x0e) = D's skip (V[10] + V[11]) and pass (V[12] + V[13] + V[14]); D's V sum =
+    the sensor stream's rows (stream-0 [10..15]) x ratio (1/1 here). No sensor design writes these tables; dfecore_a9m3_v1 changes D.
+    Writes evidence/a9m3/sensor/<NAME>_dfecore_lint.json (a separate file, so that the kit 0.4 lint files stay as they were)."""
+    xd = bytearray(X)
+    for s in sites:
+        a, new = int(s["addr"], 16), bytes.fromhex(s["new"])
+        xd[a - B:a - B + len(new)] = new
+    tables = {}
+    for t, (base, n) in DFEC.items():
+        r4k = [list(struct.unpack_from("<%dH" % (n // 2), X, base - B + n * i)) for i in idx]
+        r5 = list(struct.unpack_from("<%dH" % (n // 2), X, base - B + n * src))
+        assert r4k[0] == r4k[1], t
+        tables[t] = {"rows_18_19": r4k[0], "row_15_0x5002": r5, "differ_at": [k for k in range(len(r5)) if r4k[0][k] != r5[k]]}
+    d = tables["D"]["rows_18_19"]
+    s0 = [u16(xd, S0[0] - B + S0[1] * idx[0] + 2 * k) for k in range(S0[1] // 2)]
+    column = struct.unpack_from("<I", xd, COLMAP - B + 4 * idx[0])[0]
+    tables_stream = sum(s0[10:16])
+    # the rows the sensor sends: the design's column decides (column 7 sends 0x5002's 4100 rows whatever stream-0 says: test0 / fhband)
+    stream = sum(row(S0, src)[10:16]) if column == SRC_COL else tables_stream
+    rec = {h: rd(PAIRS["A"][h], SIZE) for h in "LR"}
+    for s in sites:
+        for h in "LR":
+            if int(s["addr"], 16) == PAIRS["A"][h]:
+                rec[h] = bytes.fromhex(s["new"])
+    first = [u16(rec["L"], 0xA), u16(rec["L"], 0xE)]
+    with_dfecore = [26, 30, 12, NEW_ACT, 12, 24]
+    checks = {
+        "matrix_column": column, "stream_rows_sensor_sends": stream, "stream_rows_stream0_table": tables_stream, "table_d_v_sum_stock": sum(d[10:16]),
+        "stream_matches_stock_d": stream == sum(d[10:16]),
+        "record_first_window": first, "stock_d_skip_pass": [d[10] + d[11], d[12] + d[13] + d[14]],
+        "record_matches_stock_d": first == [d[10] + d[11], d[12] + d[13] + d[14]],
+        "with_dfecore_a9m3_v1": {"v": with_dfecore, "stream_matches": stream == sum(with_dfecore),
+                                 "record_matches": first == [with_dfecore[0] + with_dfecore[1], sum(with_dfecore[2:5])]}}
+    verdict = ("stock: no change of the sensor stream" if stream == 3452 and checks["record_matches_stock_d"] else
+               "needs dfecore_a9m3_v1 and is consistent with it" if checks["with_dfecore_a9m3_v1"]["stream_matches"] and checks["with_dfecore_a9m3_v1"]["record_matches"] else
+               "MISMATCH: the DFE-output frame (table D, the 4K's) does not describe the design's stream" + (
+                   "; the picture records keep D's stock window (the stage is the top of the stream)" if checks["record_matches_stock_d"] else
+                   "; the picture records ask for another window than D passes"))
+    (ev / f"{NAME}_dfecore_lint.json").write_text(json.dumps({
+        "about": "build/build_og_a9m3.py (kit 0.5): the DFECore tables A-E of 0x820 / 0x8c0 (indices 18 / 19) against 0x5002's (index 15), and "
+                 "the design's sensor stream and picture records against table D (TEST5_TRACE.md). No sensor design writes these tables.",
+        "design": NAME, "tables": tables, "checks": checks, "verdict": verdict}, indent=1) + "\n", encoding="utf8", newline="\n")
+    print(f"dfecore lint {NAME}: {verdict}")
+    return verdict
+
+
 def main():
     idx, src, geo = check_sensor_facts()
     sites, imgcells, sfacts = cells(idx, src, geo)
@@ -654,6 +794,7 @@ def main():
         with_sums(g_new)
         assert g_new["wband"] == 16 and gx["A"]["wband"] == 10 and gx["crop"]["wband"] == 394 and gx["s35"]["wband"] == 54
         cross = a7iv_cross_check(rules, base_rec, gx["A"], g_new, several)
+        g_rec = stage_terms(g_new, idx, src)
         keep = {h: set(cross["a7iv_fields"][h]) for h in "LR"}
         dropped = {h: [x["offset"] for x in cross["here_only"][h]] for h in "LR"}
         rules = {h: {o: r for o, r in rules[h].items() if o in keep[h]} for h in "LR"}
@@ -674,10 +815,12 @@ def main():
         for p, at in PAIRS.items():
             base = pair(at)
             assert N.pair_inputs(base) == ((6042, 3396), (12, 12, 6018, STOCK_ACT), STOCK_OUT), N.pair_inputs(base)
-            rec, facts = build_pair(M, rules, base, gx["A"], g_new, FRAME_NEW, CROP_NEW, OUT)
+            rec, facts = build_pair(M, rules, base, gx["A"], g_rec, FRAME_NEW, CROP_NEW, OUT)
             lint, _ = LINT.lint_design_records(rec["L"], rec["R"])
             broken = {r: d for r, (ok, d) in lint.items() if not ok}
             assert not broken, broken
+            if STAGE:
+                stage_facts = check_stage(rec, base, idx, src)
             lrc[p] = {}
             for h in "LR":
                 k = LINT.lrc(rec[h])
@@ -735,8 +878,8 @@ def main():
             s, d = stored[system][m]
             assert s[4:8] == b"\x01\x01\x01\x01", s[4:8].hex()
             if not BAND:
-                if not TAB:                          # the picture records squeeze only in the full designs
-                    d[6], d[7] = PAV
+                if not TAB and not STAGE:            # the picture records squeeze only in the full designs (test9: 27/32 does not reach
+                    d[6], d[7] = PAV                 # the fit, TEST5_TRACE.md section 3: the ratio stays 1/1)
                 assert u16(s, 0x66) == STOCK_ACT and u16(d, 0x66) == NEW_ACT, (u16(s, 0x66), u16(d, 0x66))
             var[system] = (bytes(s), bytes(d))
         offs = sorted({k for s, d in var.values() for k in range(len(s)) if s[k] != d[k]})
@@ -754,7 +897,16 @@ def main():
         "records_base_in_emulation": hex(f[0x10]), "record_bytes": REC, "modes": recs_out}, indent=1) + "\n", encoding="utf8", newline="\n")
     if pdnotes:
         (ev / f"{NAME}_pd_layouts.json").write_text(json.dumps(pdnotes, indent=1) + "\n", encoding="utf8", newline="\n")
-    if PD5002:
+    if ROW35:
+        row35_same_records(stored, cells_for)
+        title = ("A9 III open-gate diagnostic test7: test6 (column 7, 0x5002's phase-detect set-up, stock picture records) with register-matrix "
+                 "row 20 (sensor register 0x35) at 0x00 in column 7, the full-width movie columns' value that the 4K DFE list expects "
+                 "(DFE register a2.0:ad 00010400): the colour test (the breaks every 576 rows stay)")
+    elif STAGE:
+        title = ("A9 III open-gate test9 (sensor side): test5's tables (column 7, 678 phase-detect rows, stock 4K layouts) with L5's picture "
+                 "records moved to stage row 56 (stream prefix 26 + 12 + 30 - 12), stage 6042 x 4020 squeezed into the stock 4384 x 2466 front "
+                 "end, stored ratio 1/1; needs dfecore_a9m3_v1 (DFE-output frame 56 / 4020) and the DFE list step; 23.98p / 25p only")
+    elif PD5002:
         title = ("A9 III open-gate diagnostic test6: test3 (L5's tables and stored records on column 7, stock picture records) with "
                  "0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from "
                  "0xe17cb0 / 0xe17f60 (the picture should be test3's, 16:9 moved up about 9 %; watch the colour, AF and any restart)")
@@ -772,10 +924,11 @@ def main():
                  + ("; phase-detect layouts stock" if STOCK_PD else "")
                  + ("; timing rows' second pair in 0x5002's form (660 x V2 / 2)" if LVT else ""))
     col7_lint(idx, src, sites, cells_for, stored, ev)
+    dfecore_lint(idx, src, sites, ev)
     out = {"design": NAME, "build": BUILD, "camera": "ILCE-9M3 (A9 III), firmware 4.00", "title": title,
            "status": "built from the firmware files and emulated in parts; never run on a camera",
-           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --pd-5002" if PD5002 else " --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
-                                                                            + (" --stock-pd" if STOCK_PD else ""),
+           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --pd-5002" + (" --row35" if ROW35 else "") if PD5002 else " --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
+                                                                            + (" --stock-pd" if STOCK_PD else "") + (" --tall-stage" if STAGE else ""),
            "ported_from": {"design": "fhband_v1" if BAND else "ogh2560_v1" if REAL else "ogsq_v3", "build": "a7iv_602",
                            "how": "the A7 IV's mechanism (the 4K mode switched to a stock full-height register-matrix column, Lrc squeeze into the "
                                   "stock front end, 27/32) on the A9 III's own tables and records; here the full-height column (0x5002's) is in the "
@@ -794,7 +947,7 @@ def main():
                                   "pal": {"stock": v["pal"]["stock"], "design": v["pal"]["design"]}} for k, v in recs_out.items()},
            "stored_record_note": "RAM, filled by the camera at start-up from the tables; records base = the drive-parameter object's +0x10 "
                                  "(emulation " + hex(f[0x10]) + ") + index x 0x170; the write level finds each mode's record through the pointer chain",
-           "stored_record_extra": [] if (BAND or PD5002) else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
+           "stored_record_extra": [] if (BAND or PD5002 or STAGE) else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
                                                    {"offset": "0x7", "old": "01", "new": "%02x" % PAV[1], "note": "vertical sampling ratio, denominator"}],
            "not_shown": ["that the camera core runs column 7 (0x5002's set-up) under a movie drive mode",
                          "whether matrix row 20 (0 in the 6018-wide columns, 128 in column 7) changes the outer 18 columns",
@@ -803,7 +956,15 @@ def main():
                          "anything on a camera"],
            "evidence": [f"evidence/a9m3/sensor/{NAME}_stored_records_emu.json", "evidence/a9m3/sensor/row_model_a7iv_cross_check.json"]
                        + ([f"evidence/a9m3/sensor/{NAME}_pd_layouts.json"] if pdnotes else [])
-                       + ([f"evidence/a9m3/sensor/{NAME}_col7_lint.json"] if NEW04 else [])}
+                       + ([f"evidence/a9m3/sensor/{NAME}_col7_lint.json"] if NEW04 else [])
+                       + ([f"evidence/a9m3/sensor/{NAME}_dfecore_lint.json"] if NEW05 else [])}
+    if STAGE:
+        out["tall_stage"] = stage_facts
+        out["needs"] = ["dfecore_a9m3_v1 (table D rows 18 / 19 and their RAM copies: DFE-output frame skip 56, pass 4020)",
+                        "the DFE register list of 0x820 / 0x8c0 at full height (test8)"]
+        out["not_shown"].insert(0, "which stream-1 / phase-detect record fields need the stream prefix too (kept at L5's values: pdw, H+pdw)")
+    if ROW35:
+        out["not_shown"].insert(0, "that the register 0x35 / DFE a2.0:ad pairing sets the black level (the pairing is read from the tables only)")
     (ROOT / "modding/designs" / f"{NAME}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf8", newline="\n")
     print(json.dumps(out["summary"], default=str)[:1500])
 

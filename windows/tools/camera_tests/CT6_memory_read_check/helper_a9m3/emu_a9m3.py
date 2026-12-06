@@ -28,6 +28,14 @@ whole page, direction 0, into the allocated buffer is accepted). Cases, for both
                layouts OTHER (counted: 3), NOT READY (expected; the apply script says so)
   log-cam-bad  (kit 0.4) the camera core's area 3 header with an implausible size   -> dump: area 3 "not plausible: not copied", area 1 copied
   exists       a result file already present                                        -> nothing done
+The probe build (kit 0.5, libJit_a9m3_probe.so): the check, then the DFE's own memory (probe_pages, outside the coprocessor RAM range;
+the camera core's window onto one 32 KB bank, modelled as the start-up bank's image bytes; two passes):
+  probe-stock     the DFE memory holds the image's copy                              -> every probe page SAME, VERDICT READY before them
+  probe-bank810   the window on the 4K list's bank (0x0f810000)                     -> pages DIFFER from the start-up bank; the runner names the bank
+  probe-moving    the window moves to another bank between the two passes            -> pass 2's hashes differ from pass 1's
+  probe-zeros     the DFE memory reads as zeros                                      -> every page DIFFERS
+  probe-fails     the first transfer into the DFE memory fails                        -> "NOT READ", no further read, the result complete
+The check and dump builds never read there (a transfer outside their range stops the emulation).
 Every case of the dump build also checks its log part (kit 0.3): the 256 KB kernel log copied raw and exactly; the camera core's whole
 log window 0x405000000..0x405780000 mapped once read-only, every RBUF header listed, the FW: lines found (the last 200), (kit 0.4) the
 camera core's two text areas (subsystem 3 areas 1 and 3, at their A9 III header offsets) copied whole and first as cam1 / cam3, each
@@ -82,9 +90,22 @@ class Run(E.Run):
         elif name == "sen_dma_transfer":
             direction, src, dst, n = x(0) & 0xFFFFFFFF, x(1), x(2), x(3) & 0xFFFFFFFF
             self.lib_calls.append(("transfer", direction, src, dst, n))
-            if direction != 0 or dst != self.buf or n != 4096 or src & 0xFFF or not CP_RANGE[0] <= src < CP_RANGE[1]:
+            dfe = self.cp.get("dfe")                   # kit 0.5: only the probe build may read the DFE's memory (its window)
+            in_dfe = dfe is not None and self.probe_ok and dfe["lo"] <= src < dfe["hi"]
+            if direction != 0 or dst != self.buf or n != 4096 or src & 0xFFF or not (CP_RANGE[0] <= src < CP_RANGE[1] or in_dfe):
                 self.bad = "a transfer that is not a read of one whole page in range: dir %d src %#x dst %#x size %d" % (direction, src, dst, n)
                 uc.emu_stop()
+                return
+            if in_dfe:
+                if dfe["mode"] == "fails":
+                    uc.reg_write(R.UC_ARM64_REG_X0, 0xFFFFFFF2)
+                    uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(R.UC_ARM64_REG_X30))
+                    return
+                va = next(v for v, off in self.map_phys.items() if v in self.maps and off <= self.buf < off + self.maps[v]) + self.buf % 4096
+                k = dfe["reads"][src] = dfe["reads"].get(src, 0) + 1          # the first read of a page is pass 1, the next pass 2
+                uc.mem_write(va, dfe["passes"][min(k, 2) - 1].get(src, bytes(4096)))
+                uc.reg_write(R.UC_ARM64_REG_X0, 0)
+                uc.reg_write(R.UC_ARM64_REG_PC, uc.reg_read(R.UC_ARM64_REG_X30))
                 return
             page = bytearray(4096)
             img = self.cp["image"]
@@ -268,8 +289,22 @@ ALL = ("sensor", "size", "enc", "screen")
 LIVE = Path(__file__).resolve().parents[3] / "evidence/a9m3/tester_2026-11-29/dump/CT6_20261129T205441Z_a9m3_dump"
 
 
+def dfe_model(mode, cp):
+    """The camera core's window onto the DFE's memory as the probe's two passes see it: the start-up bank's image bytes (where the start-up
+    leaves the window), the 4K list's bank, a window that moves between the passes, zeros, or a transfer that fails."""
+    pr = FACTS["probe"]
+    rom0, ram0, win = 0xFD40A0, 0x0F808000, 0xE3008000
+    bank_pages = lambda bank: {int(a, 16): bytes(cp[rom0 - BASE + (bank - ram0) + (int(a, 16) - win):][:4096]) for a in pr["pages"]}
+    first = bank_pages(0x0F810000 if mode == "bank810" else int(pr["start_up_bank"], 16))
+    if mode == "zeros":
+        first = {a: bytes(4096) for a in first}
+    second = bank_pages(0x0F810000) if mode == "moving" else first
+    lo, hi = (int(x, 16) for x in pr["window"])
+    return {"lo": lo, "hi": hi, "mode": mode, "passes": (first, second), "reads": {}}
+
+
 def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), system="ntsc", sensor="ogsq_a9m3_v1", logs=True, ulog="rbuf",
-          panel=(3, 2), live=False):
+          panel=(3, 2), live=False, dfe="copy"):
     """parts: which of the designs hold their new bytes ("sensor", "size", "enc", "screen"); enc: the encoder designs applied with "enc"."""
     cp = bytearray(ex(build, "nflasha8/cpapp-b.bin"))
     av = bytearray(ex(build, "nflasha3/av-cam.bin"))
@@ -320,12 +355,13 @@ def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), sys
     phys = {FACTS["avcam_phys"]: bytes([0x5A]) * 0x1000 + bytes(av[0x1000:]),      # the first page is not as in the file on a camera (A7S III, 2026-11-21)
             E.BUF_PHYS & ~0xFFF: bytes(0x2000), KLOG: klog_bytes(), ULOG_LO: ulog_blob(ulog)}
     own = {lm_at: bytes(lm)}
-    return files, dirs, phys, {"image": bytes(cp), "ram": ram}, own
+    return files, dirs, phys, {"image": bytes(cp), "ram": ram, "dfe": dfe_model(dfe, cp) if build == "a9m3_400" else None}, own
 
 
-def run(lib, **kw):
+def run(lib, probe=False, **kw):
     files, dirs, phys, cp, own = model(**kw)
     r = Run(lib, 22, files, dirs, phys=phys, cp=cp, own=own)      # level 22: the A7 IV harness's rules for a read-only helper that maps /dev/mem
+    r.probe_ok = probe                                             # only the probe build may read the DFE's memory
     r.go()
     return r, r.writes.get(E.RESULT, b"").decode("utf8", "replace")
 
@@ -542,7 +578,53 @@ def main():
         print(f"foreign {kit:12} on a stock A9 III: {'ok, NOT READY' if good else 'FAILED'}  {r.bad or ''}")
         ok &= good
         n_foreign += 1
-    print("%d cases of the two libraries, %d other kits' check libraries on an A9 III" % (n_cases, n_foreign))
+    # ---- kit 0.5: the probe build
+    plib = (HERE / "libJit_a9m3_probe.so").read_bytes()
+    npages = len(FACTS["probe"]["pages"])
+    for case, kw, want_same, want_diff, want_nr, want_moved in (("probe-stock", {}, npages, 0, 0, 0),
+                                                                ("probe-bank810", {"dfe": "bank810"}, None, None, 0, 0),
+                                                                ("probe-moving", {"dfe": "moving"}, npages, 0, 0, None),
+                                                                ("probe-zeros", {"dfe": "zeros"}, 0, npages, 0, 0),
+                                                                ("probe-fails", {"dfe": "fails"}, 0, 0, 1, 0),
+                                                                ("probe-test6", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1"}, npages, 0, 0, 0)):
+        r, text = run(plib, probe=True, **kw)
+        n_cases += 1
+        problems = ["stopped: " + r.bad] if r.bad else []
+        same = sum(1 for ln in lines(text, "probe 0x") if ln.endswith("SAME as the image copy"))
+        diff = sum(1 for ln in lines(text, "probe 0x") if ln.endswith("DIFFERS from the image copy"))
+        nr = sum(1 for ln in lines(text, "probe") if ln.endswith(" NOT READ"))
+        p1 = {ln.split()[1]: ln.split()[3] for ln in lines(text, "probe 0x") if " sha256 " in ln}
+        p2 = {ln.split()[1]: ln.split()[3] for ln in lines(text, "probe2 0x") if " sha256 " in ln}
+        moved = sum(1 for k in p1 if k in p2 and p1[k] != p2[k])
+        if set(r.writes) - {E.RESULT} or any(c[0] == "transfer" and c[1] != 0 for c in r.lib_calls):
+            problems.append("wrote something")
+        if "== done" not in text or "VERDICT " not in text or text.index("VERDICT ") > text.index("== DFE memory probe"):
+            problems.append("the verdict is not written before the probe, or the result is not complete")
+        if want_same is not None and (same, diff, nr) != (want_same, want_diff, want_nr):
+            problems.append("probe lines: %d same, %d differ, %d not read" % (same, diff, nr))
+        if case == "probe-bank810" and not (diff >= 1 and same + diff == npages and nr == 0):
+            problems.append("probe-bank810: %d same, %d differ" % (same, diff))
+        if want_moved is not None and moved != want_moved:
+            problems.append("pages that changed between the passes: %d" % moved)
+        if case == "probe-moving" and moved < 1:
+            problems.append("probe-moving: no page changed between the passes")
+        if case == "probe-fails" and (len(lines(text, "dfepage ")) or "probe done" not in text or p2):
+            problems.append("probe-fails: a page after the failed read, or no closing line")
+        if case not in ("probe-fails",) and (len(lines(text, "dfepage ")) != npages or len(p2) != npages):
+            problems.append("dfepage lines: %d, pass 2 lines: %d" % (len(lines(text, "dfepage ")), len(p2)))
+        if case == "probe-test6" and "VERDICT NOT READY" not in text:
+            problems.append("probe-test6: the check part does not say NOT READY")
+        n_tr = sum(1 for c in r.lib_calls if c[0] == "transfer")
+        print(f"probe {case:14} {'ok' if not problems else 'FAILED'}  result {len(text):7} bytes, {n_tr:3} page reads  {'; '.join(problems)}")
+        ok &= not problems
+    for which in ("check", "dump"):                                # the other builds must not read the DFE's memory: their range ends below it
+        lib = (HERE / f"libJit_a9m3_{which}.so").read_bytes()
+        r, text = run(lib, probe=False)
+        good = not r.bad and not any(c[0] == "transfer" and c[2] >= 0x10000000 for c in r.lib_calls)
+        print(f"{which:5} never reads the DFE's memory: {'ok' if good else 'FAILED'}")
+        ok &= good
+        n_cases += 1
+    print("%d cases of the three libraries, %d other kits' check libraries on an A9 III" % (n_cases, n_foreign))
     print("ALL PASS" if ok else "FAILED")
     return 0 if ok else 1
 

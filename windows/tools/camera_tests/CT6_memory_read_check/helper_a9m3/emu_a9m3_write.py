@@ -19,6 +19,12 @@ helper_a7r5/emu_a7r5_write.py (the A7R V kit's) with this camera's models and st
     the other words steps never touch each other's bytes; a debug byte already set some other way (0x42, 0x02, 0x01) refuses;
   - L19/L20, N19, M19/M20 (29.97p as well), I19/I20, J19/J20 (S-I with 29.97p): av-cam.bin at its physical address and libmpr.so in the
     process's own mapping; which states build on each other and which put back puts back what.
+  - (kit 0.5) H5/H6 (test7, fhpd35_a9m3_v1) and T5/T6 (test9, ogstage_a9m3_v1) among the sensor steps: all 72 ordered pairs of the nine;
+    three complete by design (L5 / L6 on test5's state, H5 / H6 on test6's, T5 / T6 on test3's: gen_a9m3_write.COMPLETES);
+  - (kit 0.5) E16/E17 (dfelist_a9m3_v2): the 4K DFE list's words in the image's copy only; the model also has the camera core's window
+    onto the DFE's memory (the start-up's bank or the 4K list's), which E16 must never touch;
+    G16/G17 (dfecore_a9m3_v1): DFECore table D rows 18 / 19 in the image and their three RAM copies, as the start-up fill computes them,
+    one word masked (its other half, the frame period, kept);
 Cases per library: apply on stock, apply again (nothing to do), put back (byte for byte), a site holding foreign bytes, a lost write
 (undo), a guard wrong. Safety: the other kits' libraries of the same steps write nothing on an A9 III (the A7R V kit's among them).
 """
@@ -60,11 +66,15 @@ def lib(name, folder="helper_a9m3", prefix="a9m3"):
     return (HERE.parent / folder / f"libJit_{prefix}_{name}.so").read_bytes()
 
 
-class Mem:
-    """Coprocessor memory: the image at 0x108000, zeros elsewhere, with what the model camera adds."""
+DFE_WIN, DFE_ROM0, DFE_RAM0 = 0xE3008000, 0xFD40A0, 0x0F808000      # kit 0.5: the window onto the DFE's memory (gen_a9m3.py)
 
-    def __init__(self, image):
-        self.pages, self.image = {}, image
+
+class Mem:
+    """Coprocessor memory: the image at 0x108000, zeros elsewhere, with what the model camera adds. window: the DFE bank the camera core's
+    window 0xe3008000..0xe3010000 shows (kit 0.5), as the image's copy of that bank; None: no window (a transfer there stops the run)."""
+
+    def __init__(self, image, window=None):
+        self.pages, self.image, self.window = {}, image, window
 
     def page(self, a):
         a &= ~0xFFF
@@ -73,6 +83,9 @@ class Mem:
             if BASE <= a < BASE + len(self.image):
                 chunk = self.image[a - BASE:a - BASE + 4096]
                 p[:len(chunk)] = chunk
+            elif self.window is not None and DFE_WIN <= a < DFE_WIN + 0x8000:
+                o = DFE_ROM0 - BASE + (self.window - DFE_RAM0) + (a - DFE_WIN)
+                p[:] = self.image[o:o + 4096]
             self.pages[a] = p
         return self.pages[a]
 
@@ -115,7 +128,8 @@ class Run(E.Run):
         elif name == "sen_dma_transfer":
             d, src, dst, n = x(0) & 0xFFFFFFFF, x(1), x(2), x(3) & 0xFFFFFFFF
             cp = src if d == 0 else dst
-            if d not in (0, 1) or (dst if d == 0 else src) != self.buf or cp & 63 or n & 63 or not 0 < n <= 4096 or cp < BASE or cp + n > CP_HI:
+            in_win = self.mem.window is not None and DFE_WIN <= cp and cp + n <= DFE_WIN + 0x8000
+            if d not in (0, 1) or (dst if d == 0 else src) != self.buf or cp & 63 or n & 63 or not 0 < n <= 4096 or ((cp < BASE or cp + n > CP_HI) and not in_win):
                 self.bad = "a transfer that is not whole lines to or from the buffer: dir %d src %#x dst %#x size %d" % (d, src, dst, n)
                 uc.emu_stop()
                 return
@@ -164,9 +178,12 @@ def main():
     # ---- the sensor steps: L5 / L6 (ogsq_a9m3_v1), R5 / R6 (ogh2560_a9m3_v1), B5 / B6 (test0, fhband_a9m3_v1), F5 / F6 (test3,
     # fhtab_a9m3_v1) and Q5 / Q6 (test4, ogsqt_a9m3_v1)
     des = {"L": design("ogsq_a9m3_v1"), "R": design("ogh2560_a9m3_v1"), "B": design("fhband_a9m3_v1"), "F": design("fhtab_a9m3_v1"),
-           "Q": design("ogsqt_a9m3_v1"), "P": design("ogsqspd_a9m3_v1"), "D": design("fhpd_a9m3_v1")}
-    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12, "P": 8, "D": 8}
-    LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14), "P": (1, 5, 8, 10), "D": (1, 5, 8, 10)}
+           "Q": design("ogsqt_a9m3_v1"), "P": design("ogsqspd_a9m3_v1"), "D": design("fhpd_a9m3_v1"),
+           "H": design("fhpd35_a9m3_v1"), "T": design("ogstage_a9m3_v1")}
+    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12, "P": 8, "D": 8, "H": 9, "T": 8}
+    LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14), "P": (1, 5, 8, 10), "D": (1, 5, 8, 10),
+            "H": (1, 5, 9, 11), "T": (1, 5, 8, 10)}
+    ACCEPTED = {("P", "L"), ("D", "H"), ("F", "T")}       # gen_a9m3_write.COMPLETES: b on a's state finishes b's own state; b6 puts it all back
     titles = {k: d["design"] for k, d in des.items()}
     ids = list(struct.unpack_from("<%dI" % COUNT, image, IDS - BASE))
 
@@ -210,7 +227,7 @@ def main():
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
     for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6")), ("F", ("F5", "F6")), ("Q", ("Q5", "Q6")),
-                           ("P", ("P5", "P6")), ("D", ("D5", "D6"))):
+                           ("P", ("P5", "P6")), ("D", ("D5", "D6")), ("H", ("H5", "H6")), ("T", ("T5", "T6"))):
         title = titles[kind]
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
@@ -263,11 +280,11 @@ def main():
                     before = mem.snapshot()
                     # the union lets every step's bytes through for the refusals (nothing may be written there); the accepted pair writes
                     # L's own bytes, which the union would not list where another step (test6) has other new bytes at the same site
-                    r, t = go(lib(b_kind + lvl), mem, every["L"] if (a_kind, b_kind) == ("P", "L") else union)
-                    if (a_kind, b_kind) == ("P", "L"):
+                    r, t = go(lib(b_kind + lvl), mem, every[b_kind] if (a_kind, b_kind) in ACCEPTED else union)
+                    if (a_kind, b_kind) in ACCEPTED:
                         want = "new" if lvl == "5" else "stock"
-                        ok(not r.bad and "DONE" in t and state(mem, "L", system) == want and changed_only(mem, before, every["L"]),
-                           f"{b_kind}{lvl} on a camera holding P5's state (test5) ({system}): accepted by design, L5's whole state is {want} after it")
+                        ok(not r.bad and "DONE" in t and state(mem, b_kind, system) == want and changed_only(mem, before, every[b_kind]),
+                           f"{b_kind}{lvl} on a camera holding {a_kind}5's state ({system}): accepted by design, {b_kind}5's whole state is {want} after it")
                         continue
                     ok(not r.bad and r.n_writes == 0 and changed_only(mem, before, {}) and ("hold neither timing variant" in t or "holds neither the stock nor the new bytes" in t
                                                                                          or "guard: holds another sensor step's bytes" in t),
@@ -380,19 +397,36 @@ def main():
     dump_page = (ROOT / "evidence/a9m3/tester_2026-12-05/CT6_20261205T163402Z_a9m3_dump/cp_sizetable_01b03000.bin").read_bytes()
     assert len(dump_page) == 4096
 
-    def words_mem():
-        m = Mem(image)
+    dcore = design("dfecore_a9m3_v1")
+
+    def words_mem(window=0x0F810000):
+        m = Mem(image, window)                             # kit 0.5: the DFE window showing the 4K list's bank, unless a case says otherwise
+        if window is not None:                             # its pages in the model from the start, so that a snapshot holds them
+            for k in range(8):
+                m.page(DFE_WIN + 0x1000 * k)
         for k, (w, h, mid) in enumerate(srows):
             m.write(t_ + 8 * k, struct.pack("<2HI", w, h, mid))
         m.write(0x1B03000, dump_page)                      # the debug block's page as the camera held it (after test4's restart)
+        for g in dcore["guards"]:                          # kit 0.5: DFECore's RAM copies as the start-up fill computes them (the design's
+            a = int(g["ram_address"], 16)                  # stock words and its guards; build/build_dfecore_a9m3.py emulated the fill)
+            if not BASE <= a < BASE + len(image):
+                m.write(a, bytes.fromhex(g["bytes"]))
+        for x in dcore["sites"]:
+            a = int(x["ram_address"], 16)
+            if not BASE <= a < BASE + len(image):
+                old, mask = bytes.fromhex(x["old"]), bytes.fromhex(x.get("mask", "ffffffff"))
+                m.write(a, bytes(old[k] if mask[k] else 0x5A ^ k for k in range(4)))      # the unmasked bytes: a value no step may change
         return m
-    for name, s_apply, s_back in (("outsz2560_a9m3_v1", "L16", "L17"), ("lcdfill_a9m3_v1", "S16", "S17"), ("keeplog_a9m3_v1", "K16", "K17")):
+    for name, s_apply, s_back in (("outsz2560_a9m3_v1", "L16", "L17"), ("lcdfill_a9m3_v1", "S16", "S17"), ("keeplog_a9m3_v1", "K16", "K17"),
+                                  ("dfelist_a9m3_v2", "E16", "E17"), ("dfecore_a9m3_v1", "G16", "G17")):
         dw = design(name)
         w_allowed = {}
         for s in dw["sites"]:
             a = int(s["ram_address"], 16)
+            mask = bytes.fromhex(s.get("mask", "ffffffff"))
             for k, (o, n) in enumerate(zip(bytes.fromhex(s["old"]), bytes.fromhex(s["new"]))):
-                w_allowed[a + k] = (o, n)
+                if mask[k]:
+                    w_allowed[a + k] = (o, n)
         La, Lb = lib(s_apply), lib(s_back)
 
         def wstate(mem):
@@ -428,6 +462,36 @@ def main():
         mem = words_mem()
         r, t = go(La, mem, w_allowed, lose=1)
         ok(not r.bad and "NOT DONE" in t and wstate(mem) == "stock", f"{s_apply} with the first line write lost: everything put back")
+    # kit 0.5: E16 / E17 write the image's copy of the DFE list only (dfelist_a9m3_v2): never the DFE window, whatever bank it shows
+    el = design("dfelist_a9m3_v2")
+    e_allowed = {int(x["ram_address"], 16) + k: (o, n) for x in el["sites"] for k, (o, n) in enumerate(zip(bytes.fromhex(x["old"]), bytes.fromhex(x["new"])))}
+    for bank in (0x0F828000, 0x0F810000, None):
+        mem = words_mem(bank)
+        r, t = go(lib("E16"), mem, e_allowed)
+        win_touched = [k for k in range(8) if mem.page(DFE_WIN + 0x1000 * k) != (words_mem(bank).page(DFE_WIN + 0x1000 * k))] if bank else []
+        ok(not r.bad and "DONE" in t and not win_touched and all(mem.read(int(x["ram_address"], 16), 4) == bytes.fromhex(x["new"]) for x in el["sites"]),
+           "E16 with the DFE window %s: every word new in the image's copy, the window untouched" % ("on bank %#x" % bank if bank else "not modelled (a transfer there would stop the run)"))
+    for other in ("K16", "L16", "G16"):                        # E16 and the other words steps never touch each other's bytes
+        mem = words_mem()
+        go(lib("E16"), mem, e_allowed)
+        before = mem.snapshot()
+        ow = {}
+        for x in design({"K16": "keeplog_a9m3_v1", "L16": "outsz2560_a9m3_v1", "G16": "dfecore_a9m3_v1"}[other])["sites"]:
+            a, mask = int(x["ram_address"], 16), bytes.fromhex(x.get("mask", "ffffffff"))
+            for k, (o, n) in enumerate(zip(bytes.fromhex(x["old"]), bytes.fromhex(x["new"]))):
+                if mask[k]:
+                    ow[a + k] = (o, n)
+        r, t = go(lib(other), mem, ow)
+        ok(not r.bad and "DONE" in t and changed_only(mem, before, ow), f"E16 then {other}: {other} changed only its own words")
+    masked = [x for x in dcore["sites"] if x.get("mask", "ffffffff") != "ffffffff"]
+    mem = words_mem()
+    keep = {int(x["ram_address"], 16): mem.read(int(x["ram_address"], 16), 4) for x in masked}
+    g_allowed = {int(x["ram_address"], 16) + k: (o, nn) for x in dcore["sites"] for k, (o, nn) in
+                 enumerate(zip(bytes.fromhex(x["old"]), bytes.fromhex(x["new"]))) if bytes.fromhex(x.get("mask", "ffffffff"))[k]}
+    r, t = go(lib("G16"), mem, g_allowed)
+    r2, t2 = go(lib("G17"), mem, g_allowed)
+    ok(masked and not r.bad and "DONE" in t and not r2.bad and "DONE" in t2 and all(mem.read(a, 4) == v for a, v in keep.items()),
+       "G16 then G17 with %d masked word(s): their other bytes (the frame period) kept through both" % len(masked))
     # keep-log against the other words steps: each writes only its own word; K16 / K17 refuse a debug byte set to anything but 0x00 / 0x40
     kl = {0x1B03134 + k: (0, n) for k, n in enumerate(bytes.fromhex("00004000"))}
     for other, oname in (("L16", "outsz2560_a9m3_v1"), ("S16", "lcdfill_a9m3_v1")):

@@ -1,0 +1,260 @@
+{
+ "build": "a9m3_400",
+ "kind": "ram_words",
+ "design": "dfecore_a9m3_v1",
+ "camera": "ILCE-9M3 (A9 III), firmware 4.00",
+ "artifact": "cpapp-b.bin",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "generated_by": "build/build_dfecore_a9m3.py",
+ "status": "built from the firmware file and emulated (the fill 0x8e9e0a / 0x130248 in Unicorn); never run on a camera",
+ "about": "The DFE-output frame of 0x820 / 0x8c0 (DFECore table D, indices 18 / 19) for column 7's 4,100-row stream and the tall stage (ogstage_a9m3_v1): vertical fields [10..15] 26, 18, 12, 3372, 12, 12 -> 26, 30, 12, 3996, 12, 24 (skip 56, pass 4020), in the image's table, in param B's copy (0x26f50f0 + 0x8c i + 0x28) and in row 1 of the rows 0x130248 derives from it (0x26f724c + 18 i: [1..4] 1402, 3956 -> 1416, 4689). Every site has a byte mask (readcheck.c WORDS_MASK): index 18's first derived word holds the frame period, which differs between NTSC and PAL, and only its bytes 2..3 are compared and written.",
+ "code": {
+  "fill": "0x3321d4",
+  "param_b": "0x8e9e0a: +0x28 = table D row (0x26 bytes)",
+  "derived_rows": "0x130248 -> 0x26f724c / 0x26f7696 + 18 i"
+ },
+ "d_stock": [
+  26,
+  18,
+  12,
+  3372,
+  12,
+  12
+ ],
+ "d_new": [
+  26,
+  30,
+  12,
+  3996,
+  12,
+  24
+ ],
+ "dump_check": "the emulated stock derived rows of indices 18 / 19 equal the four camera dumps' page 0x26f7000 (2026-12-05 / 12-06, NTSC)",
+ "not_dumped": "param B's page 0x26f5000 was never dumped: its 'old' values are the emulated fill's",
+ "sites": [
+  {
+   "ram_address": "0x11647a8",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "mask": "ffffffff",
+   "note": "image table D row 18"
+  },
+  {
+   "ram_address": "0x11647ac",
+   "old": "0c002c0d",
+   "new": "0c009c0f",
+   "mask": "ffffffff",
+   "note": "image table D row 18"
+  },
+  {
+   "ram_address": "0x11647b0",
+   "old": "0c000c00",
+   "new": "0c001800",
+   "mask": "ffffffff",
+   "note": "image table D row 18"
+  },
+  {
+   "ram_address": "0x11647d0",
+   "old": "12000c00",
+   "new": "1e000c00",
+   "mask": "ffffffff",
+   "note": "image table D row 19"
+  },
+  {
+   "ram_address": "0x11647d4",
+   "old": "2c0d0c00",
+   "new": "9c0f0c00",
+   "mask": "ffffffff",
+   "note": "image table D row 19"
+  },
+  {
+   "ram_address": "0x11647d8",
+   "old": "0c000000",
+   "new": "18000000",
+   "mask": "ffffffff",
+   "note": "image table D row 19"
+  },
+  {
+   "ram_address": "0x26f5b04",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "mask": "ffffffff",
+   "note": "param B of index 18 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f5b08",
+   "old": "0c002c0d",
+   "new": "0c009c0f",
+   "mask": "ffffffff",
+   "note": "param B of index 18 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f5b0c",
+   "old": "0c000c00",
+   "new": "0c001800",
+   "mask": "ffffffff",
+   "note": "param B of index 18 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f5b90",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "mask": "ffffffff",
+   "note": "param B of index 19 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f5b94",
+   "old": "0c002c0d",
+   "new": "0c009c0f",
+   "mask": "ffffffff",
+   "note": "param B of index 19 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f5b98",
+   "old": "0c000c00",
+   "new": "0c001800",
+   "mask": "ffffffff",
+   "note": "param B of index 19 (D copy at +0x28)"
+  },
+  {
+   "ram_address": "0x26f7390",
+   "old": "00007a05",
+   "new": "00008805",
+   "mask": "0000ffff",
+   "note": "derived row 1 of index 18 (0x130248)"
+  },
+  {
+   "ram_address": "0x26f7394",
+   "old": "740f7a05",
+   "new": "51128805",
+   "mask": "ffffffff",
+   "note": "derived row 1 of index 18 (0x130248)"
+  },
+  {
+   "ram_address": "0x26f7398",
+   "old": "740f0101",
+   "new": "51120101",
+   "mask": "ffffffff",
+   "note": "derived row 1 of index 18 (0x130248)"
+  },
+  {
+   "ram_address": "0x26f73a4",
+   "old": "7a05740f",
+   "new": "88055112",
+   "mask": "ffffffff",
+   "note": "derived row 1 of index 19 (0x130248)"
+  },
+  {
+   "ram_address": "0x26f73a8",
+   "old": "7a05740f",
+   "new": "88055112",
+   "mask": "ffffffff",
+   "note": "derived row 1 of index 19 (0x130248)"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x1164794",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "image table D row 18: H fields [0..9]"
+  },
+  {
+   "ram_address": "0x11647a4",
+   "bytes": "00000400",
+   "note": "image table D row 18: H fields [0..9]"
+  },
+  {
+   "ram_address": "0x11647b4",
+   "bytes": "000000000000",
+   "note": "image table D row 18: [16..18]"
+  },
+  {
+   "ram_address": "0x26f5ac8",
+   "bytes": "20080000",
+   "note": "param B of index 18: the mode id (stored record +0x24)"
+  },
+  {
+   "ram_address": "0x26f5af0",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "param B 18: the D copy's H fields [0..9]"
+  },
+  {
+   "ram_address": "0x26f5b00",
+   "bytes": "00000400",
+   "note": "param B 18: the D copy's H fields [0..9]"
+  },
+  {
+   "ram_address": "0x26f5b10",
+   "bytes": "0000000000000000000008000200e80b",
+   "note": "param B 18: D [16..18] and E's start"
+  },
+  {
+   "ram_address": "0x26f739c",
+   "bytes": "30007401ffff",
+   "note": "derived row 1 of index 18: [5..8] (table A's ratio and origin)"
+  },
+  {
+   "ram_address": "0x11647ba",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "image table D row 19: H fields [0..9]"
+  },
+  {
+   "ram_address": "0x11647ca",
+   "bytes": "00000400",
+   "note": "image table D row 19: H fields [0..9]"
+  },
+  {
+   "ram_address": "0x11647dc",
+   "bytes": "00000000",
+   "note": "image table D row 19: [16..18]"
+  },
+  {
+   "ram_address": "0x26f5b54",
+   "bytes": "c0080000",
+   "note": "param B of index 19: the mode id (stored record +0x24)"
+  },
+  {
+   "ram_address": "0x26f5b7c",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "param B 19: the D copy's H fields [0..9]"
+  },
+  {
+   "ram_address": "0x26f5b8c",
+   "bytes": "00000400",
+   "note": "param B 19: the D copy's H fields [0..9]"
+  },
+  {
+   "ram_address": "0x26f5b9c",
+   "bytes": "0000000000000000000008000200e80b",
+   "note": "param B 19: D [16..18] and E's start"
+  },
+  {
+   "ram_address": "0x26f73ac",
+   "bytes": "010130007401ffff",
+   "note": "derived row 1 of index 19: [5..8] (table A's ratio and origin)"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   [
+    "0x1164794",
+    "0x11647e0"
+   ],
+   [
+    "0x26f5ac8",
+    "0x26f5be0"
+   ],
+   [
+    "0x26f7390",
+    "0x26f73b4"
+   ]
+  ],
+  "guard_only": []
+ },
+ "not_shown": [
+  "what reads derived row 1 (0x26f724c)",
+  "whether param B is copied elsewhere after start-up",
+  "that the DFE itself (its register list, test8) passes 4,020 rows",
+  "anything on a camera"
+ ]
+}

@@ -1,9 +1,9 @@
 #!/bin/bash
 # A9 III (firmware 4.00): put back test6 (D6). A cold boot does the same.
 # UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; so does a restart of the camera core. The power switch is expected to do the same, but that is not confirmed on an A9 III.
-VERSION="0.4"
+VERSION="0.5"
 printf '\033]0;%s\007' "A9 III open gate test6 putback - kit $VERSION"
-echo "==== A9 III open gate test6 putback, kit $VERSION: a9m3_apply.py putback-test6 (0e3fddb17120); D6 d4f536e7 ===="
+echo "==== A9 III open gate test6 putback, kit $VERSION: a9m3_apply.py putback-test6 (3c2b59219a24); D6 bb98735a ===="
 cd "$(dirname "$0")" || exit 1
 "$PWD/run.sh" apply putback-test6 "$@"
 rc=$?
