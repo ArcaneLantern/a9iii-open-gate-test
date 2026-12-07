@@ -1,6 +1,56 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-06 (kit 0.6; kit 0.5 ran the same day: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-07 (kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.7 (2026-12-07)
+
+**Kit 0.6's run (2026-12-06 17:27 UTC):** check READY, D5 DONE, **W16 refused in part A, nothing written**: the window register
+0xe3000470 read `0x8000100001080000` (6 reads over half a second, all the same); `!! the window register does not hold a bank address`.
+The 8-byte RAM self-test passed and the 8-byte PCIe read of the register answered without error or hang. The camera ran test6 (D5):
+purple, horizontal breaks; **autofocus works** with 0x5002's phase-detect set-up.
+
+**Why W16 refused (a design error, caught by its guard):** W16 took 0xe3000470 as one 64-bit bank address (< 4 GB, 32 KB aligned).
+The start-up link list 0x13a70d0 copies 8 bytes from sources only 4 bytes apart (0xfd408c, 0xfd4090, ...), so it writes the bank to
+0xe3000470 and the NEXT table word to 0xe3000474: (0x0f808000, 0x0f810000) ... (0x0f828000, 0x05040302). The run-time lists (the
+defect-list builder 0x32489c, the MARIO DC builder 0x324e5a, the image's table 0xe25468) write **8 bytes** too (field 4 = 4 x 2 bytes)
+from 64-bit bank words whose high word is 0. So a register that reads back as written would show {bank, 0} or the start-up's
+{bank, next word}. Neither **0x01080000** (low) nor **0x80001000** (high) is any value a list in the image writes. Two readings fit:
+the register reads back something other than what is written (a status or read-side value), or the DMA's view differs (halves
+swapped: 0x80001000 under the driver's mask 0xffff8000 is 0x80000000, the first defect-position bank of 0x32489c, which fits the
+sparse bitmap kit 0.5 read through the window; a fit only).
+
+**Kit 0.7: `regs` (helper_a9m3/a9m3regs.c, a9m3regs_v1), READ-ONLY.** Every transfer is direction 0; the buffer is mapped read-only.
+`libJit_a9m3_regs.so` a7cc27a36887a6c640b95f60379ea0b57ed883d89db369984eb3ba3f5fabb7d4 (18,648 bytes; `build_a9m3_regs.sh`, the same pinned flags as the other read-only builds):
+
+- R0 guards: the 4K modes' table entry 0xfd3fcc and the start-up bank table 0xfd408c (24 bytes), against the 4.00 image.
+- R1 transfer sizes on RAM: the test page 0xfe0000 (kit 0.6 read it) whole, then 8 and 4 bytes from further into the page over the
+  buffer's start; the buffer's first 64 bytes say EXACT / WIDE / SHORT / NOTHING MOVED / OTHER BYTES / FAILED.
+- R2 the register: 8 bytes at 0xe3000470 six times, 100 ms apart; 4 bytes at 0xe3000470 and 0xe3000474 three times each, only if R1
+  found 4-byte transfers exact. The rest of 0xe3000440..0xe300047f is not read. Before each read the buffer is filled with the test
+  page, so a read that moves nothing, or more than asked, shows.
+- R3 the window's 8 pages (kit 0.5's `probe` / `dfepage` lines), the register read before and after.
+- R4 coprocessor RAM pages printed whole: 0x16ae000 (the defect banks' words), 0x182e000 (the accessor's constants), 0x18ff000..
+  0x1901fff (the defect and MARIO lists), 0xe25000..0xe26fff (the image's table).
+- R5 groups: every entry {source, 0xe3000470, 4} in 0x18ff000..0x1901fff and 0xe25000..0xe26fff with its source in RAM, the 8-byte
+  bank word at that source, and the entries after it that copy into the window; each chunk's source bytes are compared with the
+  window (only sources the camera's own lists name, below 0x10000000). A group whose chunks are all the same is the bank the window
+  shows (`MATCH`).
+- R6 the window's hashes again (moved?), the register once more.
+
+`a9m3_run.py regs` reads it: the 8- and 4-byte values, the sizes, the groups, the bank named by the start-up's chunks (probe_facts) and
+by the lists, and one verdict: whether the register's low word, its high word (halves swapped), or neither is the bank the window
+shows. Run in stills and in Movie standby.
+
+**Checked offline (kit 0.7):** `emu_a9m3_regs.py`, the real library in Unicorn on the image's RAM, 63 / 63: stock (the start-up
+register value, 6 + 6 reads, the window = the start-up's last bank, the image table's 54 groups none matching); kit 0.6's value with
+the window on the first defect bank (27 synthetic groups in list RAM as 0x32489c builds them, only bank 0x80000000 matching) and on an
+image-table bank; 4-byte transfers failing, both sizes moving 64 bytes, 8 bytes moving 4; register reads failing; a register that
+changes; a window that moves during the scan; a page transfer failing part way (no read after it); chunk sources past 0x10000000
+(printed OUTSIDE, not read); a result already there (nothing read). `a9m3_run.py regs --selftest` passes on the emulated probe and on
+the canned text (the published kit has no firmware image).
+
+**Next (after the two results):** W16 v2 in the form the result shows (the bank written as the lists write it, 8 bytes {bank, 0} or
+4 bytes, and the guard comparing what the register reads with the form seen here), emulated against the read values first.
 
 ## Kit 0.6 (2026-12-06)
 

@@ -104,6 +104,11 @@ and its part notes):
     test11 T5 + W16 + G16: the tall stage (test9's design) with the list written through the window. Only after test10 showed no breaks.
            EXPECTED: the stock 16:9 framing over the whole frame, REC works. 24p / 25p only.
   While test10 or test11 is applied use only full-frame 4K at 24p / 25p: the DFE list is shared by 0x820 / 0x8c0 / 0x2820 / 0x28c0.
+  WHAT KIT 0.6 SHOWED (2026-12-07): W16 refused in its read-only part, nothing was written. The window register 0xe3000470 read
+  0x8000100001080000 (the same six times); W16 wanted a 64-bit bank address. Neither half is a value any list in the firmware writes.
+  KIT 0.7 writes nothing: probe_register (a9m3_run.py regs, a9m3regs_v1, READ-ONLY) reads the register as 8 and as 4 + 4 bytes, the
+  window, and the DFE driver's copy lists in coprocessor RAM, and says which list's bank the window shows next to what the register
+  reads. Run it in stills, then in Movie standby. test10 / test11 stay here (not on the launchers): W16 would refuse again.
   Kit 0.5's tests, kept (not on the launchers any more):
   Kit 0.4's tests, kept:
   Kit 0.3's tests, kept:
@@ -166,7 +171,7 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.6"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.7"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
@@ -632,6 +637,8 @@ def main():
             say("  power-on removes it. The list is shared with the other 4K modes: use only full-frame 4K at 24p / 25p while it is applied.")
             if a.what == "test11":
                 say("  Run test11 only after test10 showed NO horizontal breaks.")
+            say("  KIT 0.6 RAN (2026-12-07): W16 refused, the window register held a value no list writes. Until probe_register (kit 0.7)")
+            say("  has been run and reported, W16 will refuse in the same way: run probe_register instead.")
         if a.what in ("apply", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9"):
             say("  On 2026-12-06 test6 held and recorded at the full sensor height (purple, with horizontal breaks) and test5 restarted at REC:")
             say("  the DFE, between the sensor and the picture records, kept the 4K mode's own set-up. test7 (one sensor byte: the colour lead),")
@@ -642,7 +649,7 @@ def main():
                 say("  Whether the patch survives the switch on an A9 III is not known: the dump shows it. The list is shared with the other")
                 say("  4K modes: use only full-frame 4K at 24p / 25p while it is applied.")
             if a.what in ("apply", "test1", "test2", "test3", "test4"):
-                say("  Run test10 and test11 first, and report them, before this.")
+                say("  Run probe_register (kit 0.7, read-only) first, and report it, before this.")
             say("  A restart is harmless (memory only: the camera comes back stock).")
         if a.real_rows:
             say("  --real-rows: the first scaler makes a 4384x2560 picture. Try it only after the default (squeezed) apply has worked on your camera,")

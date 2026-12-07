@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate apply rate30 - kit %VERSION%
 rem A9 III (firmware 4.00): the open gate with 29.97p as well as 23.98p and 25p: the read-only check, then L5, L16, M19, J19, S16, all in ONE USB session. Only after the 23.98p / 25p result is known.
 rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate apply rate30, kit %VERSION%: a9m3_apply.py apply --rate30 (1925064ecbcc); check 105a68bb L5 511d7718 L16 569fe019 M19 86cf3a67 J19 193d495d S16 d0a94843 ====
+echo ==== A9 III open gate apply rate30, kit %VERSION%: a9m3_apply.py apply --rate30 (71e73995842a); check 105a68bb L5 511d7718 L16 569fe019 M19 86cf3a67 J19 193d495d S16 d0a94843 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

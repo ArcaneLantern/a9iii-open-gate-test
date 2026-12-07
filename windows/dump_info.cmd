@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate dump info - kit %VERSION%
 rem A9 III (firmware 4.00): read-only dump of facts for the port (the logs that show a restart, tables, memory map).
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest

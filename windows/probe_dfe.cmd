@@ -1,5 +1,5 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate probe dfe - kit %VERSION%
 rem A9 III (firmware 4.00): kit 0.5, optional, read-only: the check, then the camera core's window onto the front end's (DFE's) own memory, read twice and compared with the firmware file. Never read by a kit before: if the camera stops, take the battery out.
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest

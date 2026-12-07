@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate apply no meta - kit %VERSION%
 rem A9 III (firmware 4.00): the open gate with the MP4 headers left at 3840x2160 (N19 for L19).
 rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate apply no meta, kit %VERSION%: a9m3_apply.py apply --no-meta (1925064ecbcc); check 105a68bb L5 511d7718 L16 569fe019 N19 d7934519 I19 cef8a746 S16 d0a94843 ====
+echo ==== A9 III open gate apply no meta, kit %VERSION%: a9m3_apply.py apply --no-meta (71e73995842a); check 105a68bb L5 511d7718 L16 569fe019 N19 d7934519 I19 cef8a746 S16 d0a94843 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

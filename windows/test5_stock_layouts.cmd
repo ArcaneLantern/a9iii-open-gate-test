@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate test5 stock layouts - kit %VERSION%
 rem A9 III (firmware 4.00): TEST 5 (kit 0.4, run on 2026-12-06: it held in standby and restarted at REC; cold boot, SteadyShot OFF): all of test1 (L5) except the phase-detect layouts, which stay the 4K's own (stock): the column map, the tables, the picture records and the stored records. EXPECTED in Movie if the camera core takes it: the whole 3:2 sensor squeezed into the 16:9 view. Record 2 s, then the closing read-only dump reads the camera core's text log. HOLDS: L5's layouts were what the camera refused. RESTARTS: the picture records or the ratio were.
 rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate test5 stock layouts, kit %VERSION%: a9m3_apply.py test5 --movie-check (1925064ecbcc); check 105a68bb P5 cfcfec77 ====
+echo ==== A9 III open gate test5 stock layouts, kit %VERSION%: a9m3_apply.py test5 --movie-check (71e73995842a); check 105a68bb P5 cfcfec77 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

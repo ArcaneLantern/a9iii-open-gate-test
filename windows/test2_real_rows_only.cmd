@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate test2 real rows only - kit %VERSION%
 rem A9 III (firmware 4.00): TEST 2 (optional; cold boot, SteadyShot OFF): only the real-rows sensor step R5. In Movie: a 16:9 picture, no purple/black band, no restart? Then one read-only session. Put back with open_gate_putback_real_rows.
 rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate test2 real rows only, kit %VERSION%: a9m3_apply.py test2 --movie-check (1925064ecbcc); check 105a68bb R5 a9aad878 ====
+echo ==== A9 III open gate test2 real rows only, kit %VERSION%: a9m3_apply.py test2 --movie-check (71e73995842a); check 105a68bb R5 a9aad878 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

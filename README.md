@@ -1,11 +1,50 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
 **UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05), test5 and test6
-(kit 0.4, 2026-12-06) and test7, test8 and test9 (kit 0.5, 2026-12-06) have run, on one A9 III; everything else was built from the
-A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.6; every
-launcher shows the kit version when it starts.
+(kit 0.4, 2026-12-06), test7, test8 and test9 (kit 0.5, 2026-12-06) and test10 (kit 0.6, 2026-12-06: it wrote nothing, see Kit 0.7)
+have run, on one A9 III; everything else was built from the A9 III's own firmware 4.00 files and checked in emulation only. It is a
+test kit for people who accept that. This is kit 0.7; every launcher shows the kit version when it starts.
 
-## Kit 0.6 (2026-12-06): the front end's list written where the front end reads it
+## Kit 0.7 (2026-12-07): read the front end's window before writing to it
+
+**What test10 showed** (kit 0.6, run 2026-12-06, thank you, and for the photo):
+
+- **W16 stopped before writing anything.** Its first checks read the register that chooses what the front end's window shows. It
+  read `0x8000100001080000`, the same six times. W16 was built to expect a plain memory address there, so it refused, as it was
+  built to. Nothing was written to the front end; the camera ran test6's sensor step alone (the purple picture with breaks is
+  test6's).
+- **Autofocus works** with test6's set-up. That is new.
+- Neither half of that value is a value the camera's own lists ever write to that register. So before anything is written there
+  again, we need to know how that register reads back.
+
+**What 0.7 does.** One new launcher, **`probe_register`**. It is **read-only**: it writes nothing in the camera's memory, settings or
+firmware. It:
+
+- tests how many bytes a small transfer moves, first on ordinary memory (8 bytes, and 4 bytes);
+- reads the window register as 8 bytes (as test10 did), and as two 4-byte halves if 4-byte transfers were exact on ordinary memory;
+- reads the 32 KB behind the window, and again at the end (did it move?);
+- reads the camera's own copy lists for the front end (the lists the camera uses to turn the window and fill it) and compares each
+  list's data with what the window shows. A list whose data all match names the part of the front end's memory the window really
+  shows, and the result puts that beside what the register reads.
+
+It was run in emulation against the firmware's own data, 63 checks: the stock state, test10's value with the window on each kind of
+bank, transfers that fail or move more or fewer bytes, a register that changes between reads, a window that moves, a failure part
+way. Every case ended as designed.
+
+**Order of work for 0.7:**
+
+1. Cold boot (battery out for 10 seconds), switch on in **stills**, no test applied. **`probe_register`**.
+2. Set **Movie**: full frame, XAVC HS 4K or XAVC S 4K at 24p (25p on a PAL camera). Wait 10 seconds in standby; **do not record**.
+   **Unplug and replug** the USB cable. **`probe_register`** again.
+3. Send **both** newest folders in camera_private.
+
+If the camera stops answering or restarts during either run: take the battery out for 10 seconds and report it (with the folder).
+The 4-byte register reads are new; everything else it reads has been read before by kits 0.5 and 0.6.
+
+The test10 / test11 launchers are gone (W16 would stop again in the same way until this is known). The earlier tests and the
+open-gate launchers are unchanged; do not run `open_gate_apply` yet.
+
+## Kit 0.6 (2026-12-06, run the same day: W16 wrote nothing, see Kit 0.7): the front end's list written where the front end reads it
 
 **What the run of 2026-12-06 showed** (kit 0.5, thank you, and for the clip and the photo):
 
@@ -307,7 +346,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work (kit 0.2; for kit 0.6 see "Kit 0.6" at the top: test10, test11, before anything below)
+## Order of work (kit 0.2; for kit 0.7 see "Kit 0.7" at the top: probe_register in stills and in Movie, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.

@@ -53,6 +53,10 @@ PINS = {"check": ("libJit_a9m3_check.so", "105a68bb599af7fd42aa0c8240af012205c56
         "dump": ("libJit_a9m3_dump.so", "1beef10878852e5bb0837ace4b83769c0e288a1f980513f80dc7edc0d4ebeb00"),      # + the pages and the logs (kit 0.4: the camera core's two text areas first, then its whole log window)
         "probe": ("libJit_a9m3_probe.so", "1bc29ff958e3be8cf6666f4cc296697843d539f39eea41b9847fc38b3cacf923")}      # kit 0.5: the check, then the DFE's own memory (a9m3read.c part P)
 LEVELS = {"check": 101, "dump": 102, "probe": 103}  # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
+# kit 0.7: the register probe, READ-ONLY (a9m3regs.c): the DFE window register 0xe3000470 as 8- and 4-byte reads, the window, the DFE
+# driver's copy lists in coprocessor RAM, and which list's bank the window shows. Run once in stills and once in Movie standby.
+PINS["regs"] = ("libJit_a9m3_regs.so", "a7cc27a36887a6c640b95f60379ea0b57ed883d89db369984eb3ba3f5fabb7d4")      # a9m3regs_v1 (2026-12-07)
+LEVELS["regs"] = 104
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.
 # Every sensor step (L5, R5, B5, F5, Q5, P5, D5, and kit 0.5's H5 and T5, and their put backs) lists the same 31 stored-record bytes (24
@@ -498,6 +502,8 @@ def check_result(data):
     """The facts of a result file. Keys the A7 IV runner prints, plus this helper's own under "s3"."""
     if WHICH in WRITE_STEPS:
         return write_result(data)
+    if WHICH == "regs":                             # kit 0.7: the register probe has its own lines
+        return regs_result(data)
     raw_bytes = data
     logs, data = split_logs(data)
     text = data.decode("utf8", "replace")
@@ -613,6 +619,118 @@ def probe_lines(pf):
 RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_records_design_test0"), ("test3", "stored_records_design_test3"),
                   ("test4", "stored_records_design_test4"), ("test6", "stored_records_design_test6"))
 # kit 0.5: test7 writes test6's stored records and test9 test3's (both asserted in gen_a9m3.py): their records read as test6 / test3
+
+
+SEEN_KIT06 = 0x8000100001080000                    # kit 0.6's W16 read this at 0xe3000470 (2026-12-06 17:27 UTC, stills, test6's D5 applied)
+WIN_REG_ADDR = 0xE3000470
+
+
+def regs_facts(lines):
+    """Kit 0.7: the register probe's lines (a9m3regs.c R0..R6). What the register reads as (8 bytes, and 4 + 4 if 4-byte transfers are
+    exact on RAM), how many bytes small transfers move on RAM, which bank the window shows (by the start-up's chunks, probe_facts, and by
+    the driver's own lists: a group {source, 0xe3000470, 4} whose every chunk equals the window), and whether the register says that bank."""
+    f = {"widths": {}, "reg8": [], "reg4": [], "groups": [], "guards": [], "problem_lines": [ln for ln in lines if ln.startswith("!!")],
+         "complete": "regs done" in lines and "== done" in lines[-3:]}
+    for ln in lines:
+        m = re.match(r"width (\d+)(?: from (0x[0-9a-f]+))?.*?  ?(EXACT|WIDE|SHORT|NOTHING MOVED|OTHER BYTES|FAILED|INCONCLUSIVE|NOT TESTED)", ln)
+        if m:
+            f["widths"][m.group(1)] = m.group(3)
+        m = re.match(r"reg(8|4) (0x[0-9a-f]+) (\S+)(?: (0x[0-9a-f]+))?(.*)$", ln)
+        if m:
+            e = {"address": m.group(2), "tag": m.group(3), "value": m.group(4), "failed": "FAILED" in m.group(5),
+                 "unchanged": "moved nothing" in m.group(5), "wide": "WIDE" in m.group(5)}
+            f["reg" + m.group(1)].append(e)
+        m = re.match(r"group (0x[0-9a-f]+) source (0x[0-9a-f]+) bank (0x[0-9a-f]+)", ln)
+        if m:
+            f["groups"].append({"entry": m.group(1), "source": m.group(2), "bank": m.group(3), "chunks": 0, "same": 0, "differ": 0, "outside": 0, "match": False})
+        m = re.match(r"group end chunks (\d+) same (\d+) differ (\d+) outside (\d+)(  MATCH)?", ln)
+        if m and f["groups"]:
+            f["groups"][-1].update(chunks=int(m.group(1)), same=int(m.group(2)), differ=int(m.group(3)), outside=int(m.group(4)), match=bool(m.group(5)))
+        if ln.startswith(("entry ", "banktab ")):
+            f["guards"].append(ln)
+    f["probe"] = probe_facts(lines)
+    v8 = [e["value"] for e in f["reg8"] if e["tag"].startswith("#") and e["value"]]
+    f["reg8_values"] = sorted(set(v8), key=v8.index)
+    f["reg8_stable"] = len(f["reg8_values"]) == 1 and len(v8) == 6
+    f["matches"] = sorted({g["bank"] for g in f["groups"] if g["match"]}, key=lambda b: int(b, 16))
+    f["verdict"] = regs_verdict(f)
+    return f
+
+
+def regs_verdict(f):
+    """One line: what the register's value says next to the bank the window shows."""
+    if not f["reg8_values"]:
+        return "the window register could not be read with 8 bytes this time"
+    v = int(f["reg8_values"][0], 16)
+    lo, hi = v & 0xFFFFFFFF, v >> 32
+    shown = [int(b, 16) & 0xFFFFFFFF for b in f["matches"]]
+    pf = f.get("probe") or {}
+    if not shown and pf.get("shown_bank"):
+        shown = [int(pf["shown_bank"], 16)]
+    if len(shown) != 1:
+        return ("the window shows %s; the register reads %#018x" % ("none of the banks the driver's lists or the start-up name" if not shown else
+                "more than one listed bank's bytes (%s)" % ", ".join("%#x" % b for b in shown), v))
+    b = shown[0]
+    if lo == b:
+        how = "the register's LOW word is that bank: it reads back as the lists write it"
+    elif hi == b or hi & 0xFFFF8000 == b:
+        how = "the register's HIGH word gives that bank: the 8-byte read shows the two halves swapped"
+    elif lo & 0xFFFF8000 == b:
+        how = "the register's low word holds that bank with extra low bits (%#x)" % (lo & 0x7FFF)
+    else:
+        how = "the register's value is NOT that bank: it reads back something other than what the lists write"
+    w4 = {a: sorted({e["value"] for e in f["reg4"] if e["address"] == a and e["value"]}) for a in ("0xe3000470", "0xe3000474")}
+    if w4["0xe3000470"]:
+        four = "4-byte reads: 0xe3000470 = %s, 0xe3000474 = %s" % ("/".join(w4["0xe3000470"]), "/".join(w4["0xe3000474"]) or "not read")
+        if [int(x, 16) for x in w4["0xe3000470"]] == [b]:
+            four += " (a 4-byte read of 0xe3000470 IS that bank)"
+        elif [int(x, 16) & 0xFFFF8000 for x in w4["0xe3000474"]] == [b]:
+            four += " (0xe3000474 holds that bank: the halves are swapped as the core addresses them)"
+        how += "; " + four
+    return "the window shows bank %#x; the register reads %#018x (%s)%s" % (b, v, how, "" if f["reg8_stable"] else "; the register CHANGED between reads")
+
+
+def regs_lines(f):
+    out = ["REGISTER PROBE (kit 0.7, read-only): %s" % f["verdict"]]
+    out.append("  transfer sizes on RAM: %s" % (", ".join("%s bytes %s" % kv for kv in sorted(f["widths"].items())) or "not tested"))
+    v8 = ["%s %s%s" % (e["tag"], e["value"] or "FAILED", " (moved nothing?)" if e["unchanged"] else " (WIDE)" if e["wide"] else "") for e in f["reg8"]]
+    out.append("  0xe3000470, 8 bytes: " + "; ".join(v8) + ("  (kit 0.6 read %#018x)" % SEEN_KIT06))
+    if f["reg4"]:
+        out.append("  4 bytes: " + "; ".join("%s %s %s" % (e["address"], e["tag"], e["value"] or "FAILED") for e in f["reg4"]))
+    else:
+        out.append("  4-byte reads of the register: not made (4-byte transfers were not exact on RAM)")
+    out.append("  driver list groups found: %d; matching the window: %s" % (len(f["groups"]), ", ".join(f["matches"]) or "none"))
+    for g in f["groups"]:
+        if g["match"] or g["same"]:
+            out.append("    group %s bank %s: %d of %d chunks the same%s" % (g["entry"], g["bank"], g["same"], g["chunks"], "  MATCH" if g["match"] else ""))
+    out += ["  " + ln for ln in f["guards"]]
+    out += ["  " + ln for ln in probe_lines(f.get("probe"))]
+    out += ["  " + ln for ln in f["problem_lines"]]
+    if not f["complete"]:
+        out.append("  !! the result is not complete (no 'regs done' line): the probe stopped part way; what it read is above")
+    return out
+
+
+def regs_result(data):
+    text = data.decode("utf8", "replace")
+    lines = text.split("\n")
+    head = lines[0] if lines else ""
+    pages = {}
+    win = {}
+    for ln in lines:
+        if ln.startswith("listpage "):
+            _, addr, hx = ln.split(" ", 2)
+            pages[int(addr, 16)] = ("listpage", bytes.fromhex(hx.strip()))
+        elif ln.startswith("dfepage "):
+            _, addr, hx = ln.split(" ", 2)
+            win[int(addr, 16)] = bytes.fromhex(hx.strip())
+    if len(win) == 8:
+        pages[min(win)] = ("window", b"".join(win[a] for a in sorted(win)))
+    rf = regs_facts(lines)
+    s3 = {"header": head, "verdict": rf["verdict"], "regs": rf, "problem_lines": rf["problem_lines"], "probe": None}
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read a9m3regs_v1 ") and "ILCE-9M3 4.00" in head,
+            "euid": next((ln[5:] for ln in lines if ln.startswith("euid ")), "not read"), "sections": [ln for ln in lines if ln.startswith("== ")],
+            "problems": len(rf["problem_lines"]), "complete": rf["complete"], "s3": s3, "_pages": pages, "_logs": {}}
 
 
 def record_state(mode, rec):
@@ -789,6 +907,11 @@ def known_answer(session, camera):
     session.say("Known-answer read: DeviceInfo.xml equals the 4.00 file (the A7 IV, A7R V and others have the same file: the helper itself checks which camera this is)")
 
 
+CANNED_REGS = ("a9m3read a9m3regs_v1 regs (canned) for ILCE-9M3 4.00; read-only\neuid 0\n== R1 transfer sizes on RAM (test page 0xfe0000)\n"
+               "width 8 from 0xfe0040: moved 8 kept 56 other 0  EXACT\nwidth 4 from 0xfe0040: moved 4 kept 60 other 0  EXACT\n== R2 window register\n"
+               + "".join("reg8 0xe3000470 #%d 0x8000100001080000\n" % k for k in range(1, 7))
+               + "".join("reg4 0xe3000470 #%d 0x01080000\nreg4 0xe3000474 #%d 0x80001000\n" % (k, k) for k in range(1, 4))
+               + "groups 0 matching the window 0\nprobe done\nreg8 0xe3000470 end 0x8000100001080000\nbuffer released\nregs done\n== done\n")
 CANNED_CHECK = ("a9m3read a9m3read_v1 %s for ILCE-9M3 4.00; read-only\n== file /proc/version\nLinux (simulated)\n\n== end 18 bytes\n"
                 "== panel types (3 = 3:2, 2 = 4:3, 1 = 16:9)\npanel rear 3 viewfinder 2\n== summary\nVERDICT READY (canned)\n== done\n")
 
@@ -798,6 +921,15 @@ def run_helper(data):
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_a9m3/emu_a9m3_write.py; here only the session flow is simulated
         text = "readcheck 1 level %s\neuid 0\n== level %s\nDONE: every site holds the target bytes (canned)\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:])
         return text.encode(), "canned"
+    if WHICH == "regs":                             # kit 0.7: helper_a9m3/emu_a9m3_regs.py (needs the firmware image: not in the published kit)
+        try:
+            import emu_a9m3_regs
+        except Exception:
+            return CANNED_REGS.encode(), "canned"
+        r, out = emu_a9m3_regs.run(bytes(data))
+        if r.bad:
+            raise AssertionError("the emulated register probe stopped: %s" % r.bad)
+        return out, "emulated"
     try:
         import emu_a9m3
     except Exception:
@@ -848,10 +980,31 @@ def selftest(lib):
     f = r.get("result", {}).get("s3", {})
     if WHICH in WRITE_STEPS:
         check(f.get("ok") and r["result"]["header_ok"], "normal run: the step's result is read as DONE")
+    elif WHICH == "regs":
+        rf = f.get("regs") or {}
+        check(r["result"]["header_ok"] and r["result"]["complete"] and rf.get("widths") == {"8": "EXACT", "4": "EXACT"} and rf.get("reg8_stable")
+              and len(rf.get("reg4", [])) == 6, "regs: the %s probe's result is read: sizes EXACT on RAM, six stable 8-byte and six 4-byte register reads" % sim.how)
+        if sim.how == "emulated":
+            pf = rf.get("probe") or {}
+            check(rf["reg8_values"] == ["0x050403020f828000"] and pf.get("shown_bank") == reference()["dfe"]["start_up_bank"]
+                  and len(rf["groups"]) == 54 and not rf["matches"] and "LOW word is that bank" in rf["verdict"]
+                  and regs_lines(rf)[0].startswith("REGISTER PROBE (kit 0.7, read-only): the window shows bank 0xf828000"),
+                  "regs: on the stock model the window is the start-up's last bank, the register's low word says so, the image table's 54 groups none matching")
+            check(len(r["result"].get("_pages", {})) == 8 and len(r["result"]["_pages"][0xE3008000][1]) == 0x8000,
+                  "regs: the window (32 KB) and the 7 list pages are kept as files")
+        else:
+            check(rf["reg8_values"] == ["0x8000100001080000"] and "none of the banks" in rf["verdict"], "regs: the canned result (kit 0.6's value, no window) is read")
+        g = regs_facts(["group 0x18ff68c source 0x16ae288 bank 0x0000000080000000", "group end chunks 4 same 4 differ 0 outside 0  MATCH"]
+                       + ["reg8 0xe3000470 #%d 0x8000100001080000" % k for k in range(1, 7)])
+        check("HIGH word gives that bank" in g["verdict"] and g["matches"] == ["0x0000000080000000"],
+              "regs: a defect-list group matching the window with kit 0.6's value reads as the halves swapped")
+        g = regs_facts(["group 0xe254a4 source 0xd94560 bank 0x000000000fa58000", "group end chunks 3 same 3 differ 0 outside 0  MATCH"]
+                       + ["reg8 0xe3000470 #%d 0x8000100001080000" % k for k in range(1, 7)])
+        check("NOT that bank" in g["verdict"], "regs: a matching bank that is neither half reads as 'the register reads back something else'")
     else:
         check(f.get("ready") and not f.get("identity_differs"), "normal run: the %s helper reports a stock 4.00 camera as READY" % sim.how)
         check(f.get("panel") == {"rear": 3, "evf": 2}, "normal run: the panel-type line is read (rear 3 = 3:2, viewfinder 2 = 4:3 on the model)")
-    if sim.how == "emulated":
+    if sim.how == "emulated" and WHICH != "regs":          # (kit 0.7: the register probe has its own checks above)
         check(len(f["coprocessor_sites"]) == len(expected()["cp_sites"]) == 22 and f["avcam_stock"] == 101 and len(f["libmpr_sites"]) == expected()["lm_sites"] == 6,
               "normal run: every coprocessor site (22), 6 libmpr (4 rows, 2 MP4 header heights) and 101 av-cam sites are reported")
         check(f.get("stored_records") == {m: "stock (NTSC)" for m in DESIGN_MODES} and f.get("sensor_state") == "stock",
@@ -1015,6 +1168,12 @@ def panel_lines(panel):
 
 def report(session, facts, which):
     f = facts["s3"]
+    if which == "regs":                              # kit 0.7: the register probe's own report
+        lines = ["A9 III 4.00 regs, %s" % time.strftime("%Y-%m-%d %H:%M:%S"), f["header"]] + regs_lines(f["regs"])
+        session.save_bytes("a9m3_report.txt", ("\n".join(lines) + "\n").encode())
+        for ln in lines[:12] + [x for x in lines[12:] if "MATCH" in x or x.lstrip().startswith(("!!", "DFE memory probe"))]:
+            session.say(ln)
+        return
     if which in WRITE_STEPS:
         lines = ["A9 III 4.00 step %s: %s" % (which, f["what"]), "OUTCOME: %s" % f["outcome"], str(f["outcome_line"])]
         if f.get("timing_variant"):
@@ -1182,6 +1341,10 @@ def main():
                 {False: "no (confirmed)", True: "YES", None: "not sent" if not out.get("library_sent") and not a.remove_only else "UNKNOWN"}[out.get("library_on_camera_after")]))
             if a.which in WRITE_STEPS:
                 print("This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. Whether the power switch alone does is not known on the A9 III (on the A1 it did): keep the camera on between steps.")
+            elif a.which == "regs":
+                print("Nothing on the camera was changed (read-only). If this was the first run, in stills: set the Still/Movie/S&Q dial to Movie")
+                print("(full-frame 4K 24p, as for test6), wait 10 seconds in standby without recording, unplug and replug the USB cable, and run")
+                print("probe_register again. After the second run (Movie), please send the two newest folders in camera_private.")
             else:
                 print("Nothing on the camera was changed. Unplug and replug the USB cable before another run; a cold boot (battery out) clears the result file.")
 

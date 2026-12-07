@@ -1,10 +1,10 @@
 @echo off
-set "VERSION=0.6"
+set "VERSION=0.7"
 title A9 III open gate screen putback - kit %VERSION%
 rem A9 III (firmware 4.00): put back only the screen step (S17).
 rem UNTESTED ON AN A9 III. WRITES into the camera's memory (not firmware, not settings). Every power-on returns it to stock: the power switch, a battery pull or a restart of the camera core (kit 0.5: each restores the camera from its warm-boot image).
 cd /d "%~dp0"
-echo ==== A9 III open gate screen putback, kit %VERSION%: a9m3_apply.py screen-putback (1925064ecbcc); S17 e43a0906 ====
+echo ==== A9 III open gate screen putback, kit %VERSION%: a9m3_apply.py screen-putback (71e73995842a); S17 e43a0906 ====
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause
