@@ -1,9 +1,13 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.7)",
- "version": "0.7",
+ "title": "A9 III open gate (kit 0.8)",
+ "version": "0.8",
  "subtitle": "Firmware 4.00 · memory only: every power-on (power switch or battery) returns the camera to stock",
+ "kit_name": "A9 III open gate test kit",
+ "kit_version": "0.8",
+ "kit_build": "524ba4ccc379b2f59d399da57d8410af",
+ "contributors": "Maximapple, leogenot (macOS layer), gsaintmartin (Linux layer); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -58,11 +62,42 @@
   }
  ],
  "before": [
-  "Kit 0.7: NOTHING TO RUN IN THIS WINDOW FIRST. Kit 0.6 (2026-12-07): W16 refused before writing anything: the front end's window register held a value no list in the firmware writes. Kit 0.7's test is the READ-ONLY launcher probe_register (not in this window): run it in stills, then in Movie standby (unplug and replug in between), and send both folders. The test10 / test11 launchers are gone until its result is known.",
+  "Kit 0.8: run Test12 list copy FIRST (the stock list as a copy: the picture must stay exactly stock), then probe_register (not in this window) in Movie standby without switching off: it must name the copy. Test13 only after that worked, Test14 only after Test13 showed no breaks. Kit 0.7 (2026-12-08) showed the front end takes its 4K list from its own memory at every Movie start, from one table entry: kit 0.8 copies a whole list to unused front-end memory and switches that entry last.",
   "Cold boot the camera (battery out for 10 seconds), then switch it on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M). SteadyShot OFF. USB Connection Mode: Mass Storage (MSC). Keep the camera switched on from the first step to the last.",
   "The actions here are the earlier kits' tests and the open gate itself. Do not run Open gate apply until the front end's window is understood. For every test report the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and whether it restarted (in standby or at REC)."
  ],
  "actions": [
+  {
+   "name": "Test12 list copy",
+   "args": [
+    "test12",
+    "--movie-check"
+   ],
+   "text": "TEST 12 (kit 0.8, run this FIRST; cold boot, SteadyShot OFF): the read-only check, then W18: the STOCK 4K front-end list copied into unused front-end memory (0x0f82b000), checked byte for byte, and only then the 4K modes' table entry pointed at the copy. EXPECTED in Movie: EXACTLY the stock picture. Record 2 s; the closing read-only dump follows, then run probe_register in Movie standby without switching off: its line 'the DFE's last list fetch' must name the COPY. A broken picture or a restart: the front end cannot use the copy. Put back: test12_putback, or switch the camera off."
+  },
+  {
+   "name": "Test12 putback",
+   "args": [
+    "putback-test12"
+   ],
+   "text": "put back test12 (U18): the 4K table entry back to the stock list (coprocessor memory only). Switching the camera off does the same."
+  },
+  {
+   "name": "Test13 tall list",
+   "args": [
+    "test13",
+    "--movie-check"
+   ],
+   "text": "TEST 13 (kit 0.8, only after test12 worked; cold boot, SteadyShot OFF): test6's sensor step (D5), then V18: the TALL 4K front-end list (83 words) copied into unused front-end memory and the table entry pointed at it. EXPECTED in Movie: NO horizontal breaks; a normal 16:9 picture moved UP by about 10 % of its height. Say the colour and whether autofocus works. Record 2 s; the closing dump, then probe_register in Movie standby. Put back: switch the camera off."
+  },
+  {
+   "name": "Test14 tall stage",
+   "args": [
+    "test14",
+    "--movie-check"
+   ],
+   "text": "TEST 14 (kit 0.8, only after test13 showed no breaks; cold boot, SteadyShot OFF): the tall stage (T5), V18 (the tall list as a copy) and DFECore table D (G16). EXPECTED in Movie: the STOCK 16:9 framing over the whole frame, no breaks, REC works (24p / 25p). Record 2 s; the closing dump, then probe_register in Movie standby. Put back: switch the camera off."
+  },
   {
    "name": "Test5 stock layouts",
    "args": [

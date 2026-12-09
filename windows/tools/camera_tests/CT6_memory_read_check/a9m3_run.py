@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
+# For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+# never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """A9 III (ILCE-9M3) firmware 4.00: run one of the two READ-ONLY helper libraries, or one write step, and save what it reports.
 
   python a9m3_run.py check --dry-run | --selftest
@@ -159,9 +164,20 @@ WRITE_STEPS = {
     # has no put back step. Emulated: helper_a9m3/emu_a9m3_win.py (42 cases).
     "W16": ("libJit_a9m3_W16.so", "200e530b540339554c014eef6db66bd0afd64299c0946c12db61c048c1fc8301",
             "write the 4K DFE list dfelist_a9m3_v1 THROUGH THE DFE WINDOW (83 words in 11 runs, guarded; lasts until the camera is switched off)"),
+    # Kit 0.8 (modding/A9M3_PORT.md sections 21-23, work/a9m3_w16v2/W16V2_DESIGN.md): kit 0.7 showed the window register reads 0 and the
+    # DFE copies the 4K list from its OWN memory at every Movie start, from the address in table entry 0xfd3fcc. a9m3copy.c (a9m3copy_v1)
+    # writes a whole 4K list into UNUSED DFE memory 0x0f82b000 (bank 0x0f828000, confirmed by its first 0x2a00 bytes = image 0xff40a0, not
+    # by the register), reads it back, sets the bank register to 0x0f800000, and only then points the entry's first word at the copy.
+    # W18 = the stock list (plumbing check), V18 = the tall list (dfelist_a9m3_v1's 83 words), U18 = the entry put back (RAM only).
+    # Lasts until the camera is switched off. Emulated: helper_a9m3/emu_a9m3_copy.py (48 cases, with the core's own switch 0x332b74).
+    "W18": ("libJit_a9m3_W18.so", "34005110be14236a2cf3f2ce5e0bc117b6a99e321a95efbb368d05f2bdc3fd98",
+            "copy the STOCK 4K DFE list to free DFE memory 0x0f82b000 and switch the 4K table entry to it (plumbing check; lasts until the camera is switched off)"),
+    "V18": ("libJit_a9m3_V18.so", "302a0fb3cbbeeac241064ad9d8cde0e0f1b36e843db2ec4abc8778fd44bf2f49",
+            "copy the TALL 4K DFE list dfelist_a9m3_v1 to free DFE memory 0x0f82b000 and switch the 4K table entry to it (lasts until the camera is switched off)"),
+    "U18": ("libJit_a9m3_U18.so", "bef3e49c61b6ee608ea5297df1ede6174e32e329181e8055b9be604ee4df2744", "switch the 4K table entry back to the stock DFE list (put back for W18 / V18)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records
@@ -621,6 +637,26 @@ RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_record
 # kit 0.5: test7 writes test6's stored records and test9 test3's (both asserted in gen_a9m3.py): their records read as test6 / test3
 
 
+# Kit 0.8: the DFE fetch queue's context 0x1900a4c (work/a9m3_trace/LIST_FETCH.md): 0x1900a70 / 0x1900a78 = the list the DFE last
+# fetched and its count. The register probe already reads page 0x1900000; this names what it holds.
+FETCH_LISTS = {0x0F80DB20: "the stills list (stock)", 0x0F8149A0: "the stock 4K list (Movie, stock)",
+               0x0F82B000: "the kit 0.8 COPY at 0x0f82b000 (W18 / V18 applied and fetched)"}
+
+
+def fetch_facts(pages):
+    pg = pages.get(0x1900000)
+    if not pg or len(pg[1]) < 0xA7C:
+        return None
+    a, n = struct.unpack_from("<I", pg[1], 0xA70)[0], struct.unpack_from("<I", pg[1], 0xA78)[0]
+    return {"list": "%#010x" % a, "count": n, "name": FETCH_LISTS.get(a, "a list this kit does not name")}
+
+
+def fetch_lines(ff):
+    if not ff:
+        return []
+    return ["  the DFE's last list fetch (0x1900a70 / 0x1900a78): %s, %d words: %s" % (ff["list"], ff["count"], ff["name"])]
+
+
 SEEN_KIT06 = 0x8000100001080000                    # kit 0.6's W16 read this at 0xe3000470 (2026-12-06 17:27 UTC, stills, test6's D5 applied)
 WIN_REG_ADDR = 0xE3000470
 
@@ -705,6 +741,7 @@ def regs_lines(f):
             out.append("    group %s bank %s: %d of %d chunks the same%s" % (g["entry"], g["bank"], g["same"], g["chunks"], "  MATCH" if g["match"] else ""))
     out += ["  " + ln for ln in f["guards"]]
     out += ["  " + ln for ln in probe_lines(f.get("probe"))]
+    out += fetch_lines(f.get("fetch"))
     out += ["  " + ln for ln in f["problem_lines"]]
     if not f["complete"]:
         out.append("  !! the result is not complete (no 'regs done' line): the probe stopped part way; what it read is above")
@@ -727,6 +764,7 @@ def regs_result(data):
     if len(win) == 8:
         pages[min(win)] = ("window", b"".join(win[a] for a in sorted(win)))
     rf = regs_facts(lines)
+    rf["fetch"] = fetch_facts(pages)
     s3 = {"header": head, "verdict": rf["verdict"], "regs": rf, "problem_lines": rf["problem_lines"], "probe": None}
     return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read a9m3regs_v1 ") and "ILCE-9M3 4.00" in head,
             "euid": next((ln[5:] for ln in lines if ln.startswith("euid ")), "not read"), "sections": [ln for ln in lines if ln.startswith("== ")],

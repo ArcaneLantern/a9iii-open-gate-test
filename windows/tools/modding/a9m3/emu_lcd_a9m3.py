@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
+# For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+# never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 r"""Emulate the A9 III 4.00 screen layout pieces, stock and with lcdfill_a9m3_v1 / lcdfill_a9m3_v2 applied, in Unicorn on the A9 III's own
 code. (A9 III port, 2026-11-30; made from build/emu_lcd_a7r5.py, build/emu_lcd_a7cr.py and build/emu_lcd_a1m2.py.)
 

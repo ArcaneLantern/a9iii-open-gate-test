@@ -1,10 +1,17 @@
 @echo off
-set "VERSION=0.7"
+rem SPDX-License-Identifier: GPL-3.0-only
+rem Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+rem Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
+rem For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+rem never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
+set "VERSION=0.8"
 title A9 III open gate dump info - kit %VERSION%
 rem A9 III (firmware 4.00): read-only dump of facts for the port (the logs that show a restart, tables, memory map).
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
 cd /d "%~dp0"
 echo ==== A9 III open gate dump info, kit %VERSION%: a9m3_run.py dump; dump 1beef108 ====
+echo A9 III open gate test kit %VERSION% (build 524ba4ccc379b2f59d399da57d8410af) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern
+echo GPL-3.0-only with additional terms (see NOTICE). No warranty: patching a camera is at your own risk.
 if not exist ".venv\Scripts\python.exe" (
   echo Python environment missing: run setup.cmd first.
   pause

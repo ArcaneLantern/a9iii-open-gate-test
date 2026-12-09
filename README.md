@@ -1,11 +1,59 @@
 # Sony A9 III (ILCE-9M3) open gate test kit — firmware 4.00
 
 **UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05), test5 and test6
-(kit 0.4, 2026-12-06), test7, test8 and test9 (kit 0.5, 2026-12-06) and test10 (kit 0.6, 2026-12-06: it wrote nothing, see Kit 0.7)
-have run, on one A9 III; everything else was built from the A9 III's own firmware 4.00 files and checked in emulation only. It is a
-test kit for people who accept that. This is kit 0.7; every launcher shows the kit version when it starts.
+(kit 0.4, 2026-12-06), test7, test8 and test9 (kit 0.5, 2026-12-06), test10 (kit 0.6, 2026-12-06: it wrote nothing, see Kit 0.7)
+and probe_register (kit 0.7, 2026-12-08, read-only) have run, on one A9 III; everything else, kit 0.8's tests included, was built from
+the A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.8;
+every launcher shows the kit version when it starts.
 
-## Kit 0.7 (2026-12-07): read the front end's window before writing to it
+## Kit 0.8 (2026-12-09): the front end's list as a copy, switched on last
+
+**What probe_register showed** (kit 0.7, run 2026-12-08 in stills and in Movie standby, thank you):
+
+- The register that chooses what the front end's window shows **reads 0**, in both states. It cannot be read back, so it cannot be
+  used as a check. (Kit 0.6's value came with test6's step applied.)
+- The window did not move during either run, and it showed none of the parts of the front end's memory the camera fills at start-up.
+- In Movie the camera had asked the front end to fetch the 4K list from **its own memory**, from the address in one table entry
+  of the camera's software. In stills it was the stills list. So the front end takes its list fresh at every Movie start, from an
+  address the camera hands it.
+
+**What 0.8 does.** It never touches a list the front end uses. It writes a whole 4K list into a part of the front end's memory that
+nothing uses, checks it, and only then changes that one table entry to point at it. Until that last 4-byte write the camera is
+exactly stock, and the front end never sees a half-written list. The step finds the right part of the front end's memory by its
+contents (10,752 bytes that the camera copies there at start-up, byte for byte), not by the register. Any doubt before the last
+write: the entry stays as it was, and the step says so. Like everything in this kit it lasts until the camera is switched off.
+
+Four new launchers:
+
+- **`test12_list_copy`**: the **stock** 4K list as the copy. Movie must look **exactly stock**. This proves the route before
+  anything changes. Afterwards, still in Movie standby and **without switching off**, run **`probe_register`** once more: its
+  line `the DFE's last list fetch` must name the kit 0.8 copy at `0x0f82b000`.
+- **`test12_putback`**: the table entry back to the stock list. Switching the camera off does the same.
+- **`test13_tall_list`** (only after test12 worked): test6's sensor step, then the **tall** 4K list (the 83 words of kit 0.6) as
+  the copy. Expected: **no horizontal breaks**, a normal 16:9 picture moved up by about 10 % of its height. Put back: switch off.
+- **`test14_tall_stage`** (only after test13 showed no breaks): the tall stage, the tall list and table D (kit 0.5's test9 in the
+  new form). Expected: the stock 16:9 framing over the whole frame, REC works. Put back: switch off.
+
+The steps were run in emulation against the firmware's own data, 48 checks: clean runs of both lists, a run again (it only checks),
+the other list already in use (refused), a register that ignores the write (nothing written), memory that does not keep the bytes,
+a window that moves before, between and after the writes, every transfer failing, small transfers that move more bytes than asked,
+a camera that is not stock 4.00, and the put back. The camera's own code that picks the 4K list was then run over the result: the
+four 4K modes get the copy, every other mode is unchanged.
+
+**Order of work for 0.8:**
+
+1. Cold boot (battery out for 10 seconds), switch on in **stills**, SteadyShot OFF. **`test12_list_copy`**. Set Movie (full
+   frame, XAVC HS 4K or XAVC S 4K at 24p, or 25p on a PAL camera), look, record 2 seconds; the closing read-only session follows.
+2. Still in Movie standby, without switching off: unplug, replug, **`probe_register`**.
+3. Send both newest folders in camera_private, and say what the picture did. Then switch off.
+4. Only if test12 looked stock and probe_register named the copy: cold boot, **`test13_tall_list`**, then `probe_register` the
+   same way. Then `test14_tall_stage`, if test13 showed no breaks.
+
+Use only full-frame 4K at 24p / 25p while a test is applied: the four 4K modes share the list. The kit's version is still 0.8
+(the version the licence and credit release gave it); every launcher shows it. The earlier tests and the open-gate launchers are
+unchanged; do not run `open_gate_apply` yet.
+
+## Kit 0.7 (2026-12-07, run 2026-12-08, see Kit 0.8): read the front end's window before writing to it
 
 **What test10 showed** (kit 0.6, run 2026-12-06, thank you, and for the photo):
 
@@ -432,3 +480,21 @@ step refuses a camera that holds another sensor step's state; the camera's ident
 (another camera, or another firmware version, is refused).
 
 Licence: GPL-3.0 (see `LICENSE`). Use at your own risk.
+
+## Licence and credit
+
+Copyright (C) 2026 Arcane Lantern — https://github.com/ArcaneLantern
+
+Licensed under the GNU General Public License, version 3 only (GPL-3.0-only), with additional terms under section 7. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+If you use this work, or anything taken from it (code, designs, patch sites and values, helper libraries, findings), including a port to another camera:
+
+- keep the copyright line and the link above, and the LICENSE and NOTICE files;
+- credit **Arcane Lantern** with a link to https://github.com/ArcaneLantern, in your source, your README and where your program shows its legal notices;
+- mark your changes, and don't present this work, or a work based on it, as your own original work or claim copyright in it;
+- keep the licence: a work based on this one stays GPL-3.0-only with the NOTICE terms, so it can't be relicensed (MIT, Apache or closed source);
+- don't use the name Arcane Lantern, or our contributors' names, to promote your work or in its name: "based on Arcane Lantern's work" with the link is the credit to give.
+
+Thank you to Maximapple, leogenot (macOS layer) and gsaintmartin (Linux layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
+
+Contributors keep the copyright in their own contributions (see NOTICE). Not affiliated with Sony. This kit comes with ABSOLUTELY NO WARRANTY; patching a camera is at your own risk.

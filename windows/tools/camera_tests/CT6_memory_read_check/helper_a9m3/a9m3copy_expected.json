@@ -1,0 +1,22 @@
+{
+ "label": "a9m3copy_v1",
+ "design": "dfelist_a9m3_v1",
+ "bank_copy": "0xf828000",
+ "bank_rest": "0xf800000",
+ "fp_len": 10752,
+ "fp_img": "0xff40a0",
+ "fp_sha256": "ceac2420fff615c7d4084f754a0561914af339affd2c270c7cfa5955b4dba746",
+ "target": "0xf82b000",
+ "tgt_win": "0xe300b000",
+ "list_len": 4224,
+ "list_img": "0xfe0a40",
+ "entry": "0xfd3fcc",
+ "entry_old": "0xf8149a0",
+ "entry_new": "0xf82b000",
+ "entry_n": 132,
+ "selftest8": "0xfe0a40",
+ "selftest4": "0xfe0a84",
+ "stock_sha256": "fe0ca26080a32d8d7d35bd47e1369b84893f11b2875de10dcb70a8966ad0106c",
+ "tall_sha256": "443a33302983762597e706fc08270260509401d0c35d631d7a560b41ed5b3414",
+ "tall_words": 83
+}

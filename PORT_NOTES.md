@@ -1,6 +1,50 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-07 (kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-09 (kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8, NOT run; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.8 (2026-12-09)
+
+**Kit 0.7's run (2026-12-08, stills then Movie standby, both complete):** 0xe3000470 reads **0** as 8 bytes and as 4 + 4 bytes in
+both states (no read-back; kit 0.6's `0x8000100001080000` came with D5 applied). The window held a sparse bit map (148 non-zero
+bytes), did not move, and matched none of the 105 list groups. The DFE fetch queue's context 0x1900a4c held, at +0x24 / +0x2c,
+`{0x0f80db20, 0x70}` in stills and `{0x0f8149a0, 0x84}` in Movie; its descriptor 0x1900bb8 was `{0x0f8149a0, 0x0e8a0000, 0,
+0x01010084}`.
+
+**The list fetch (traced in the 4.00 image):** 0x332b74 maps (type 0x6e, mode) to an entry of the 81-entry table 0xfd3e04; the 4K
+modes 0x820 / 0x8c0 / 0x2820 / 0x28c0 all get entry 57 at **0xfd3fcc** = `{0x0f8149a0, 132}`. 0x323bac / 0x323bc0 read `{list,
+count}` through it, 0x8dbd4e queues it in the context above, 0x8dbe7e builds the descriptor, 0x3271ec programs a DFE DMA channel
+(0xe3002000 + 0x80 x ch), and **the DFE copies the list from its own memory** at the address given. 0xfd3fcc is named by one
+instruction only (0x332e16). No code reads a list's contents on the camera core's side. So a changed list must be in DFE memory, but
+the table entry that names it is ordinary coprocessor RAM.
+
+**W18 / V18 / U18 (a9m3copy.c, a9m3copy_v1; one source, `-DSTEP_STOCK` / `-DSTEP_TALL` / `-DSTEP_PUTBACK`):**
+
+- Target **0x0f82b000** (window offset 0x3000 in bank 0x0f828000). The start-up copy fills bank 0x0f828000 only to 0x0f82aa00 (the
+  highest end of any list); no start-up or run-time list and no pointer in the image reaches 0x0f82aa00..0x0f830000. The list is
+  4,224 bytes (132 words of 32 bytes), so it ends at 0x0f82c080.
+- **The bank is confirmed by contents:** window[0..0x2a00] must equal image 0xff40a0 (the start-up source of that bank: 4,724
+  non-zero bytes, unique among the banks; kit 0.7's resting windows match it only at their zero bytes, 6,006 / 5,972 of 10,752).
+- A: the entry is `{0x0f8149a0, 132}` (or `{0x0f82b000, 132}`: verify only), the image's list = 4.00 (kit 0.5's E16 refused),
+  8- and 4-byte read / same-bytes write on RAM with the 64-byte line checked (put back whole if a transfer is wide). B: `{0x0f828000,
+  0}` to 0xe3000470. C: the fingerprint, then the target all zero (or this list, or the other kit list left by a put back). D: two
+  writes (4,096 + 128), each after the fingerprint's first page is checked again, each read back. E: the whole fingerprint and the
+  whole copy again. F: `{0x0f800000, 0}` (the bank `DFE:read` 0x321f44 assumes). G: only then the entry's first word 0x0f8149a0 ->
+  0x0f82b000, one 4-byte write, its 64-byte line re-read before and after. Outcomes: DONE; NOTHING TO DO; nothing is written (A or C
+  failed: the register is set to 0x0f800000 if B ran); NOT DONE (the copy incomplete or the entry write did not take: entry stock);
+  UNDO INCOMPLETE (the window moved during D / E, or the entry's line changed elsewhere: switch off).
+- U18: the entry back to 0x0f8149a0 (RAM only, no DFE access at all).
+- W18 = the stock list (sha256 fe0ca260...), V18 = stock + dfelist_a9m3_v1's 83 words in 48 records (443a3330...).
+- test12 = W18; test13 = D5 + V18; test14 = T5 + V18 + G16; putback-test12 = U18. probe_register now prints the context's list
+  (`the DFE's last list fetch`): after test12 in Movie it must be 0x0f82b000.
+
+**Checked offline:** emu_a9m3_copy.py, 48 / 48 (the cases are listed in its source; the pass rule: every write is one the step may make,
+and the entry changes only after the final verify), then 0x332b74 itself run over the patched RAM: the four 4K modes get `{0x0f82b000,
+132}`, every other mode the same entry as stock. Runner self-test and dry run for W18 / V18 / U18; a9m3_apply.py --selftest for test12,
+test13, test14, putback-test12; the closing session's texts (25 cases); every library rebuilt from the published sources, 41 of 41
+byte for byte. Libraries: W18 38,936 bytes, V18 38,904, U18 14,312 (one packet each).
+
+**Not known until an A9 III runs it:** whether the DFE accepts a list from 0x0f82b000 (test12); whether the bank register write
+lands as {bank, 0} the way the camera's own lists write it (kit 0.6 wrote nothing; the fingerprint catches it if not).
 
 ## Kit 0.7 (2026-12-07)
 

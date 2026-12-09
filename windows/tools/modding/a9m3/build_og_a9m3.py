@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
+# For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+# never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """A9 III 4.00 (a9m3_400) open gate, sensor and first-stage side: designs ogsq_a9m3_v1 / ogh2560_a9m3_v1 / fhband_a9m3_v1 (A9 III port, 2026-11-30).
 
   C:\\Python313\\python.exe -B build\\build_og_a9m3.py [--real-rows | --band] [--stock-pd] [--check]     (needs Unicorn and capstone)

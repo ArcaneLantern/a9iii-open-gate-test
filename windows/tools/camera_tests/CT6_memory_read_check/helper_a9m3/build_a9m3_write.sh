@@ -1,4 +1,9 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
+# Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
+# For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
+# never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # Build the A9 III 4.00 write libraries from the A7 IV helper's source (helper/readcheck.c), with this build's tables and constants
 # (A9 III port, 2026-11-30; made from helper_a7r5/build_a7r5_write.sh). Run gen_a9m3_write.py first.
 # usage: build_a9m3_write.sh        (writes libJit_a9m3_<step>.so into this folder and prints SHA-256, size, step)
@@ -52,5 +57,11 @@ done
 # Kit 0.6: W16 = the 4K DFE list written THROUGH THE WINDOW (a9m3win.c, a9m3win_v1, from gen_a9m3_win.py: register 0xe3000470 set to
 # 0x0f810000 with guards, 11 runs of 64-byte lines, register put back). Its own source, not readcheck.c; emulated by emu_a9m3_win.py.
 "${CC[@]}" -I"$H" "$H/a9m3win.c" "$SEN" -o "$H/libJit_a9m3_W16.so"
+# Kit 0.8: the 4K list as a COPY in free DFE memory 0x0f82b000, switched on by the table entry 0xfd3fcc (a9m3copy.c, a9m3copy_v1,
+# from gen_a9m3_copy.py; work/a9m3_w16v2/W16V2_DESIGN.md): W18 = the stock list, V18 = the tall list, U18 = the entry put back.
+# Emulated by emu_a9m3_copy.py.
+"${CC[@]}" -DSTEP_STOCK -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_W18.so"
+"${CC[@]}" -DSTEP_TALL -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_V18.so"
+"${CC[@]}" -DSTEP_PUTBACK -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_U18.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
