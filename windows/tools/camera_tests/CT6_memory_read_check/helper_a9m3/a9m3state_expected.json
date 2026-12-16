@@ -1,0 +1,69 @@
+{
+ "label": "a9m3state_v1",
+ "build": "60910b28d4128a84d42690b4355bd076",
+ "window": "0xe3008000",
+ "window_length": 32768,
+ "register": "0xe3000470",
+ "cp_lo": "0xc0000",
+ "cp_hi": "0x2800000",
+ "entry": [
+  "0xfd3fcc",
+  "a049810f84000000"
+ ],
+ "bank_table": [
+  "0xfd408c",
+  "0080800f0000810f0080810f0000820f0080820f02030405"
+ ],
+ "test_page": "0xfe0000",
+ "semaphore_table": "0x1be3098",
+ "semaphore_max": "0x81",
+ "sem_window": "0x12",
+ "sem_dma": "0xe",
+ "samples": [
+  8,
+  4,
+  250
+ ],
+ "watch": [
+  [
+   "0x19009d0",
+   176,
+   "dram"
+  ],
+  [
+   "0x13a68d0",
+   32,
+   "power"
+  ],
+  [
+   "0x13a65b0",
+   16,
+   "ticketrow"
+  ],
+  [
+   "0x14b99c0",
+   16,
+   "hold"
+  ],
+  [
+   "0x182e280",
+   160,
+   "edif"
+  ],
+  [
+   "0x1b19aa0",
+   16,
+   "srefresh"
+  ],
+  [
+   "0x1b03130",
+   16,
+   "debug"
+  ]
+ ],
+ "image_values": {
+  "0x13a68e0": 2,
+  "0x13a68e4": 2,
+  "0x14b99c3": 0
+ }
+}

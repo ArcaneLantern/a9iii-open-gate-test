@@ -24,6 +24,10 @@
           there at start-up), each compared with the firmware file's copy: SAME, DIFFERS or NOT READ. No kit had read that memory before:
           the check's part is in the result before it.
 
+  state   (kit 0.10, read-only) whether the front end's memory is awake, whether the camera core holds its locks on the window
+          (semaphores 0x12 and 0x0e), the window register and the window itself (4 KB pages and 8-byte reads), sampled 12 times over
+          about four seconds: python a9m3_run.py state --dry-run | --selftest | --go --firmware-shown 4.00
+
 The read-only libraries only read. Each creates one file, its result, on the camera's RAM disk; this script fetches it. The
 library is written to the camera's service partition, loaded once, and deleted again in the same session.
 
@@ -62,6 +66,12 @@ LEVELS = {"check": 101, "dump": 102, "probe": 103}  # numbers outside the A7 IV 
 # driver's copy lists in coprocessor RAM, and which list's bank the window shows. Run once in stills and once in Movie standby.
 PINS["regs"] = ("libJit_a9m3_regs.so", "a7cc27a36887a6c640b95f60379ea0b57ed883d89db369984eb3ba3f5fabb7d4")      # a9m3regs_v1 (2026-12-07)
 LEVELS["regs"] = 104
+# kit 0.10: the state probe, READ-ONLY (a9m3state.c, modding/A9M3_PORT.md section 29): the front end's memory power (state, tickets, last
+# change), the camera core's two locks on the window (semaphores 0x12 and 0x0e), the EDIF context, the S-Ele counter and the window
+# register, sampled 12 times over about four seconds around a read of the window (4 KB pages and 8-byte reads). Stills, then Movie.
+PINS["state"] = ("libJit_a9m3_state.so", "709d4fbf33182f543ee39612d0fc33ae658d2a2a10b75d6fc6f18cac71c2c19d")    # a9m3state_v1 (2026-12-16)
+LEVELS["state"] = 105
+STATE_BUILD = "60910b28d4128a84d42690b4355bd076"   # the build id a9m3state_v1 prints after its first line
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.
 # Every sensor step (L5, R5, B5, F5, Q5, P5, D5, and kit 0.5's H5 and T5, and their put backs) lists the same 31 stored-record bytes (24
@@ -177,6 +187,9 @@ WRITE_STEPS = {
     "U18": ("libJit_a9m3_U18.so", "bef3e49c61b6ee608ea5297df1ede6174e32e329181e8055b9be604ee4df2744", "switch the 4K table entry back to the stock DFE list (put back for W18 / V18)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
+# kit 0.9 (modding/A9M3_PORT.md section 24): WITHDRAWN. W16 / W18 / V18 write the DFE bank register 0xe3000470; after W18 wrote only that
+# register (2026-12-09) Movie restarted the camera. U18 goes with them. Never sent; --selftest and --dry-run stay, for the records.
+WITHDRAWN_STEPS = ("W16", "W18", "V18", "U18")
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
@@ -520,6 +533,8 @@ def check_result(data):
         return write_result(data)
     if WHICH == "regs":                             # kit 0.7: the register probe has its own lines
         return regs_result(data)
+    if WHICH == "state":                            # kit 0.10: so has the state probe
+        return state_result(data)
     raw_bytes = data
     logs, data = split_logs(data)
     text = data.decode("utf8", "replace")
@@ -771,6 +786,196 @@ def regs_result(data):
             "problems": len(rf["problem_lines"]), "complete": rf["complete"], "s3": s3, "_pages": pages, "_logs": {}}
 
 
+# Kit 0.10: the state probe (a9m3state.c). The words it samples, as the firmware uses them (modding/A9M3_PORT.md sections 26 and 29):
+# changeDramPowerState 0x32520c sets the front end's memory state 0x13a68e4 (0 off, 1 self-refresh, 2 on, 3 on at the 1600 rate) from the
+# ticket counters 0x19009d4 (row 0, four words: state 2) and 0x19009e4 (row 1: state 3), none held: state 1; it keeps the old state in
+# 0x13a68e0, skips the count while byte 0x14b99c3 is 1, and a change passes old << 17 | new << 21 (0x19009d0 holds the last one seen).
+STATE_NAMES = {0: "off", 1: "self-refresh (asleep)", 2: "on", 3: "on at the 1600 rate"}
+STATE_WATCH = {"dram": 0x19009D0, "power": 0x13A68D0, "ticketrow": 0x13A65B0, "hold": 0x14B99C0, "edif": 0x182E280, "srefresh": 0x1B19AA0,
+               "debug": 0x1B03130}
+STATE_SEMS = (("0x12", "the window's lock"), ("0x0e", "the window's DMA channel lock"))
+
+
+def state_sample(s):
+    """One sample's words, decoded (None where the area was not read)."""
+    def w(name, addr, n=4):
+        b = s.get(name)
+        o = addr - STATE_WATCH[name]
+        return int.from_bytes(b[o:o + n], "little") if b is not None and o + n <= len(b) else None
+    last = w("dram", 0x19009D0)
+    return {"now": w("power", 0x13A68E4), "before": w("power", 0x13A68E0), "hold": w("hold", 0x14B99C3, 1),
+            "tickets": [w("dram", 0x19009D4 + 4 * i) for i in range(8)], "last": last,
+            "last_change": None if last is None else ((last >> 17) & 15, (last >> 21) & 15),
+            "fetch": (w("dram", 0x1900A70), w("dram", 0x1900A78)), "lock_ids": (w("edif", 0x182E2B4), w("edif", 0x182E2C0)),
+            "srefresh": w("srefresh", 0x1B19AA0), "debug": w("debug", 0x1B03136, 1), "ticketrow": w("ticketrow", 0x13A65B8)}
+
+
+def state_facts(lines):
+    f = {"widths": {}, "samples": {}, "sems": {}, "reg8": {}, "win8": [], "problem_lines": [ln for ln in lines if ln.startswith("!!")],
+         "build": next((ln[6:].strip() for ln in lines if ln.startswith("build ")), None), "guards": [ln for ln in lines if ln.startswith(("entry ", "banktab "))],
+         "complete": "state done" in lines and "== done" in lines[-3:]}
+    for ln in lines:
+        m = re.match(r"width (\d+)(?: from (0x[0-9a-f]+))?.*?  ?(EXACT|WIDE|SHORT|NOTHING MOVED|OTHER BYTES|FAILED|INCONCLUSIVE|NOT TESTED)", ln)
+        if m:
+            f["widths"][m.group(1)] = m.group(3)
+        m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
+        if m:
+            f["samples"].setdefault(int(m.group(1)), {})[m.group(2)] = bytes.fromhex(m.group(4))
+        m = re.match(r"s(\d+) sem (0x[0-9a-f]+) table (0x[0-9a-f]+) cb (0x[0-9a-f]+)(?: next (0x[0-9a-f]+) prev (0x[0-9a-f]+) inib (0x[0-9a-f]+) count (\d+))?(.*)$", ln)
+        if m:
+            rest = m.group(9)
+            st = "NOT FOLLOWED" if "NOT FOLLOWED" in rest else "NOT READ" if "NOT READ" in rest else "FREE" if "FREE" in rest else "HELD" if "HELD" in rest else "?"
+            f["sems"].setdefault(m.group(2), []).append({"sample": int(m.group(1)), "cb": m.group(4), "count": int(m.group(8)) if m.group(8) else None,
+                                                          "state": st, "waiting": "waiting" in rest})
+        m = re.match(r"s(\d+) reg8 0xe3000470 (?:(0x[0-9a-f]+)|FAILED)", ln)
+        if m:
+            f["reg8"][int(m.group(1))] = m.group(2)
+        m = re.match(r"win8 (0x[0-9a-f]+) (?:(0x[0-9a-f]+)  (SAME|DIFFERS)|FAILED)", ln)
+        if m:
+            f["win8"].append({"address": m.group(1), "value": m.group(2), "state": m.group(3) or "FAILED"})
+    f["decoded"] = {k: state_sample(s) for k, s in sorted(f["samples"].items())}
+    f["probe"] = probe_facts(lines)
+    f["build_problem"] = None if f["build"] == STATE_BUILD else "the library printed build %s, not this kit's %s" % (f["build"], STATE_BUILD)
+    ids = {d["lock_ids"] for d in f["decoded"].values()}
+    f["lock_ids_ok"] = ids == {(0x12, 0x0E)}
+    f["memory"] = state_memory(f["decoded"])
+    f["locks"] = {sid: state_lock(f["sems"].get(sid, []), len(f["decoded"])) for sid, _ in STATE_SEMS}
+    v = [d["srefresh"] for d in f["decoded"].values() if d["srefresh"] is not None]
+    f["srefresh"] = sorted(set(v), key=v.index)
+    f["verdict"] = "front-end memory %s; window lock %s" % (f["memory"]["short"], f["locks"]["0x12"]["short"])
+    return f
+
+
+def state_memory(dec):
+    if not dec:
+        return {"verdict": "NOT READ: no sample", "short": "not read", "states": []}
+    states = [d["now"] for d in dec.values()]
+    held = [k for k, d in dec.items() if any(t for t in d["tickets"] if t)]
+    holds = sorted({d["hold"] for d in dec.values() if d["hold"] is not None})
+    lc = [d["last_change"] for d in dec.values() if d["last_change"]]
+    change = "last change %d -> %d" % lc[-1] if lc else "last change not read"
+    names = lambda s: STATE_NAMES.get(s, "an unknown state %s" % s)
+    if len(set(states)) > 1:
+        seq = ", ".join("%s" % s for s in states)
+        short = "CHANGED during the run (%s)" % seq
+        verdict = "CHANGED during the run: state per sample %s; tickets held in samples %s; %s" % (seq, held or "none", change)
+    elif states[0] == 1:
+        short = "ASLEEP (self-refresh) in every sample"
+        verdict = "ASLEEP: state 1 (self-refresh) in all %d samples, %s; %s" % (len(states), "no ticket held" if not held else "tickets held in samples %s" % held, change)
+    elif states[0] in (2, 3):
+        short = "AWAKE (%s) in every sample" % names(states[0])
+        verdict = "AWAKE: state %d (%s) in all %d samples, tickets held in %d of them; %s" % (states[0], names(states[0]), len(states), len(held), change)
+    else:
+        short = "state %s in every sample" % states[0]
+        verdict = "state %s (%s) in all %d samples; %s" % (states[0], names(states[0]), len(states), change)
+    if 1 in holds:
+        verdict += "; the hold byte 0x14b99c3 is 1 (the state is not computed from the tickets)"
+    return {"verdict": verdict, "short": short, "states": states, "tickets_held_in": held}
+
+
+def state_lock(entries, n):
+    if not entries:
+        return {"verdict": "not read", "short": "not read"}
+    st = [e["state"] for e in entries]
+    if all(s == "FREE" for s in st):
+        v = "FREE in all %d samples" % len(st)
+    elif all(s == "HELD" for s in st):
+        v = "HELD in all %d samples" % len(st)
+    elif all(s == "NOT FOLLOWED" for s in st):
+        v = "not read: the table entry points outside the RAM the probe reads (%s)" % entries[0]["cb"]
+    else:
+        v = "per sample: " + ", ".join("%d %s" % (e["sample"], e["state"]) for e in entries)
+    if any(e["waiting"] for e in entries):
+        v += "; tasks waiting in samples %s" % [e["sample"] for e in entries if e["waiting"]]
+    if len(entries) != n:
+        v += " (%d lines for %d samples)" % (len(entries), n)
+    return {"verdict": v, "short": v.split(";")[0]}
+
+
+def state_lines(f):
+    out = ["STATE PROBE (kit 0.10, read-only): %s" % f["verdict"]]
+    out.append("  front-end memory: %s" % f["memory"]["verdict"])
+    for sid, what in STATE_SEMS:
+        out.append("  semaphore %s (%s): %s" % (sid, what, f["locks"][sid]["verdict"]))
+    d0 = next(iter(f["decoded"].values()), None)
+    if d0:
+        fl, fn = d0["fetch"]
+        out.append("  the DFE's last list fetch: %s, %s words: %s" % ("%#010x" % fl if fl is not None else "?", fn, FETCH_LISTS.get(fl, "a list this kit does not name")))
+        out.append("  EDIF context lock ids: %s%s" % ("/".join("%#x" % x if x is not None else "?" for x in d0["lock_ids"]),
+                                                      " (as the firmware: 0x12 / 0xe)" if f["lock_ids_ok"] else "  !! NOT 0x12 / 0xe in every sample"))
+        out.append("  S-Ele Refresh counter 0x1b19aa0: %s%s; keep-the-log byte 0x1b03136: %s" % (
+            ", ".join("%d" % x for x in f["srefresh"]) or "not read", "  (CHANGED during the run)" if len(f["srefresh"]) > 1 else "", d0["debug"]))
+    r8 = [v for v in f["reg8"].values()]
+    out.append("  window register 0xe3000470 (8 bytes, each sample): %s" % (", ".join(sorted({v or "FAILED" for v in r8})) or "not read"))
+    out.append("  transfer sizes on RAM: %s" % (", ".join("%s bytes %s" % kv for kv in sorted(f["widths"].items())) or "not tested"))
+    if f["win8"]:
+        nd = [e for e in f["win8"] if e["state"] != "SAME"]
+        out.append("  8-byte window reads: %d, %s" % (len(f["win8"]), "all the same as the 4 KB page reads" if not nd else
+                                                         "%d NOT the same as the page reads: %s" % (len(nd), "; ".join("%s %s" % (e["address"], e["state"]) for e in nd[:6]))))
+    else:
+        out.append("  8-byte window reads: not made")
+    out += ["  " + ln for ln in probe_lines(f.get("probe"))[:1]]
+    out += ["  " + ln for ln in f["guards"]]
+    if f["build_problem"]:
+        out.append("  !! " + f["build_problem"])
+    out += ["  " + ln for ln in f["problem_lines"]]
+    if not f["complete"]:
+        out.append("  !! the result is not complete (no 'state done' line): the probe stopped part way; what it read is above")
+    return out
+
+
+def state_result(data):
+    text = data.decode("utf8", "replace")
+    lines = text.split("\n")
+    head = lines[0] if lines else ""
+    pages, win = {}, {}
+    for ln in lines:
+        if ln.startswith("statepage "):
+            _, addr, hx = ln.split(" ", 2)
+            pages[int(addr, 16)] = ("statepage", bytes.fromhex(hx.strip()))
+        elif ln.startswith("dfepage "):
+            _, addr, hx = ln.split(" ", 2)
+            win[int(addr, 16)] = bytes.fromhex(hx.strip())
+    if len(win) == 8:
+        pages[min(win)] = ("window", b"".join(win[a] for a in sorted(win)))
+    sf = state_facts(lines)
+    problems = sf["problem_lines"] + (["!! " + sf["build_problem"]] if sf["build_problem"] else [])
+    s3 = {"header": head, "verdict": sf["verdict"], "state": sf, "problem_lines": problems, "probe": None}
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read a9m3state_v1 ") and "ILCE-9M3 4.00" in head,
+            "euid": next((ln[5:] for ln in lines if ln.startswith("euid ")), "not read"), "sections": [ln for ln in lines if ln.startswith("== ")],
+            "problems": len(problems), "complete": sf["complete"], "s3": s3, "_pages": pages, "_logs": {}}
+
+
+def canned_state():
+    """What the state probe prints, made up for the published kit's self-test (it has no firmware image to emulate with): kit 0.7's
+    stills state (asleep after 2 -> 1, no ticket), both semaphores free, an all-zero window."""
+    hx = lambda n, at=None: "".join("%02x" % b for b in (at or bytes(n)))
+    dram = bytearray(0xB0)
+    dram[0:4] = (0x00250300).to_bytes(4, "little")
+    dram[0xA0:0xA4] = (0x0F80DB20).to_bytes(4, "little")
+    dram[0xA8:0xAC] = (112).to_bytes(4, "little")
+    power = bytearray(0x20)
+    power[0x10:0x18] = bytes.fromhex("0200000001000000")
+    edif = bytearray(0xA0)
+    edif[0x34:0x38], edif[0x40:0x44] = (0x12).to_bytes(4, "little"), (0x0E).to_bytes(4, "little")
+    out = ["a9m3read a9m3state_v1 state (canned) for ILCE-9M3 4.00; read-only", "build " + STATE_BUILD, "euid 0", "== S1 transfer sizes on RAM (test page 0xfe0000)",
+           "width 8 from 0xfe0040: moved 8 kept 56 other 0  EXACT", "width 4 from 0xfe0040: moved 4 kept 60 other 0  EXACT"]
+    for k in range(1, 13):
+        if k == 9:
+            out.append("== S3 window")
+            out += ["probe %#x sha256 %s  DIFFERS from the image copy" % (0xE3008000 + 0x1000 * p, "0" * 64) for p in range(8)]
+            out += ["win8 %#x 0x0000000000000000  SAME as the page read" % (0xE3008000 + 0x1000 * p) for p in range(8)]
+        for name, a, b in (("dram", 0x19009D0, dram), ("power", 0x13A68D0, power), ("ticketrow", 0x13A65B0, bytes(16)), ("hold", 0x14B99C0, bytes(16)),
+                           ("edif", 0x182E280, edif), ("srefresh", 0x1B19AA0, bytes(16)), ("debug", 0x1B03130, bytes(16))):
+            out.append("s%d %s %#x %s" % (k, name, a, hx(len(b), bytes(b))))
+        for sid, cb in ((0x12, 0x1C3A110), (0x0E, 0x1C3A0D0)):
+            out.append("s%d sem %#04x table %#x cb %#x next %#x prev %#x inib 0x1200000 count 1  FREE" % (k, sid, 0x1BE3098 + 4 * (sid - 1), cb, cb, cb))
+        out.append("s%d reg8 0xe3000470 0x0000000000000000" % k)
+    out += ["probe2 %#x sha256 %s" % (0xE3008000 + 0x1000 * p, "0" * 64) for p in range(8)]
+    out += ["probe done", "buffer released", "state done", "== done", ""]
+    return "\n".join(out)
+
+
 def record_state(mode, rec):
     """What one stored record holds at the designs' offsets: stock, applied (L5 and R5 write the same stored-record bytes), test0 (B5),
     test3 (F5), test4 (Q5) or test6 (D5; test5 = P5 writes L5's records, read as applied), and in which timing variant (NTSC 60 Hz / PAL 50 Hz). On this body no byte a design changes differs between the variants: the
@@ -968,6 +1173,15 @@ def run_helper(data):
         if r.bad:
             raise AssertionError("the emulated register probe stopped: %s" % r.bad)
         return out, "emulated"
+    if WHICH == "state":                            # kit 0.10: helper_a9m3/emu_a9m3_state.py (needs the firmware image and kit 0.7's pages)
+        try:
+            import emu_a9m3_state
+        except Exception:
+            return canned_state().encode(), "canned"
+        r, out = emu_a9m3_state.run(bytes(data))
+        if r.bad:
+            raise AssertionError("the emulated state probe stopped: %s" % r.bad)
+        return out, "emulated"
     try:
         import emu_a9m3
     except Exception:
@@ -1039,10 +1253,29 @@ def selftest(lib):
         g = regs_facts(["group 0xe254a4 source 0xd94560 bank 0x000000000fa58000", "group end chunks 3 same 3 differ 0 outside 0  MATCH"]
                        + ["reg8 0xe3000470 #%d 0x8000100001080000" % k for k in range(1, 7)])
         check("NOT that bank" in g["verdict"], "regs: a matching bank that is neither half reads as 'the register reads back something else'")
+    elif WHICH == "state":
+        sf = f.get("state") or {}
+        check(r["result"]["header_ok"] and r["result"]["complete"] and sf.get("widths") == {"8": "EXACT", "4": "EXACT"} and len(sf.get("decoded", {})) == 12
+              and not sf.get("build_problem") and sf.get("lock_ids_ok"), "state: the %s probe's result is read: build id, sizes EXACT on RAM, 12 samples, lock ids 0x12 / 0xe" % sim.how)
+        check(sf["memory"]["verdict"].startswith("ASLEEP: state 1 (self-refresh) in all 12 samples, no ticket held; last change 2 -> 1")
+              and sf["locks"]["0x12"]["verdict"] == sf["locks"]["0x0e"]["verdict"] == "FREE in all 12 samples"
+              and state_lines(sf)[0] == "STATE PROBE (kit 0.10, read-only): front-end memory ASLEEP (self-refresh) in every sample; window lock FREE in all 12 samples",
+              "state: kit 0.7's stills state reads as asleep after 2 -> 1, no ticket, both locks free")
+        check(sf["win8"] and all(e["state"] == "SAME" for e in sf["win8"]), "state: the 8-byte window reads are read, all the same as the page reads")
+        if sim.how == "emulated":
+            check(sorted(r["result"].get("_pages", {})) == sorted([0x13A6000, 0x14B9000, 0x182E000, 0x1900000, 0x1B03000, 0x1B19000, 0x1BE3000, 0x1C3A000, 0xE3008000])
+                  and len(r["result"]["_pages"][0xE3008000][1]) == 0x8000, "state: the 8 state pages and the window (32 KB) are kept as files")
+        dec = {"now": 2, "before": 1, "hold": 0, "tickets": [1] + [0] * 7, "last_change": (1, 2)}
+        check(state_memory({1: dec, 2: dec})["short"] == "AWAKE (on) in every sample", "state: a ticket held and state 2 read as awake")
+        check(state_memory({1: dict(dec, now=1, tickets=[0] * 8), 2: dec})["short"].startswith("CHANGED"), "state: a change between samples is reported")
+        check(state_lock([{"sample": 1, "state": "HELD", "waiting": True, "cb": "0x1"}], 1)["verdict"] == "HELD in all 1 samples; tasks waiting in samples [1]",
+              "state: a held lock with a waiting task is reported")
+        g = state_facts(["a9m3read a9m3state_v1 x", "build 0123", "state done", "== done", ""])
+        check(g["build_problem"] and "0123" in g["build_problem"], "state: a library printing another build id is a problem")
     else:
         check(f.get("ready") and not f.get("identity_differs"), "normal run: the %s helper reports a stock 4.00 camera as READY" % sim.how)
         check(f.get("panel") == {"rear": 3, "evf": 2}, "normal run: the panel-type line is read (rear 3 = 3:2, viewfinder 2 = 4:3 on the model)")
-    if sim.how == "emulated" and WHICH != "regs":          # (kit 0.7: the register probe has its own checks above)
+    if sim.how == "emulated" and WHICH not in ("regs", "state"):          # (kit 0.7 / 0.10: the register and state probes have their own checks above)
         check(len(f["coprocessor_sites"]) == len(expected()["cp_sites"]) == 22 and f["avcam_stock"] == 101 and len(f["libmpr_sites"]) == expected()["lm_sites"] == 6,
               "normal run: every coprocessor site (22), 6 libmpr (4 rows, 2 MP4 header heights) and 101 av-cam sites are reported")
         check(f.get("stored_records") == {m: "stock (NTSC)" for m in DESIGN_MODES} and f.get("sensor_state") == "stock",
@@ -1212,6 +1445,12 @@ def report(session, facts, which):
         for ln in lines[:12] + [x for x in lines[12:] if "MATCH" in x or x.lstrip().startswith(("!!", "DFE memory probe"))]:
             session.say(ln)
         return
+    if which == "state":                             # kit 0.10: the state probe's own report
+        lines = ["A9 III 4.00 state, %s" % time.strftime("%Y-%m-%d %H:%M:%S"), f["header"]] + state_lines(f["state"])
+        session.save_bytes("a9m3_report.txt", ("\n".join(lines) + "\n").encode())
+        for ln in lines:
+            session.say(ln)
+        return
     if which in WRITE_STEPS:
         lines = ["A9 III 4.00 step %s: %s" % (which, f["what"]), "OUTCOME: %s" % f["outcome"], str(f["outcome_line"])]
         if f.get("timing_variant"):
@@ -1338,6 +1577,9 @@ def main():
     ap.add_argument("--firmware-shown")
     ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (%s): it changes the running camera's memory" % ", ".join(WRITE_STEPS))
     a = ap.parse_args()
+    if a.which in WITHDRAWN_STEPS and a.go and not (a.dry_run or a.selftest):
+        raise SystemExit("%s is WITHDRAWN (kit 0.9): %s the front end's bank register 0xe3000470, and after kit 0.8's W18 (2026-12-09) "
+                         "Movie restarted the camera. Nothing was sent." % (a.which, "it goes with W18 / V18, which write" if a.which == "U18" else "it writes"))
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use a9m3_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
     lib = use(a.which)
@@ -1383,6 +1625,10 @@ def main():
                 print("Nothing on the camera was changed (read-only). If this was the first run, in stills: set the Still/Movie/S&Q dial to Movie")
                 print("(full-frame 4K 24p, as for test6), wait 10 seconds in standby without recording, unplug and replug the USB cable, and run")
                 print("probe_register again. After the second run (Movie), please send the two newest folders in camera_private.")
+            elif a.which == "state":
+                print("Nothing on the camera was changed (read-only). If this was the first run, in stills: set the Still/Movie/S&Q dial to Movie")
+                print("(full-frame 4K 24p), wait 10 seconds in standby without recording, unplug and replug the USB cable, and run probe_state")
+                print("again. Please note for each run whether the screen showed the live picture. Then send the two newest folders in camera_private.")
             else:
                 print("Nothing on the camera was changed. Unplug and replug the USB cable before another run; a cold boot (battery out) clears the result file.")
 

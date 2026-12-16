@@ -1,6 +1,57 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-09 (kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8, NOT run; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-16 (kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, not run; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.10 (2026-12-16)
+
+**Offline study after kit 0.8** (read-only, nothing run): every camera-core access to the DFE window 0xe3008000 is made under its
+TOPPERS semaphore 0x12 (the EDIF context at 0x182e298 holds the lock ids: +0x1c = 0x12 window, +0x28 = 0x0e DMA channel); the DFE's
+memory is powered by `changeDramPowerState` (0x32520c): state word 0x13a68e4 (1 self-refresh, 2 on, 3 on at 1600), ticket rows
+0x19009d4 (state 2) and 0x19009e4 (state 3), hold byte 0x14b99c3, last change 0x19009d0 (old << 17 | new << 21). Kit 0.7's pages:
+stills last change 2 -> 1, Movie 3 -> 1, every ticket 0: asleep in both. The edif debug shell reads only the core's UART and starts
+only when the updater-written console flag says so: not reachable by the kit.
+
+**probe_state (a9m3state_v1, `libJit_a9m3_state.so`, 19,232 bytes, SHA-256 `709d4fbf33182f543ee39612d0fc33ae658d2a2a10b75d6fc6f18cac71c2c19d`),
+read-only** (direction-0 transfers only, the buffer mapped read-only, one result file created new):
+
+- S0 guards (the 4K entry 0xfd3fcc, the bank table 0xfd408c) and S1 the 8- / 4-byte transfer test on RAM (kit 0.7's R1);
+- S2 8 samples 250 ms apart, S4 4 more after the window: the words 0x19009d0 (0xb0 bytes), 0x13a68d0 (0x20), 0x13a65b0, 0x14b99c0,
+  the EDIF context 0x182e280 (0xa0), the S-Ele Refresh counter 0x1b19aa0, the keep-log byte page 0x1b03130; semaphores 0x12 and 0x0e
+  through the core's control-block table 0x1be3098 (16-byte block: queue, init block, count; FREE / HELD / waiting; a pointer outside
+  0xc0000..0x2800000 is not followed); the register 0xe3000470 (8 bytes). The first sample also prints the touched pages whole;
+- S3 the window's 8 pages (SHA-256 against the start-up's last bank, the bytes), then 8-byte reads at offset 0, 0x800 and the first
+  non-zero word of each page (only if 8-byte transfers are EXACT), each compared with the page read; S4 ends with the window's hashes
+  again.
+
+The runner (`a9m3_run.py state`) reports the memory state per sample (asleep / awake / changed, tickets, last change, hold byte), the
+two locks, the lock ids, the last list fetch, the S-Ele counter, the register values, the 8-byte reads against the page reads, and
+refuses a result whose build line is not this library's.
+
+**Checked offline:** the generator asserts every address against the 4.00 image (the table's MOVW/MOVT at 0x638cd8, the id limit 0x81,
+the count load at 0x638dc0, the image's state words). Emulation (Unicorn, kit 0.7's real pages from the tester's camera, a model
+control-block table): 68 of 68 checks in 11 cases (stock, memory awake, lock held with a waiter, state changing mid-run, pointers
+outside, 8-byte transfers wide, window moving, a failed page transfer, failed register reads, an empty table, a result already
+present). Every runner self-test passes (46 modes). **Not run on a camera.**
+
+## Kit 0.9 (2026-12-09)
+
+**Kit 0.8's run (2026-12-09 02:29-02:33 UTC, three one-session runs, no dump):**
+
+- test12: check READY; W18 part A passed (entry `{0x0f8149a0, 132}`, the image's list 4.00, the 8- / 4-byte RAM self-test); the
+  register read `0x8000000000000000`; the window had 48 non-zero bytes. Part B wrote `{0x0f828000, 0}`. Part C: **the window did not
+  show bank 0x0f828000's start-up data**, so nothing was written to DFE memory and the entry stayed stock. Part F wrote `{0x0f800000,
+  0}`. Outcome NOTHING WRITTEN. By the tester's report, **Movie then restarted the camera**; the next check was READY (stock).
+- The camera's only changes were those two 8-byte writes to 0xe3000470. Kit 0.6 (W16 refused in part A, before any write) and kit
+  0.7 (read-only) were each followed by a working Movie, so the register write is the likely cause (no dump: not proven).
+- The register read `0x8000100001080000` (0.6, D5 applied), `0` (0.7) and `0x8000000000000000` (0.8). The window has never matched a
+  named bank, and the write did not bring up the expected one. Through the service path the register / window pair does not behave
+  as the camera core's lists see it, yet writing it disturbs Movie start. W18 did not print the window after the switch, so "write
+  ignored" and "bank not as expected" cannot be told apart.
+- test4 (Q5) restarted at Movie again; test4 with K16 froze in Movie and the PC lost the camera (the closing dump cannot run).
+
+**Withdrawn:** test10, test11 (W16), test12, test13, test14 (W18 / V18) and putback-test12 (U18): a9m3_apply.py refuses them, even
+as a dry run; a9m3_run.py refuses `--go` for W16 / W18 / V18 / U18 (their `--selftest` and `--dry-run` stay). test4 `--keep-log` is
+refused. Launchers and app buttons removed. No library changed. The copy route itself is untested: no copy was made.
 
 ## Kit 0.8 (2026-12-09)
 

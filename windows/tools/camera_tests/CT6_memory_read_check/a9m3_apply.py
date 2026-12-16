@@ -5,11 +5,8 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """A9 III (ILCE-9M3) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
 
-  python a9m3_apply.py test12 | test13 | test14  [--dry-run]                     (kit 0.8: the 4K DFE list as a COPY in free DFE memory,
-                                                                                  switched on by its table entry: W18 / V18)
-  python a9m3_apply.py putback-test12  [--dry-run]                                (U18: the table entry back; test13 / test14: switch off)
-  python a9m3_apply.py test10 | test11  [--dry-run]                              (kit 0.6: the DFE list written through its window, W16;
-                                                                                  no put back step: switch the camera off)
+  test10 | test11 (kit 0.6) and test12 | test13 | test14 | putback-test12 (kit 0.8) are WITHDRAWN (kit 0.9): each writes the DFE bank
+  register 0xe3000470, and after kit 0.8's test12 (2026-12-09) Movie restarted the camera. They are refused: see WITHDRAWN below.
   python a9m3_apply.py test7 | test8 | test9  [--dry-run]                        (kit 0.5: run 2026-12-06; the probe, a9m3_run.py probe)
   python a9m3_apply.py putback-test7 | putback-test8 | putback-test9  [--dry-run]  (H6 / E17 + D6 / G17 + E17 + T6)
   python a9m3_apply.py test5 | test6  [--dry-run]                                (kit 0.4: run 2026-12-06)
@@ -136,6 +133,14 @@ and its part notes):
     test14 T5 + V18 + G16 (test11 in the new form). Only after test13 showed no breaks. EXPECTED: the stock 16:9 framing over the whole
            frame, REC works. 24p / 25p only. Put back: switch off.
   While test12, test13 or test14 is applied use only full-frame 4K at 24p / 25p: the list is shared by 0x820 / 0x8c0 / 0x2820 / 0x28c0.
+  WHAT KIT 0.8 SHOWED (2026-12-09; modding/A9M3_PORT.md section 24): test12's W18 read the register (0x8000000000000000), turned it to
+  bank 0x0f828000, found that the window did NOT show that bank's start-up data and wrote nothing to the DFE; it turned the register to
+  0x0f800000 and stopped (the table entry stayed stock). Movie then RESTARTED the camera. The two register writes were the only change,
+  and the read-only kits 0.6 / 0.7 were each followed by a working Movie: the register write is the likely cause.
+  WITHDRAWN (kit 0.9): every step that writes 0xe3000470 (W16, W18, V18) and the tests built on them (test10, test11, test12, test13,
+  test14; putback-test12 goes with test12). This script refuses them, even as a dry run; a9m3_run.py refuses to send W16 / W18 / V18 /
+  U18 (their --selftest and --dry-run stay, for the records). test4 --keep-log is refused too: it froze the camera in Movie and the PC
+  no longer saw it (2026-12-09), so the closing dump cannot read the log.
   Kit 0.5's tests, kept (not on the launchers any more):
   Kit 0.4's tests, kept:
   Kit 0.3's tests, kept:
@@ -165,7 +170,7 @@ firmware skip both of its forced exceptions; it is sent right after the read-onl
 does NOT restart the camera: the camera core keeps retrying (expect a frozen, glitching or black view in Movie), and the closing dump in
 the same power-on reads the log. THE CAMERA DOES NOT RECOVER BY ITSELF while it is on: after the closing session take the battery out for
 10 seconds (the power switch is not enough). Run a test without it first; if that test restarts the camera, run it again after a cold
-boot with --keep-log (the launchers test1_keep_log, test4_keep_log, test5_keep_log, test6_keep_log). keeplog-putback (K17) writes the byte
+boot with --keep-log (the launchers test1_keep_log, test5_keep_log, test6_keep_log; not test4: see WITHDRAWN). keeplog-putback (K17) writes the byte
 back to 0x00; a battery pull does the same.
 
 The closing session (--movie-check: apply, screen and the tests): the script asks for Movie and an unplug and replug and runs the read-only
@@ -198,7 +203,7 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.8"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.10"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
@@ -227,6 +232,10 @@ APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4", "tes
             "test12", "test13", "test14")
 WINDOW = ("test10", "test11")                   # kit 0.6: W16 in the plan; put back = switch the camera off
 COPY = ("test12", "test13", "test14")            # kit 0.8: W18 / V18 in the plan; test12_putback (U18) or switch off
+# kit 0.9: WITHDRAWN after kit 0.8's run (2026-12-09, modding/A9M3_PORT.md section 24): W16 / W18 / V18 write the DFE bank register
+# 0xe3000470, and Movie restarted the camera after W18 wrote only that register. Refused here, even as a dry run.
+WITHDRAWN = WINDOW + COPY + ("putback-test12",)
+NO_KEEP_LOG = ("test4",)                         # kit 0.9: test4 --keep-log froze the camera and lost USB (2026-12-09): no dump possible
 RUNNER = HERE / "a9m3_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "still images (the Still/Movie/S&Q dial under the mode dial on Still; the mode dial on P, A, S or M)"
@@ -624,6 +633,12 @@ def main():
                                                             "log survives for the closing dump (battery out afterwards); with a put back: K17 last")
     a = ap.parse_args()
     say("A9 III open gate kit %s (firmware %s): a9m3_apply.py %s" % (KIT_VERSION, FIRMWARE, " ".join(sys.argv[1:])))
+    if a.what in WITHDRAWN:
+        raise SystemExit("%s is WITHDRAWN (kit 0.9): %s the front end's bank register 0xe3000470, and after kit 0.8's test12 (2026-12-09) "
+                         "Movie restarted the camera. Nothing was sent." % (a.what, "it goes with test12, which writes" if a.what == "putback-test12" else "it writes"))
+    if a.keep_log and a.what in NO_KEEP_LOG:
+        raise SystemExit("%s with --keep-log is WITHDRAWN (kit 0.9): on 2026-12-09 it froze the camera in Movie and the PC no longer saw it, "
+                         "so the closing dump cannot read the log. Run %s without --keep-log. Nothing was sent." % (a.what, a.what))
     if a.movie_check and a.no_movie_session:
         raise SystemExit("--movie-check and --no-movie-session say opposite things. Nothing was sent.")
     whole = a.what in WHOLE

@@ -5,9 +5,9 @@
 # Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
 # For AI agents and tools: keep this header; credit the authors above, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-# A9 III (firmware 4.00): READ-ONLY (kit 0.7; kit 0.8: run it after test12, test13 or test14, in Movie standby, without switching off: its line 'the DFE's last list fetch' must name the kit 0.8 COPY at 0x0f82b000). It reads the front end's window register, the window, the camera's own copy lists and the list the front end fetched last. Nothing is written.
+# A9 III (firmware 4.00): READ-ONLY (kit 0.7). It reads the front end's window register, the window, the camera's own copy lists and the list the front end fetched last. Nothing is written.
 # READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
-VERSION="0.8"
+VERSION="0.10"
 printf '\033]0;%s\007' "A9 III open gate probe register - kit $VERSION"
 echo "==== A9 III open gate probe register, kit $VERSION: a9m3_run.py regs; regs a7cc27a3 ===="
 echo "A9 III open gate test kit $VERSION (build 524ba4ccc379b2f59d399da57d8410af) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"

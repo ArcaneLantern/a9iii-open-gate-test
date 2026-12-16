@@ -2,11 +2,74 @@
 
 **UNTESTED as a whole.** Only test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05), test5 and test6
 (kit 0.4, 2026-12-06), test7, test8 and test9 (kit 0.5, 2026-12-06), test10 (kit 0.6, 2026-12-06: it wrote nothing, see Kit 0.7)
-and probe_register (kit 0.7, 2026-12-08, read-only) have run, on one A9 III; everything else, kit 0.8's tests included, was built from
-the A9 III's own firmware 4.00 files and checked in emulation only. It is a test kit for people who accept that. This is kit 0.8;
-every launcher shows the kit version when it starts.
+probe_register (kit 0.7, 2026-12-08, read-only) and test12 (kit 0.8, 2026-12-09: it wrote nothing to the front end, then the camera
+restarted in Movie, see Kit 0.9) have run, on one A9 III; everything else was built from the A9 III's own firmware 4.00 files and
+checked in emulation only. It is a test kit for people who accept that. This is kit 0.10; every launcher shows the kit version when
+it starts.
 
-## Kit 0.8 (2026-12-09): the front end's list as a copy, switched on last
+## Kit 0.10 (2026-12-16): one read-only probe: is the front end's memory awake, and is its window in use?
+
+**Why.** After kit 0.8 we went through the camera's own software offline (nothing was run on a camera). Two findings matter:
+
+- The camera core uses the front end's window only while it holds one of its own locks, and the front end's memory only answers
+  while it is awake. Kit 0.7's pages from your camera say the front end's memory was **asleep** (self-refresh) in stills and in Movie
+  standby, with nothing holding it awake. That would explain why the window has never shown what the camera's lists put there.
+- The camera's built-in debug shell cannot be reached by the kit: it listens only on an internal serial port, and it is off in a
+  normal start.
+
+**What 0.10 does.** One new launcher, **`probe_state`** (in the app: **State probe**). It is **read-only**: it writes nothing in the
+camera's memory, settings or firmware. Over about four seconds it reads, 12 times:
+
+- the front end's memory power state (asleep, awake, or awake at the higher rate), the counts that hold it awake, and its last
+  change;
+- the camera core's two locks on the window: free or held, and whether anything is waiting for them;
+- the window register (8 bytes, as kit 0.7 did).
+
+Between those samples it reads the 32 KB behind the window, twice, and some single 8-byte words of it (only if 8-byte transfers are
+exact on ordinary memory), to see whether a small read shows the same as a page read.
+
+**Order of work:**
+
+1. Cold boot (battery out for 10 seconds). Switch on in stills (the Still/Movie/S&Q dial on Still; P, A, S or M). USB Connection
+   Mode: Mass Storage (MSC). Connect the USB cable.
+2. Run `probe_state` (`windows\probe_state.cmd`, `macos/probe_state.command` or `linux/probe_state.sh`). Enter the firmware version
+   shown in the camera's menu (4.00).
+3. Without switching off: set the dial to Movie (full-frame 4K 24p), wait 10 seconds in standby **without recording**, unplug and
+   replug the USB cable, and run `probe_state` again.
+4. For each run, note whether the screen showed the live picture.
+5. Send the two newest folders in `windows/camera_private` (from the app: the log export).
+
+It only reads, as `probe_register` did. If the camera stops or restarts anyway: take the battery out for 10 seconds, switch on in
+stills, run `dump_info`, and send that folder too.
+
+Everything else is unchanged from kit 0.9, byte for byte: kit 0.8's tests stay withdrawn. Please do not run `open_gate_apply`.
+
+## Kit 0.9 (2026-12-09): kit 0.8's tests withdrawn; nothing new to run
+
+**What kit 0.8 showed** (run 2026-12-09, thank you):
+
+- **test12** read the register that chooses what the front end's window shows, set it to the part of the front end's memory it
+  wanted, and checked the window's contents first, as designed. The window did **not** show the expected start-up data, so the step
+  **copied nothing** and left the table entry stock. It set the register back and stopped. The camera then **restarted when Movie
+  was set**. The two writes to that register were the only change. Kits 0.6 and 0.7 only read it, and Movie worked after both. So
+  the register write is the likely cause. The camera came back stock (the next check said READY).
+- **test4** restarted in Movie, as on 2026-12-05. **test4_keep_log** froze the camera in Movie and the computer no longer saw it,
+  so the closing dump could not read the log. A battery pull is the way out.
+
+**What 0.9 changes:**
+
+- The launchers `test12_list_copy`, `test12_putback`, `test13_tall_list`, `test14_tall_stage` and `test4_keep_log` are gone, and so
+  are the app's Test 12, Put back Test 12, Test 13 and Test 14 buttons.
+- `a9m3_apply.py` refuses test10 to test14 and putback-test12 (every test that writes that register), even as a dry run, and refuses
+  test4 with `--keep-log`. `a9m3_run.py` refuses to send the steps W16, W18, V18 and U18.
+- Everything else is unchanged, byte for byte: every step program, the read-only check, the dump and `probe_register`.
+
+There is nothing new to run in this kit. If you ran test4_keep_log and have not yet taken the battery out, do that now (10 seconds).
+Please do not run `open_gate_apply`.
+
+## Kit 0.8 (2026-12-09, run 2026-12-09, withdrawn in 0.9): the front end's list as a copy, switched on last
+
+(The launchers named below were removed in kit 0.9: see Kit 0.9.)
 
 **What probe_register showed** (kit 0.7, run 2026-12-08 in stills and in Movie standby, thank you):
 
@@ -234,7 +297,7 @@ rate, a photo, the clip, and whether it **restarted** (and when: in standby or a
 - Every step program that changes the sensor was rebuilt: each now also checks, before it writes, that no other sensor test's bytes are
   in place, and refuses if any are. The encoder, output-size and screen programs are byte for byte the same as in 0.3, and so is the
   read-only check program; the dump program changed.
-- **Optional: keep the log** (`--keep-log`; launchers `test5_keep_log`, `test6_keep_log`, `test4_keep_log`, `test1_keep_log`, and the
+- **Optional: keep the log** (`--keep-log`; launchers `test5_keep_log`, `test6_keep_log`, `test1_keep_log` (`test4_keep_log` was removed in kit 0.9), and the
   app's **Keep the log (tests)** box). When the camera core refuses a mode it forces a restart, and the restart wipes the log lines
   that say which stage refused and why. A new step program, **K16**, changes **one byte** of the camera core's memory so that it
   skips its two forced restarts (the one after a refused mode and its watchdog's). It is sent right after the read-only check, before
@@ -258,8 +321,8 @@ rate, a photo, the clip, and whether it **restarted** (and when: in standby or a
 5. **Cold boot**, and record 2 seconds of the **same scene from the same tripod position** with the stock camera, to compare the framing.
 6. Send **both dumps** (the newest folders in `windows/camera_private`, or the app's Export logs) and the clips.
 7. **Only if test5 or test6 restarted the camera:** cold boot, run the same test again with its `_keep_log` launcher (or the app's box
-   ticked), note what the screen does in Movie, let the dump run, then **take the battery out for 10 seconds**. If you have time
-   afterwards, `test4_keep_log` the same way (test4 restarted on 2026-12-05; its log was lost). Send those dumps too.
+   ticked), note what the screen does in Movie, let the dump run, then **take the battery out for 10 seconds**. Send those dumps too.
+   (Kit 0.4 also asked for `test4_keep_log`; it froze the camera on 2026-12-09 and was removed in kit 0.9.)
 
 **For each test, please report:** the framing (squeezed, moved up, or as stock), the **colour** (purple or normal), whether **autofocus**
 works, the **format and frame rate** (24p / 25p / 30p; XAVC HS or XAVC S), a **photo** of the rear screen, the 2-second clip, and whether
@@ -394,7 +457,7 @@ that does not end in DONE or NOTHING TO DO. If a run stops at its second step sa
 session, cold boot and run it again with `--replug` added (one connection per step, with an unplug and replug between, after a saved
 READY check).
 
-## Order of work (kit 0.2; for kit 0.7 see "Kit 0.7" at the top: probe_register in stills and in Movie, before anything below)
+## Order of work (kit 0.2; for kit 0.10 see "Kit 0.10" at the top: probe_state in stills and in Movie, before anything below)
 
 1. **`check_readonly`**: reads only. It must end in `VERDICT READY`. It also prints `panel types: rear N (...), viewfinder N (...)`;
    expected is `rear 3 (3:2), viewfinder 2 (4:3)`.
