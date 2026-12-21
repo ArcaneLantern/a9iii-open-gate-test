@@ -7,7 +7,7 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # A9 III (firmware 4.00): read-only dump of facts for the port (the logs that show a restart, tables, memory map).
 # READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
-VERSION="0.10"
+VERSION="0.11"
 printf '\033]0;%s\007' "A9 III open gate dump info - kit $VERSION"
 echo "==== A9 III open gate dump info, kit $VERSION: a9m3_run.py dump; dump 1beef108 ===="
 echo "A9 III open gate test kit $VERSION (build 524ba4ccc379b2f59d399da57d8410af) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"

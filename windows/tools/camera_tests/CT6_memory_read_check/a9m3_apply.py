@@ -5,6 +5,7 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """A9 III (ILCE-9M3) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
 
+  python a9m3_apply.py test15 | test16  [--dry-run]                              (kit 0.11: the Movie record set; put back = switch off)
   test10 | test11 (kit 0.6) and test12 | test13 | test14 | putback-test12 (kit 0.8) are WITHDRAWN (kit 0.9): each writes the DFE bank
   register 0xe3000470, and after kit 0.8's test12 (2026-12-09) Movie restarted the camera. They are refused: see WITHDRAWN below.
   python a9m3_apply.py test7 | test8 | test9  [--dry-run]                        (kit 0.5: run 2026-12-06; the probe, a9m3_run.py probe)
@@ -141,6 +142,22 @@ and its part notes):
   test14; putback-test12 goes with test12). This script refuses them, even as a dry run; a9m3_run.py refuses to send W16 / W18 / V18 /
   U18 (their --selftest and --dry-run stay, for the records). test4 --keep-log is refused too: it froze the camera in Movie and the PC
   no longer saw it (2026-12-09), so the closing dump cannot read the log.
+  WHAT KIT 0.10 SHOWED (2026-12-16; modding/A9M3_PORT.md section 30): probe_state found the front end's memory ASLEEP (self-refresh) in
+  stills and in Movie standby, and the window's locks free: the camera core wakes that memory only while it sends its own lists, so no
+  read or write of the window from the USB session can be trusted. The Movie-entry trace (section 31) found that at every Movie entry
+  the camera core sends small register record sets of its own into the front end, from its own memory; the last one (mode code 0x6f's
+  closing set, 19 records) goes after the 4K list. KIT 0.11 (work/a9m3_recset/RECSET_DESIGN.md, section 32) writes nothing near the
+  front end:
+    C16 / X16  (the level 16 code) write a longer closing set of 44 records (25 extra, then the 19 stock ones) into camera-core memory
+           that is unused after start-up (the firmware image's start-up copy of the Super 35 list 0x0f8266e0, 0xff2780..0xff2d20), then,
+           LAST, one switch word (struct 0xfcc0c0 word 1: 0xfcc770 -> 0xff2780). Until that last 4-byte write the camera is exactly
+           stock. At the next Movie entry the camera core sends the longer set itself, with its own locks and timing. C16 = the control
+           (the 4K list's own values), X16 = dfelist_a9m3_v1's 83 full-height values. No put back step: switch the camera off.
+    test15 C16 alone. EXPECTED: Movie looks EXACTLY stock. Then probe_state in Movie standby, without switching off: its line "the
+           closing record set queued last" must say 44 records (stock: 19): the proof that the camera core sent the longer set.
+    test16 D5 + X16: test6's full-height read-out, and the 4K list's 83 values at full height sent by the camera core. EXPECTED: NO
+           horizontal breaks; a normal 16:9 picture moved UP by about 10 % of its height. Only after test15 worked. Put back: switch off.
+  While test15 or test16 is applied use only full-frame 4K at 24p / 25p: the set belongs to mode code 0x6f, which other formats may use.
   Kit 0.5's tests, kept (not on the launchers any more):
   Kit 0.4's tests, kept:
   Kit 0.3's tests, kept:
@@ -203,7 +220,7 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.10"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.11"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
@@ -224,14 +241,18 @@ STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", 
          # kit 0.8: the 4K DFE list as a COPY in unused DFE memory 0x0f82b000, switched on by the 4K table entry (a9m3copy_v1): test12 =
          # the stock list alone (plumbing), test13 = test6 + the tall list, test14 = the tall stage + the tall list + DFECore table D.
          # U18 puts the entry back (test12's put back); after test13 / test14 switch the camera off (U18 would leave the sensor step).
-         "test12": ("W18",), "test13": ("D5", "V18"), "test14": ("T5", "V18", "G16"), "putback-test12": ("U18",)}
+         "test12": ("W18",), "test13": ("D5", "V18"), "test14": ("T5", "V18", "G16"), "putback-test12": ("U18",),
+         # kit 0.11: the Movie closing record set grown to 44 records (recset4k_a9m3_v1 / recsettall_a9m3_v1): test15 = the control
+         # alone, test16 = test6's sensor step + the full-height values. No put back: switch the camera off.
+         "test15": ("C16",), "test16": ("D5", "X16")}
 PUTBACKS = ("putback", "putback-test0", "putback-test3", "putback-test4", "putback-test5", "putback-test6", "putback-test7", "putback-test8",
             "putback-test9", "putback-test12")
 WHOLE = ("apply", "putback")
 APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11",
-            "test12", "test13", "test14")
+            "test12", "test13", "test14", "test15", "test16")
 WINDOW = ("test10", "test11")                   # kit 0.6: W16 in the plan; put back = switch the camera off
 COPY = ("test12", "test13", "test14")            # kit 0.8: W18 / V18 in the plan; test12_putback (U18) or switch off
+RECSET = ("test15", "test16")                    # kit 0.11: C16 / X16 in the plan; put back = switch the camera off
 # kit 0.9: WITHDRAWN after kit 0.8's run (2026-12-09, modding/A9M3_PORT.md section 24): W16 / W18 / V18 write the DFE bank register
 # 0xe3000470, and Movie restarted the camera after W18 wrote only that register. Refused here, even as a dry run.
 WITHDRAWN = WINDOW + COPY + ("putback-test12",)
@@ -340,9 +361,9 @@ def movie_session(what, keep_log=False):
     say("       Look at the rear screen for ten seconds and remember it: a normal picture, or anything odd (a band, lines, colours, a")
     say("       black screen for a moment)? Compare the framing with what the test's text above says to expect.")
     say(">>> 3. Plug the USB cable in again, still in Movie (if the camera asks which USB mode, choose Mass Storage / MSC).")
-    if what in WINDOW + COPY:
+    if what in WINDOW + COPY + RECSET:
         say(">>> Do NOT switch the camera off: every power-on removes the patch (%s included), and it would hide whether the camera"
-            % ("W16" if what in WINDOW else "the DFE list copy"))
+            % ("W16" if what in WINDOW else "the DFE list copy" if what in COPY else "the record set"))
         say("    restarted by itself.")
     elif what not in POWER_CYCLE:
         say(">>> Do NOT switch the camera off: that removes the patch, and it would hide whether the camera restarted by itself.")
@@ -412,9 +433,9 @@ def movie_session(what, keep_log=False):
     if what == "test2" or state.endswith("(R5)"):
         say("(After test2 or --real-rows the read-only check counts the two picture records as OTHER and says NOT READY: that is")
         say(" expected, they hold that step's bytes; the report names the design.)")
-    if what in ("test6", "test7", "test8", "test10", "test13") or state.startswith(("test6", "test7")):
+    if what in ("test6", "test7", "test8", "test10", "test13", "test16") or state.startswith(("test6", "test7")):
         say("(After %s the read-only check counts the phase-detect row and the two phase-detect layouts as OTHER and says NOT READY:" % what)
-        if what in ("test10", "test13"):
+        if what in ("test10", "test13", "test16"):
             say(" that is expected, they hold 0x5002's bytes; the report names them test6 (D5), %s's sensor step. To put it back:" % what)
             say(" switch the camera off (it puts back the sensor step and the DFE list together).)")
         else:
@@ -429,6 +450,8 @@ def movie_session(what, keep_log=False):
         say("(This read-only session does not read the DFE window: W16's own result, above, read back every line it wrote.)")
     if what in COPY:
         say("(This read-only session does not read which list the DFE fetched: probe_register does, below.)")
+    if what in RECSET:
+        say("(This read-only session does not read the closing record set: probe_state does, below.)")
     for ln in a9m3_run.log_state_lines(decoded.get("log_state")):
         say(ln)
     if keep_log:
@@ -443,6 +466,14 @@ def movie_session(what, keep_log=False):
         say("  in again and run probe_register (the same launcher as kit 0.7). Its line 'the DFE's last list fetch' must name the kit 0.8")
         say("  COPY at 0x0f82b000. If it names the stock 4K list instead, the DFE did not take the copy: report it.")
         say("  Then " + ("test12_putback, or switch the camera off." if what == "test12" else "switch the camera off: that puts %s back." % what))
+        say("!" * 78)
+        return
+    if what in RECSET:
+        say("!" * 78)
+        say("ONE MORE READ-ONLY RUN, the proof for kit 0.11: still in MOVIE standby and WITHOUT switching the camera off, unplug USB, plug it")
+        say("  in again and run probe_state (the same launcher as kit 0.10). Its line 'the closing record set queued last' must say 44")
+        say("  records: the camera core sent the longer set. 19 records: it sent its stock set (report it; the step itself said DONE).")
+        say("  Then switch the camera off: that puts %s back." % what)
         say("!" * 78)
         return
     say(">>> Unplug USB now." + (" When you have finished, switch the camera off: that puts %s back." % what if what in WINDOW else ""))
@@ -584,6 +615,11 @@ def one_session_apply(what, plan, shown, applying):
         say("  so the DFE keeps the stock list (an unused copy may stay in unused DFE memory until power-off). UNDO INCOMPLETE: something")
         say("  in the DFE's memory may not be as it was. Either way: do NOT set Movie.")
         say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough: every power-on copies the stock lists again).")
+    if n and plan[n - 1] in ("C16", "X16"):                       # kit 0.11: the record-set step's own lines say what it left
+        say("%s (the Movie record set) did not finish: its lines above say why. NOTHING WRITTEN, or NOT DONE (every word it wrote put back," % plan[n - 1])
+        say("  the switch word first): the camera core keeps its stock set. UNDO INCOMPLETE: some words may not be as they were. Either way:")
+        say("  do NOT set Movie.")
+        say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough: every power-on reloads the camera core).")
     if n and plan[n - 1] == "U18":
         say("U18 (the table entry back) did not finish: its lines above say why. Do NOT set Movie.")
         say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough).")
@@ -725,6 +761,20 @@ def main():
                 say("  Run test13 only after test12 worked (picture stock, probe_register named the copy).")
             if a.what == "test14":
                 say("  Run test14 only after test13 showed NO horizontal breaks.")
+        if a.what in RECSET:
+            say("  Kit 0.10 (2026-12-16) showed the front end's memory asleep in stills and in Movie standby: no write through its window can be")
+            say("  trusted. Kit 0.11 writes nothing near the front end. At every Movie entry the camera core itself sends small register record")
+            say("  sets into the front end; the last one (19 records) goes after the 4K list. %s gives that last set 25 more records, BEFORE its"
+                % ("C16" if a.what == "test15" else "X16"))
+            say("  own 19, in camera-core memory that is unused after start-up, and then, LAST, points one word at the longer set. Until that last")
+            say("  4-byte write the camera is exactly stock. The camera core then sends the records itself, with its own locks and timing. It")
+            say("  lasts until the camera is switched off. The set belongs to the 4K Movie mode code: use only full-frame 4K at 24p / 25p while")
+            say("  it is applied.")
+            if a.what == "test15":
+                say("  test15 sends the 4K list's OWN values: Movie must look exactly stock. probe_state afterwards shows whether the camera core")
+                say("  sent the longer set.")
+            if a.what == "test16":
+                say("  Run test16 only after test15 worked (picture stock, no restart, probe_state said 44 records).")
         if a.what in ("apply", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9"):
             say("  On 2026-12-06 test6 held and recorded at the full sensor height (purple, with horizontal breaks) and test5 restarted at REC:")
             say("  the DFE, between the sensor and the picture records, kept the 4K mode's own set-up. test7 (one sensor byte: the colour lead),")
@@ -758,7 +808,7 @@ def main():
     say("Every power-on (the power switch, a battery pull, a restart) returns the camera to stock (kit 0.5's kernel logs): so KEEP THE")
     say("CAMERA SWITCHED ON from now until the script says it is finished.")
     if a.what in ("apply", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11",
-                  "test12", "test13", "test14"):
+                  "test12", "test13", "test14", "test15", "test16"):
         say("SteadyShot: set it to OFF for every test (and say so in your report if you also try Active).")
         say("Before you go on: %s, a charged battery," % STILL)
         say("and a camera that was cold booted and has not been in Movie or S&Q since. (If it starts in Movie: set the dial to Still,")
@@ -832,6 +882,20 @@ def main():
         say("  Then record 2 seconds. The closing session (dump) follows, then probe_register (it asks for it).")
         say("  Please report: the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and any restart.")
         say("  To put it back: %s." % ("test12_putback, or switch the camera off" if a.what == "test12" else "SWITCH THE CAMERA OFF (a battery pull does the same)"))
+    if a.what in RECSET:
+        say("%s: %s applied. Set MOVIE (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame, SteadyShot OFF; note which format and frame" % (a.what, " + ".join(steps)))
+        say("  rate you use), look at the rear screen and compare the framing with the stock view of the same scene (tripod):")
+        if a.what == "test15":
+            say("  EXPECTED: EXACTLY the stock picture (the extra records carry the 4K list's own values). Anything else (breaks, a band, colour,")
+            say("  a restart, a black or frozen view) means the camera core or the front end cannot take the longer set: report it, switch off.")
+        else:
+            say("  EXPECTED if the front end takes the values: NO horizontal breaks; a normal 16:9 picture moved UP by about 10 % of its height,")
+            say("  at the stock scale (test6's picture without the breaks). Breaks as in test6: report it (probe_state says whether the set was sent).")
+            say("  Say whether the colour is normal or purple, and whether AUTOFOCUS works (half-press, near and far).")
+        say("  A restart, or a frozen or black view: the set was refused (the closing dump reads why; a restart puts the camera back to stock).")
+        say("  Then record 2 seconds. The closing session (dump) follows, then probe_state (it asks for it).")
+        say("  Please report: the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and any restart.")
+        say("  To put it back: SWITCH THE CAMERA OFF (there is no put back launcher for %s; a battery pull does the same)." % a.what)
     if a.what == "putback-test12":
         say("putback-test12: the 4K table entry points at the stock list again (from the next Movie start). The unused copy stays in unused")
         say("  DFE memory until the camera is switched off; nothing reads it.")
@@ -929,7 +993,7 @@ def main():
             say("  stay stock, and De-Squeeze Display stays off.")
         else:
             say("While a test is applied use only full-frame 4K at 24p (23.98p), or 25p on a PAL camera; %s before anything else."
-                % ("switch the camera off" if a.what in WINDOW + ("test13", "test14") else "run test12_putback (or switch the camera off)"
+                % ("switch the camera off" if a.what in WINDOW + RECSET + ("test13", "test14") else "run test12_putback (or switch the camera off)"
                    if a.what == "test12" else "put it back (or cold boot)"))
         say("If the camera stops or restarts later: do NOT pull the battery or switch it off. Replug USB and run dump_info (it reads the logs")
         say("  that say why), then send camera_private.")

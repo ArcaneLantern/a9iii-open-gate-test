@@ -30,6 +30,11 @@ helper_a7r5/emu_a7r5_write.py (the A7R V kit's) with this camera's models and st
     onto the DFE's memory (the start-up's bank or the 4K list's), which E16 must never touch;
     G16/G17 (dfecore_a9m3_v1): DFECore table D rows 18 / 19 in the image and their three RAM copies, as the start-up fill computes them,
     one word masked (its other half, the frame period, kept);
+  - (kit 0.11) C16 (recset4k_a9m3_v1, the control) and X16 (recsettall_a9m3_v1): the Movie closing record set (mode code 0x6f) grown
+    to 44 records in the image's dead copy of DFE list 0x0f8266e0, switched on by struct 0xfcc0c0 word 1, the LAST site; level 16
+    only (put back = switch the camera off): apply, again, the order of the line writes (the switch's line last), the build line,
+    every guard, foreign bytes, lost writes (the undo in reverse order: the switch first), each against the other, and next to the
+    other words steps; that the camera core then stages the longer set is work/a9m3_recset/emu_recset.py's part;
 Cases per library: apply on stock, apply again (nothing to do), put back (byte for byte), a site holding foreign bytes, a lost write
 (undo), a guard wrong. Safety: the other kits' libraries of the same steps write nothing on an A9 III (the A7R V kit's among them).
 """
@@ -526,6 +531,91 @@ def main():
     mem = Mem(image)                                       # before a movie mode has run its size set-up the table is zero
     r, t = go(lib("L16"), mem, {})
     ok(not r.bad and r.n_writes == 0, "L16 with the size table still zero (no movie mode has run): nothing is written")
+    # kit 0.11: C16 / X16, the Movie closing record set grown to 44 records (recset4k_a9m3_v1 / recsettall_a9m3_v1): level 16 only, every
+    # site a word of the loaded image, the switch word (struct 0xfcc0c0 word 1) the LAST site, an undo in reverse order
+    rs_des = {"C16": design("recset4k_a9m3_v1"), "X16": design("recsettall_a9m3_v1")}
+    rs_allowed = {k: {int(x["ram_address"], 16) + j: (o, n) for x in d["sites"] for j, (o, n) in enumerate(zip(bytes.fromhex(x["old"]), bytes.fromhex(x["new"])))}
+                  for k, d in rs_des.items()}
+    SWITCH_LINE, AREA = 0xFCC0C0, (0xFF2780, 0xFF2D40)
+
+    def logged(mem):
+        log, orig = [], mem.write
+
+        def w(a, data):
+            log.append(a)
+            orig(a, data)
+        mem.write = w
+        return log
+
+    def rs_state(mem, k):
+        vals = [(mem.read(a, 1)[0], pr) for a, pr in rs_allowed[k].items()]
+        return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
+    for k, d in rs_des.items():
+        al, n_sites, build = rs_allowed[k], len(d["sites"]), d["build_id"]
+        line_of = [int(x["ram_address"], 16) & ~63 for x in d["sites"]]
+        assert int(d["sites"][-1]["ram_address"], 16) == SWITCH_LINE + 4 and line_of.count(SWITCH_LINE) == 1
+        mem = words_mem()
+        assert rs_state(mem, k) == "stock", "the model does not hold the design's stock words"
+        before = mem.snapshot()
+        log = logged(mem)
+        r, t = go(lib(k), mem, al)
+        ok(not r.bad and "DONE" in t and rs_state(mem, k) == "new" and changed_only(mem, before, al) and r.n_writes == n_sites,
+           f"{k} ({d['design']}) on the model: {n_sites} words new ({n_sites - 1} descriptor and record words, then the switch), nothing else changed")
+        ok(log == line_of and log[-1] == SWITCH_LINE and all(AREA[0] <= a < AREA[1] for a in log[:-1]),
+           f"{k}: the lines are written in the design's order, every one in the borrowed area {AREA[0]:#x}..{AREA[1]:#x} but the LAST, the switch's line {SWITCH_LINE:#x}")
+        ok(("== level 16: apply the words of %s\nbuild %s\n" % (d["design"], build)) in t,
+           f"{k}: the library prints its design, then 'build {build}' on the next line")
+        del mem.write
+        r, t = go(lib(k), mem, al)
+        ok(not r.bad and "NOTHING TO DO" in t and r.n_writes == 0, f"{k} again: nothing to do")
+        mem = words_mem(None)
+        r, t = go(lib(k), mem, al)
+        ok(not r.bad and "DONE" in t and rs_state(mem, k) == "new", f"{k} with no DFE window in the model (a transfer there would stop the run): done")
+        bad_guard = None
+        for g in d["guards"]:
+            mem = words_mem()
+            ga = int(g["ram_address"], 16)
+            mem.write(ga, bytes([mem.read(ga, 1)[0] ^ 1]))
+            r, t = go(lib(k), mem, al)
+            if r.bad or r.n_writes:
+                bad_guard = ga
+                break
+        ok(bad_guard is None, f"{k} with any one of its {len(d['guards'])} guards wrong: nothing is written")
+        for what, a, v in (("the descriptor's first word", int(d["sites"][0]["ram_address"], 16), b"\x5a" * 4),
+                           ("a record word in the middle", int(d["sites"][n_sites // 2]["ram_address"], 16), b"\x5a" * 4),
+                           ("the switch word (another address, 0xfcc9d4)", SWITCH_LINE + 4, struct.pack("<I", 0xFCC9D4))):
+            mem = words_mem()
+            mem.write(a, v)
+            r, t = go(lib(k), mem, al)
+            ok(not r.bad and r.n_writes == 0, f"{k} with {what} holding other bytes: nothing is written")
+        for lose, what in ((1, "the first line write"), (n_sites // 2, "a line write in the middle"), (n_sites, "the switch's line write (the last)")):
+            mem = words_mem()
+            before = mem.snapshot()
+            log = logged(mem)
+            r, t = go(lib(k), mem, al, lose=lose)
+            undo = log[lose - 1:]
+            ok(not r.bad and "NOT DONE" in t and rs_state(mem, k) == "stock" and changed_only(mem, before, {})
+               and undo == line_of[:lose][::-1],
+               f"{k} with {what} lost: everything put back byte for byte, in reverse order ({'the switch first' if lose == n_sites else 'from the lost word back'})")
+    for a_, b_ in (("C16", "X16"), ("X16", "C16")):
+        mem = words_mem()
+        r, t = go(lib(a_), mem, rs_allowed[a_])
+        snap = mem.snapshot()
+        r2, t2 = go(lib(b_), mem, rs_allowed[b_])
+        ok(not r.bad and "DONE" in t and not r2.bad and r2.n_writes == 0 and mem.snapshot() == snap and rs_state(mem, a_) == "new",
+           f"{b_} on {a_}'s state: nothing is written, {a_}'s state stays whole (switch the camera off between them)")
+    for other, oname in (("E16", "dfelist_a9m3_v2"), ("K16", "keeplog_a9m3_v1"), ("L16", "outsz2560_a9m3_v1"), ("G16", "dfecore_a9m3_v1"),
+                         ("S16", "lcdfill_a9m3_v1")):
+        ow = {int(x["ram_address"], 16) + j: (o, n) for x in design(oname)["sites"] for j, (o, n) in
+              enumerate(zip(bytes.fromhex(x["old"]), bytes.fromhex(x["new"]))) if bytes.fromhex(x.get("mask", "ffffffff"))[j]}
+        for k in rs_des:
+            mem = words_mem()
+            r, t = go(lib(other), mem, ow)
+            before = mem.snapshot()
+            r2, t2 = go(lib(k), mem, rs_allowed[k])
+            r3, t3 = go(lib(other), mem, ow)
+            ok(not r.bad and "DONE" in t and not r2.bad and "DONE" in t2 and changed_only(mem, before, rs_allowed[k]) and not r3.bad
+               and "NOTHING TO DO" in t3, f"{other} then {k}: both done, {k} changed only its own words, {other} still applied")
     for label, path in (("A7R V kit L16 (outsz2560_a7r5_v1)", HERE.parent / "helper_a7r5/libJit_a7r5_L16.so"),
                         ("A7R V kit S16 (lcdfill_a7r5_v1)", HERE.parent / "helper_a7r5/libJit_a7r5_S16.so"),
                         ("A7CR kit L16 (outsz2560_a7cr_v1)", HERE.parent / "helper_a7cr/libJit_a7cr_L16.so"),

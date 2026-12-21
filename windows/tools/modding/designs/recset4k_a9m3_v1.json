@@ -1,0 +1,2714 @@
+{
+ "build": "a9m3_400",
+ "kind": "ram_words",
+ "design": "recset4k_a9m3_v1",
+ "build_id": "c09876742aa196d38751a8918af65de8",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "about": "A9 III 4.00, Movie (mode code 0x6f): the camera core places 25 extra DFE register records itself at every Movie entry, in the closing record set (set [1]) BEFORE its 19 stock records: written after the 4K list and before the units' release. Buffer = the dead start-up image copy of list 0x0f8266e0 (drive modes 0xb21 / 0xbc1), descriptor at 0xff2780 {0xff27a0, 0x580 bytes, 44 records}; switch = struct 0xfcc0c0 word 1 0xfcc770 -> 0xff2780, written last. Nothing in the DFE's memory, window or bank register is written by the kit. RAM only: every power-on undoes it. Control: the extra records carry the 4K list's own values for the 83 registers dfelist_a9m3_v1 changes (no DFE value changes in a 4K movie mode).",
+ "derived_from": {
+  "design": "dfelist_a9m3_v1",
+  "sha256": "d57e3c6eabb709d50d24b1fba6a1c1ae3589ced7c950e4176253ae769e16d622"
+ },
+ "order": "sites in this order: descriptor and buffer first, the switch word LAST (readcheck.c pass 2 writes in list order); undo must take the switch first (WORDS_UNDO_REVERSE)",
+ "records": {
+  "extra": 25,
+  "stock": 19,
+  "total": 44,
+  "bytes": 1408,
+  "descriptor": "0xff2780",
+  "buffer": "0xff27a0",
+  "registers": [
+   {
+    "reg": "a1.0:88",
+    "stock": "01490062",
+    "tall": "01490074"
+   },
+   {
+    "reg": "a1.0:c8",
+    "stock": "01490d89",
+    "tall": "01491011"
+   },
+   {
+    "reg": "ab.0:46",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "ab.0:c6",
+    "stock": "02ff0c5f",
+    "tall": "02ff0eb1"
+   },
+   {
+    "reg": "af.0:eb",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "af.1:2b",
+    "stock": "00000d7f",
+    "tall": "00001007"
+   },
+   {
+    "reg": "ae.0:8b",
+    "stock": "0000002f",
+    "tall": "00000038"
+   },
+   {
+    "reg": "ae.0:a3",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "ae.0:ab",
+    "stock": "0000005e",
+    "tall": "00000070"
+   },
+   {
+    "reg": "ae.0:bb",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "ae.0:d3",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "ae.0:ea",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "ae.0:eb",
+    "stock": "000000bf",
+    "tall": "000000e3"
+   },
+   {
+    "reg": "ae.0:f3",
+    "stock": "0000005f",
+    "tall": "00000071"
+   },
+   {
+    "reg": "a1.1:88",
+    "stock": "00c006c4",
+    "tall": "00e406c4"
+   },
+   {
+    "reg": "a1.1:89",
+    "stock": "000000c0",
+    "tall": "000000e4"
+   },
+   {
+    "reg": "a1.1:8d",
+    "stock": "00bf06c2",
+    "tall": "00e306c2"
+   },
+   {
+    "reg": "a1.1:91",
+    "stock": "00bf06c2",
+    "tall": "00e306c2"
+   },
+   {
+    "reg": "a1.2:88",
+    "stock": "030006c3",
+    "tall": "039006c3"
+   },
+   {
+    "reg": "a1.2:89",
+    "stock": "00000300",
+    "tall": "00000390"
+   },
+   {
+    "reg": "a1.2:8d",
+    "stock": "02ff06c2",
+    "tall": "038f06c2"
+   },
+   {
+    "reg": "a1.2:91",
+    "stock": "02ff06c2",
+    "tall": "038f06c2"
+   },
+   {
+    "reg": "a1.2:08",
+    "stock": "00c006c4",
+    "tall": "00e406c4"
+   },
+   {
+    "reg": "a1.2:09",
+    "stock": "000000c0",
+    "tall": "000000e4"
+   },
+   {
+    "reg": "a1.2:0d",
+    "stock": "00bf06c2",
+    "tall": "00e306c2"
+   },
+   {
+    "reg": "a1.2:11",
+    "stock": "00bf06c2",
+    "tall": "00e306c2"
+   },
+   {
+    "reg": "a1.3:08",
+    "stock": "030006c3",
+    "tall": "039006c3"
+   },
+   {
+    "reg": "a1.3:09",
+    "stock": "00000300",
+    "tall": "00000390"
+   },
+   {
+    "reg": "a1.3:0d",
+    "stock": "02ff06c2",
+    "tall": "038f06c2"
+   },
+   {
+    "reg": "a1.3:11",
+    "stock": "02ff06c2",
+    "tall": "038f06c2"
+   },
+   {
+    "reg": "a0.0:c4",
+    "stock": "0071005f",
+    "tall": "00710071"
+   },
+   {
+    "reg": "a2.0:88",
+    "stock": "0029005f",
+    "tall": "00290071"
+   },
+   {
+    "reg": "a2.0:8c",
+    "stock": "0fbf0000",
+    "tall": "12b30000"
+   },
+   {
+    "reg": "a2.0:8f",
+    "stock": "0fbf0000",
+    "tall": "12b30000"
+   },
+   {
+    "reg": "a2.0:a9",
+    "stock": "00000fc0",
+    "tall": "000012b4"
+   },
+   {
+    "reg": "a2.0:ad",
+    "stock": "00010400",
+    "tall": "00020800"
+   },
+   {
+    "reg": "a2.0:ae",
+    "stock": "0bff0d7f",
+    "tall": "0bff1007"
+   },
+   {
+    "reg": "a2.0:af",
+    "stock": "17ff0d7e",
+    "tall": "17ff1006"
+   },
+   {
+    "reg": "a2.0:b0",
+    "stock": "0bff0d7f",
+    "tall": "0bff1007"
+   },
+   {
+    "reg": "a2.2:88",
+    "stock": "03920d86",
+    "tall": "0392100e"
+   },
+   {
+    "reg": "a2.2:8b",
+    "stock": "02ff0d7f",
+    "tall": "02ff1007"
+   },
+   {
+    "reg": "a2.2:8d",
+    "stock": "02ff0d7f",
+    "tall": "02ff1007"
+   },
+   {
+    "reg": "a2.2:8f",
+    "stock": "02fc0d7f",
+    "tall": "02fc1007"
+   },
+   {
+    "reg": "a2.2:98",
+    "stock": "038f0d86",
+    "tall": "038f100e"
+   },
+   {
+    "reg": "a2.2:99",
+    "stock": "038a0d86",
+    "tall": "038a100e"
+   },
+   {
+    "reg": "a2.2:9a",
+    "stock": "03560d80",
+    "tall": "03561008"
+   },
+   {
+    "reg": "a2.2:9b",
+    "stock": "03400d7f",
+    "tall": "03401007"
+   },
+   {
+    "reg": "a2.2:c1",
+    "stock": "00000144",
+    "tall": "00000000"
+   },
+   {
+    "reg": "a2.2:c4",
+    "stock": "0d7f0000",
+    "tall": "10070000"
+   },
+   {
+    "reg": "a2.2:cb",
+    "stock": "03010d7f",
+    "tall": "03011007"
+   },
+   {
+    "reg": "a2.2:ad",
+    "stock": "02fc0d7f",
+    "tall": "02fc1007"
+   },
+   {
+    "reg": "a8.1:d1",
+    "stock": "0d5a0001",
+    "tall": "0fe20001"
+   },
+   {
+    "reg": "a8.2:02",
+    "stock": "0d801800",
+    "tall": "10081800"
+   },
+   {
+    "reg": "a8.2:05",
+    "stock": "0d801800",
+    "tall": "10081800"
+   },
+   {
+    "reg": "a2.1:88",
+    "stock": "01c80061",
+    "tall": "01c80073"
+   },
+   {
+    "reg": "a2.1:8b",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "a2.1:8d",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "a2.1:8f",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "a2.1:98",
+    "stock": "01c40061",
+    "tall": "01c40073"
+   },
+   {
+    "reg": "a2.1:99",
+    "stock": "01bf0061",
+    "tall": "01bf0073"
+   },
+   {
+    "reg": "a2.1:9a",
+    "stock": "01bb0061",
+    "tall": "01bb0073"
+   },
+   {
+    "reg": "a3.0:08",
+    "stock": "03db0de0",
+    "tall": "03db107a"
+   },
+   {
+    "reg": "a3.0:0b",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "a3.0:0c",
+    "stock": "00000060",
+    "tall": "00000072"
+   },
+   {
+    "reg": "a3.0:0d",
+    "stock": "02ff0ddf",
+    "tall": "02ff1079"
+   },
+   {
+    "reg": "a3.0:0f",
+    "stock": "017f005f",
+    "tall": "017f0071"
+   },
+   {
+    "reg": "a3.0:10",
+    "stock": "00000060",
+    "tall": "00000072"
+   },
+   {
+    "reg": "a3.0:11",
+    "stock": "02ff0ddf",
+    "tall": "02ff1079"
+   },
+   {
+    "reg": "a3.0:88",
+    "stock": "015c0ddf",
+    "tall": "015c1079"
+   },
+   {
+    "reg": "a3.0:8b",
+    "stock": "0069005f",
+    "tall": "00690071"
+   },
+   {
+    "reg": "a3.0:8c",
+    "stock": "000a0060",
+    "tall": "000a0072"
+   },
+   {
+    "reg": "a3.0:8d",
+    "stock": "00690ddf",
+    "tall": "00691079"
+   },
+   {
+    "reg": "a3.0:8f",
+    "stock": "0039005f",
+    "tall": "00390071"
+   },
+   {
+    "reg": "a3.0:90",
+    "stock": "000a0060",
+    "tall": "000a0072"
+   },
+   {
+    "reg": "a3.0:91",
+    "stock": "00690ddf",
+    "tall": "00691079"
+   },
+   {
+    "reg": "a3.0:98",
+    "stock": "0dde005e",
+    "tall": "10780070"
+   },
+   {
+    "reg": "a5.0:83",
+    "stock": "0d7f0024",
+    "tall": "10070024"
+   },
+   {
+    "reg": "a5.0:85",
+    "stock": "0d7f0024",
+    "tall": "10070024"
+   },
+   {
+    "reg": "a5.0:89",
+    "stock": "0d7f0024",
+    "tall": "10070024"
+   },
+   {
+    "reg": "a5.0:8b",
+    "stock": "0d7f0024",
+    "tall": "10070024"
+   },
+   {
+    "reg": "a5.0:8d",
+    "stock": "0d5f0044",
+    "tall": "0fe70044"
+   },
+   {
+    "reg": "a6.1:05",
+    "stock": "005f0002",
+    "tall": "00710002"
+   },
+   {
+    "reg": "a8.0:82",
+    "stock": "0d801800",
+    "tall": "10081800"
+   }
+  ]
+ },
+ "sites": [
+  {
+   "ram_address": "0xff2780",
+   "old": "02030405",
+   "new": "a027ff00",
+   "note": "descriptor"
+  },
+  {
+   "ram_address": "0xff2784",
+   "old": "0c0d3f80",
+   "new": "80050000",
+   "note": "descriptor"
+  },
+  {
+   "ram_address": "0xff2788",
+   "old": "00000000",
+   "new": "2c000000",
+   "note": "descriptor"
+  },
+  {
+   "ram_address": "0xff27a0",
+   "old": "0e111215",
+   "new": "88c80000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27a4",
+   "old": "161b3f80",
+   "new": "000003a1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27a8",
+   "old": "00000000",
+   "new": "62004901",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27ac",
+   "old": "e3d30300",
+   "new": "890d4901",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27b4",
+   "old": "972a0400",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27c0",
+   "old": "08091011",
+   "new": "46c60000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27c4",
+   "old": "12883fa1",
+   "new": "000003ab",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27c8",
+   "old": "370e7b00",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27cc",
+   "old": "7b000000",
+   "new": "5f0cff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27d0",
+   "old": "02040000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27d8",
+   "old": "02000600",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27dc",
+   "old": "44004901",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27e0",
+   "old": "89909192",
+   "new": "eb000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27e4",
+   "old": "c8c93fa1",
+   "new": "000001af",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27e8",
+   "old": "49010000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27ec",
+   "old": "03040000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27f0",
+   "old": "00000c00",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27f4",
+   "old": "63006c00",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27f8",
+   "old": "51094901",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff27fc",
+   "old": "49010000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2800",
+   "old": "d0d1d200",
+   "new": "2b000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2804",
+   "old": "000007a1",
+   "new": "000041af",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2808",
+   "old": "03040000",
+   "new": "7f0d0000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff280c",
+   "old": "00000c00",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2810",
+   "old": "63006c00",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2820",
+   "old": "80820000",
+   "new": "8ba3abbb",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2824",
+   "old": "000043a0",
+   "new": "d3ea3fae",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2828",
+   "old": "01010000",
+   "new": "2f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff282c",
+   "old": "01000000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2830",
+   "old": "00000000",
+   "new": "5e000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2834",
+   "old": "00000000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2838",
+   "old": "00000000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff283c",
+   "old": "00000000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2840",
+   "old": "0004060a",
+   "new": "ebf30000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2844",
+   "old": "40463fab",
+   "new": "000003ae",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2848",
+   "old": "01000000",
+   "new": "bf000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff284c",
+   "old": "01000000",
+   "new": "5f000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2850",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2854",
+   "old": "11000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2858",
+   "old": "00010000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff285c",
+   "old": "41007f01",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2860",
+   "old": "474a4b4c",
+   "new": "88898d91",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2864",
+   "old": "4dc03fab",
+   "new": "00004fa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2868",
+   "old": "7f010000",
+   "new": "c406c000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff286c",
+   "old": "0008000c",
+   "new": "c0000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2870",
+   "old": "00100014",
+   "new": "c206bf00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2874",
+   "old": "00040008",
+   "new": "c206bf00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2878",
+   "old": "000c0010",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff287c",
+   "old": "00010000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2880",
+   "old": "c6c7cacb",
+   "new": "88898d91",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2884",
+   "old": "cccd3fab",
+   "new": "0809bfa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2888",
+   "old": "81080f02",
+   "new": "c3060003",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff288c",
+   "old": "0f020000",
+   "new": "00030000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2890",
+   "old": "0008000c",
+   "new": "c206ff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2894",
+   "old": "00100014",
+   "new": "c206ff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2898",
+   "old": "00040008",
+   "new": "c406c000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff289c",
+   "old": "000c0010",
+   "new": "c0000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28a0",
+   "old": "c0c5c8c9",
+   "new": "0d110000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28a4",
+   "old": "cacb7fab",
+   "new": "000083a1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28a8",
+   "old": "00010000",
+   "new": "c206bf00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28ac",
+   "old": "4f7b0400",
+   "new": "c206bf00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28b0",
+   "old": "00020004",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28b4",
+   "old": "00080010",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28b8",
+   "old": "00040008",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28bc",
+   "old": "000c0010",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28c0",
+   "old": "f0000000",
+   "new": "08090d11",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28c4",
+   "old": "000041ab",
+   "new": "0000cfa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28c8",
+   "old": "02000000",
+   "new": "c3060003",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28cc",
+   "old": "00000000",
+   "new": "00030000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28d0",
+   "old": "00000000",
+   "new": "c206ff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28d4",
+   "old": "00000000",
+   "new": "c206ff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28e0",
+   "old": "01000000",
+   "new": "c4000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28e4",
+   "old": "000001ab",
+   "new": "000001a0",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff28e8",
+   "old": "01000000",
+   "new": "5f007100",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2900",
+   "old": "e5e9eaeb",
+   "new": "888c8fa9",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2904",
+   "old": "eced3faf",
+   "new": "adae3fa2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2908",
+   "old": "00001800",
+   "new": "5f002900",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff290c",
+   "old": "000c0000",
+   "new": "0000bf0f",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2910",
+   "old": "00000000",
+   "new": "0000bf0f",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2914",
+   "old": "41000000",
+   "new": "c00f0000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2918",
+   "old": "00000000",
+   "new": "00040100",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff291c",
+   "old": "00000000",
+   "new": "7f0dff0b",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2920",
+   "old": "eeeff0f1",
+   "new": "afb00000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2924",
+   "old": "00000faf",
+   "new": "000003a2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2928",
+   "old": "00000000",
+   "new": "7e0dff17",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff292c",
+   "old": "00000000",
+   "new": "7f0dff0b",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2940",
+   "old": "25292a2b",
+   "new": "888b8d8f",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2944",
+   "old": "2c2d7faf",
+   "new": "9899bfa2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2948",
+   "old": "00001800",
+   "new": "860d9203",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff294c",
+   "old": "80100000",
+   "new": "7f0dff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2950",
+   "old": "04000000",
+   "new": "7f0dff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2954",
+   "old": "47090000",
+   "new": "7f0dfc02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2958",
+   "old": "00000000",
+   "new": "860d8f03",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff295c",
+   "old": "00000000",
+   "new": "860d8a03",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2960",
+   "old": "2e2f3031",
+   "new": "9a9bc1c4",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2964",
+   "old": "32337faf",
+   "new": "cbadbfa2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2968",
+   "old": "00000000",
+   "new": "800d5603",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff296c",
+   "old": "00000000",
+   "new": "7f0d4003",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2970",
+   "old": "00000000",
+   "new": "44010000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2974",
+   "old": "00000000",
+   "new": "00007f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2978",
+   "old": "40080000",
+   "new": "7f0d0103",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff297c",
+   "old": "00000000",
+   "new": "7f0dfc02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2980",
+   "old": "3c3d3e3f",
+   "new": "d1000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2984",
+   "old": "00004faf",
+   "new": "000041a8",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2988",
+   "old": "00000000",
+   "new": "01005a0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2990",
+   "old": "40080000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29a0",
+   "old": "85898a8b",
+   "new": "02050000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29a4",
+   "old": "8d8e3fae",
+   "new": "000083a8",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29a8",
+   "old": "00003050",
+   "new": "0018800d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29ac",
+   "old": "000c0000",
+   "new": "0018800d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29b4",
+   "old": "20000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29b8",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29c0",
+   "old": "8f909192",
+   "new": "888b8d8f",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29c4",
+   "old": "939c3fae",
+   "new": "98997fa2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29c8",
+   "old": "00000000",
+   "new": "6100c801",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29cc",
+   "old": "00000000",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29d0",
+   "old": "00000000",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29d4",
+   "old": "00000000",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29d8",
+   "old": "00000000",
+   "new": "6100c401",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29dc",
+   "old": "000c0000",
+   "new": "6100bf01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29e0",
+   "old": "9d9e9fa1",
+   "new": "9a000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29e4",
+   "old": "a2a33fae",
+   "new": "000041a2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29e8",
+   "old": "00000000",
+   "new": "6100bb01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29f4",
+   "old": "c0000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff29fc",
+   "old": "41000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a00",
+   "old": "a4a5a6a7",
+   "new": "080b0c0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a04",
+   "old": "a8a93fae",
+   "new": "0f103fa3",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a08",
+   "old": "00000000",
+   "new": "e00ddb03",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a0c",
+   "old": "00000000",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a10",
+   "old": "00000000",
+   "new": "60000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a14",
+   "old": "00000000",
+   "new": "df0dff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a18",
+   "old": "00000000",
+   "new": "5f007f01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a1c",
+   "old": "00000000",
+   "new": "60000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a20",
+   "old": "aaabb4b6",
+   "new": "11888b8c",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a24",
+   "old": "b7b93fae",
+   "new": "8d8f3fa3",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a28",
+   "old": "80100000",
+   "new": "df0dff02",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a2c",
+   "old": "40000000",
+   "new": "df0d5c01",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a30",
+   "old": "00000000",
+   "new": "5f006900",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a34",
+   "old": "00000000",
+   "new": "60000a00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a38",
+   "old": "80410200",
+   "new": "df0d6900",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a3c",
+   "old": "80100000",
+   "new": "5f003900",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a40",
+   "old": "babbbcbd",
+   "new": "90919800",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a44",
+   "old": "bebf3fae",
+   "new": "000007a3",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a48",
+   "old": "00000000",
+   "new": "60000a00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a4c",
+   "old": "41000000",
+   "new": "df0d6900",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a50",
+   "old": "004f69ff",
+   "new": "5e00de0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a54",
+   "old": "0a000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a60",
+   "old": "c0c1c2c3",
+   "new": "8385898b",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a64",
+   "old": "cccd3fae",
+   "new": "8d001fa5",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a68",
+   "old": "00000000",
+   "new": "24007f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a6c",
+   "old": "00000000",
+   "new": "24007f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a70",
+   "old": "00000000",
+   "new": "24007f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a74",
+   "old": "00000000",
+   "new": "24007f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a78",
+   "old": "80410200",
+   "new": "44005f0d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a80",
+   "old": "cecfd1d2",
+   "new": "05000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a84",
+   "old": "d3d43fae",
+   "new": "000041a6",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a88",
+   "old": "00000000",
+   "new": "02005f00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a90",
+   "old": "80100000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a98",
+   "old": "41000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2a9c",
+   "old": "004f69ff",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2aa0",
+   "old": "d5d6d7d8",
+   "new": "82000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2aa4",
+   "old": "d9da3fae",
+   "new": "000001a8",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2aa8",
+   "old": "0b000000",
+   "new": "0018800d",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ac0",
+   "old": "dbe4e5e6",
+   "new": "c1c0c1c2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ac4",
+   "old": "e7e93fae",
+   "new": "e1e0bfae",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2acc",
+   "old": "80410200",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ad0",
+   "old": "00000000",
+   "new": "00000040",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ad4",
+   "old": "00000000",
+   "new": "00000080",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2adc",
+   "old": "80100000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ae0",
+   "old": "eaebeced",
+   "new": "e1e20000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ae4",
+   "old": "eeef3fae",
+   "new": "000083ae",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ae8",
+   "old": "41000000",
+   "new": "00000040",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2aec",
+   "old": "83000000",
+   "new": "00000080",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2af0",
+   "old": "405769ff",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2af4",
+   "old": "05000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b00",
+   "old": "f0f1f2f3",
+   "new": "e5e0e100",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b04",
+   "old": "fcfd3fae",
+   "new": "000007af",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b08",
+   "old": "00000000",
+   "new": "02001800",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b10",
+   "old": "40080000",
+   "new": "00000040",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b14",
+   "old": "41000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b18",
+   "old": "80410200",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b1c",
+   "old": "004f69ff",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b20",
+   "old": "feff0000",
+   "new": "25202100",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b24",
+   "old": "000003ae",
+   "new": "000047af",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b28",
+   "old": "00000000",
+   "new": "02001800",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b2c",
+   "old": "c0490200",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b30",
+   "old": "00000000",
+   "new": "00000040",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b40",
+   "old": "01020304",
+   "new": "838480c3",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b44",
+   "old": "05067fae",
+   "new": "c4c03fa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b48",
+   "old": "c0000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b60",
+   "old": "0708090a",
+   "new": "83848a80",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b64",
+   "old": "0b147fae",
+   "new": "00004fa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b80",
+   "old": "15161700",
+   "new": "03040a00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2b84",
+   "old": "000047ae",
+   "new": "8384bfa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ba0",
+   "old": "c1000000",
+   "new": "8a800000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ba4",
+   "old": "000001a4",
+   "new": "000083a1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ba8",
+   "old": "0900fe7f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bc0",
+   "old": "40410000",
+   "new": "03040a00",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bc4",
+   "old": "000043a4",
+   "new": "0000cfa1",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bc8",
+   "old": "01070100",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bcc",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2be0",
+   "old": "88898c8d",
+   "new": "83848a80",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2be4",
+   "old": "8e8f7fa1",
+   "new": "00000fa2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2be8",
+   "old": "c4068400",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bec",
+   "old": "84000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bf0",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bf4",
+   "old": "c2068300",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bf8",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2bfc",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c00",
+   "old": "90919293",
+   "new": "83848000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c04",
+   "old": "94997fa1",
+   "new": "000047a2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c08",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c0c",
+   "old": "c2068300",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c10",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c14",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c18",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c1c",
+   "old": "f0010000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c20",
+   "old": "9a000000",
+   "new": "83848000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c24",
+   "old": "000041a1",
+   "new": "000087a2",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c28",
+   "old": "0100c206",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c40",
+   "old": "88898c8d",
+   "new": "80810000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c44",
+   "old": "8e8fbfa1",
+   "new": "000003ae",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c48",
+   "old": "c3061002",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c4c",
+   "old": "10020000",
+   "new": "00000040",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c50",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c54",
+   "old": "c2060f02",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c58",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c5c",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c60",
+   "old": "90919293",
+   "new": "03040083",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c64",
+   "old": "9495bfa1",
+   "new": "84803fa3",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c68",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c6c",
+   "old": "c2060f02",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c70",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c74",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c80",
+   "old": "98990000",
+   "new": "030b0000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c84",
+   "old": "000083a1",
+   "new": "000043a0",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c88",
+   "old": "1a000000",
+   "new": "01000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2c8c",
+   "old": "00000000",
+   "new": "01000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ca0",
+   "old": "01808100",
+   "new": "c1000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ca4",
+   "old": "000047a4",
+   "new": "000001aa",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ca8",
+   "old": "0900fe7f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cac",
+   "old": "01070100",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cb0",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cc0",
+   "old": "08090c0d",
+   "new": "87850000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cc4",
+   "old": "0e0fbfa1",
+   "new": "000043a0",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cc8",
+   "old": "c4068400",
+   "new": "07000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ccc",
+   "old": "84000000",
+   "new": "07070000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cd0",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cd4",
+   "old": "c2068300",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cd8",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cdc",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ce0",
+   "old": "10111213",
+   "new": "07030000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ce4",
+   "old": "1419bfa1",
+   "new": "000003a0",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2ce8",
+   "old": "03000000",
+   "new": "51330000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cec",
+   "old": "c2068300",
+   "new": "51330000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cf0",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cf4",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cf8",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2cfc",
+   "old": "f0010000",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2d00",
+   "old": "1a000000",
+   "new": "11150000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2d04",
+   "old": "000081a1",
+   "new": "00000380",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xff2d08",
+   "old": "0100c206",
+   "new": "00000000",
+   "note": "buffer"
+  },
+  {
+   "ram_address": "0xfcc0c4",
+   "old": "70c7fc00",
+   "new": "8027ff00",
+   "note": "SWITCH, written last: struct 0xfcc0c0 word 1 (code 0x6f set [1]) 0xfcc770 -> 0xff2780"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0xd7e720",
+   "bytes": "b0c0fc00c0c0fc00",
+   "note": "mode-code struct table: codes 0x6e, 0x6f"
+  },
+  {
+   "ram_address": "0xfcc0c0",
+   "bytes": "64c7fc00",
+   "note": "code 0x6f struct word 0 (set [0])"
+  },
+  {
+   "ram_address": "0xfcc0c8",
+   "bytes": "7cc7fc0088c7fc00",
+   "note": "code 0x6f struct words 2, 3 (sets [2], [3])"
+  },
+  {
+   "ram_address": "0xfcc770",
+   "bytes": "d4c9fc006002000013000000",
+   "note": "code 0x6f set [1] stock descriptor {0xfcc9d4, 0x260, 19}"
+  },
+  {
+   "ram_address": "0xfcc9d4",
+   "bytes": "c1c0c1c2e1e0bfae0000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcc9e4",
+   "bytes": "00000040000000800000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcc9f4",
+   "bytes": "e1e20000000083ae0000004000000080",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca04",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca14",
+   "bytes": "e5e0e100000007af0200180000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca24",
+   "bytes": "00000040000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca34",
+   "bytes": "25202100000047af0200180000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca44",
+   "bytes": "00000040000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca54",
+   "bytes": "838480c3c4c03fa10000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca64",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca74",
+   "bytes": "83848a8000004fa10000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca84",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfcca94",
+   "bytes": "03040a008384bfa10000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccaa4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccab4",
+   "bytes": "8a800000000083a10000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccac4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccad4",
+   "bytes": "03040a000000cfa10000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccae4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccaf4",
+   "bytes": "83848a8000000fa20000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb04",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb14",
+   "bytes": "83848000000047a20000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb24",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb34",
+   "bytes": "83848000000087a20000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb44",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb54",
+   "bytes": "80810000000003ae0000000000000040",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb64",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb74",
+   "bytes": "0304008384803fa30000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb84",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccb94",
+   "bytes": "030b0000000043a00100000001000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccba4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccbb4",
+   "bytes": "c1000000000001aa0000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccbc4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccbd4",
+   "bytes": "87850000000043a00700000007070000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccbe4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccbf4",
+   "bytes": "07030000000003a05133000051330000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccc04",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccc14",
+   "bytes": "11150000000003800000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0xfccc24",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f set [1] stock records (copied behind the extra records)"
+  },
+  {
+   "ram_address": "0x8d9de8",
+   "bytes": "a16be26d0123d1e90001fff7d8fd",
+   "note": "closing: ldr r1,[r4,#0x38]; ldr r2,[r4,#0x5c]; movs r3,#1; ldrd r0,r1,[r1]; bl 0x8d99a6 (stage set [1])"
+  },
+  {
+   "ram_address": "0x8d9e04",
+   "bytes": "a16b8968",
+   "note": "closing: ldr r1,[r4,#0x38]; ldr r1,[r1,#8] (records of set [1] for the queue entry)"
+  },
+  {
+   "ram_address": "0x322b56",
+   "bytes": "42f2a852a31939f802201afa83f39342",
+   "note": "staging: the half's staged total + bytes must stay below the staging size [+0x25a8]"
+  },
+  {
+   "ram_address": "0xff2760",
+   "bytes": "59000000000081a8f07f000000000000",
+   "note": "the 32 bytes before the borrowed list image (end of the list before it)"
+  },
+  {
+   "ram_address": "0xff2770",
+   "bytes": "00000000000000000000000000000000",
+   "note": "the 32 bytes before the borrowed list image (end of the list before it)"
+  },
+  {
+   "ram_address": "0xff278c",
+   "bytes": "feffff0000000000fcffff0000000000",
+   "note": "the rest of the borrowed list's record 0 (untouched)"
+  },
+  {
+   "ram_address": "0xff279c",
+   "bytes": "02000000",
+   "note": "the rest of the borrowed list's record 0 (untouched)"
+  },
+  {
+   "ram_address": "0xff27b0",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff27b8",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff27d4",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2814",
+   "bytes": "000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff28d8",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff28ec",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff28fc",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2930",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff298c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2994",
+   "bytes": "000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29b0",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29bc",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29ec",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29f8",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a58",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a7c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a8c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a94",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2aac",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2abc",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2ac8",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2ad8",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2af8",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b0c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b34",
+   "bytes": "000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b4c",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b5c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b68",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b78",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b88",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b98",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bac",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bbc",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bd0",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c2c",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c3c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c78",
+   "bytes": "0000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c90",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2cb4",
+   "bytes": "000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2d0c",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2d1c",
+   "bytes": "00000000",
+   "note": "a buffer word that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2d20",
+   "bytes": "08090c0d0e0fffa1c306100210020000",
+   "note": "the borrowed list image after the buffer (untouched)"
+  },
+  {
+   "ram_address": "0xff2d30",
+   "bytes": "03000000c2060f02fe3ffe3ffe3f0000",
+   "note": "the borrowed list image after the buffer (untouched)"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   "0xff2780",
+   "0xff2d0c"
+  ],
+  "SWITCH": [
+   "0xfcc0c4",
+   "0xfcc0c8"
+  ],
+  "guard_only": [
+   [
+    "0x322b56",
+    "0x322b66"
+   ],
+   [
+    "0x8d9de8",
+    "0x8d9df6"
+   ],
+   [
+    "0x8d9e04",
+    "0x8d9e08"
+   ],
+   [
+    "0xd7e720",
+    "0xd7e728"
+   ],
+   [
+    "0xfcc0c0",
+    "0xfcc0c4"
+   ],
+   [
+    "0xfcc0c8",
+    "0xfcc0d0"
+   ],
+   [
+    "0xfcc770",
+    "0xfcc77c"
+   ],
+   [
+    "0xfcc9d4",
+    "0xfcc9e4"
+   ],
+   [
+    "0xfcc9e4",
+    "0xfcc9f4"
+   ],
+   [
+    "0xfcc9f4",
+    "0xfcca04"
+   ],
+   [
+    "0xfcca04",
+    "0xfcca14"
+   ],
+   [
+    "0xfcca14",
+    "0xfcca24"
+   ],
+   [
+    "0xfcca24",
+    "0xfcca34"
+   ],
+   [
+    "0xfcca34",
+    "0xfcca44"
+   ],
+   [
+    "0xfcca44",
+    "0xfcca54"
+   ],
+   [
+    "0xfcca54",
+    "0xfcca64"
+   ],
+   [
+    "0xfcca64",
+    "0xfcca74"
+   ],
+   [
+    "0xfcca74",
+    "0xfcca84"
+   ],
+   [
+    "0xfcca84",
+    "0xfcca94"
+   ],
+   [
+    "0xfcca94",
+    "0xfccaa4"
+   ],
+   [
+    "0xfccaa4",
+    "0xfccab4"
+   ],
+   [
+    "0xfccab4",
+    "0xfccac4"
+   ],
+   [
+    "0xfccac4",
+    "0xfccad4"
+   ],
+   [
+    "0xfccad4",
+    "0xfccae4"
+   ],
+   [
+    "0xfccae4",
+    "0xfccaf4"
+   ],
+   [
+    "0xfccaf4",
+    "0xfccb04"
+   ],
+   [
+    "0xfccb04",
+    "0xfccb14"
+   ],
+   [
+    "0xfccb14",
+    "0xfccb24"
+   ],
+   [
+    "0xfccb24",
+    "0xfccb34"
+   ],
+   [
+    "0xfccb34",
+    "0xfccb44"
+   ],
+   [
+    "0xfccb44",
+    "0xfccb54"
+   ],
+   [
+    "0xfccb54",
+    "0xfccb64"
+   ],
+   [
+    "0xfccb64",
+    "0xfccb74"
+   ],
+   [
+    "0xfccb74",
+    "0xfccb84"
+   ],
+   [
+    "0xfccb84",
+    "0xfccb94"
+   ],
+   [
+    "0xfccb94",
+    "0xfccba4"
+   ],
+   [
+    "0xfccba4",
+    "0xfccbb4"
+   ],
+   [
+    "0xfccbb4",
+    "0xfccbc4"
+   ],
+   [
+    "0xfccbc4",
+    "0xfccbd4"
+   ],
+   [
+    "0xfccbd4",
+    "0xfccbe4"
+   ],
+   [
+    "0xfccbe4",
+    "0xfccbf4"
+   ],
+   [
+    "0xfccbf4",
+    "0xfccc04"
+   ],
+   [
+    "0xfccc04",
+    "0xfccc14"
+   ],
+   [
+    "0xfccc14",
+    "0xfccc24"
+   ],
+   [
+    "0xfccc24",
+    "0xfccc34"
+   ],
+   [
+    "0xff2760",
+    "0xff2770"
+   ],
+   [
+    "0xff2770",
+    "0xff2780"
+   ],
+   [
+    "0xff2d0c",
+    "0xff2d1c"
+   ],
+   [
+    "0xff2d1c",
+    "0xff2d20"
+   ],
+   [
+    "0xff2d20",
+    "0xff2d30"
+   ],
+   [
+    "0xff2d30",
+    "0xff2d40"
+   ]
+  ]
+ }
+}

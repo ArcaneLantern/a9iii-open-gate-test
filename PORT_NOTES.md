@@ -1,6 +1,48 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-16 (kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, not run; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-17 (kit 0.11: Movie's closing register record set grown to 44 records in unused camera-core RAM and switched on by one word written last, so that the camera core itself sends the full-height values at Movie entry (C16 the control, X16 with D5), section Kit 0.11, built and emulated, NOT run; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.11 (2026-12-17)
+
+**Movie entry, traced offline** (`work/a9m3_trace/MOVIE_ENTRY.md` in the map; nothing run). At Movie entry the camera core sends the
+mode's DFE list (the 4K list 0x0f8149a0, 132 records) and, from its own RAM, a queue of small register record sets of its own. For mode
+code 0x6f the closing set is set [1] of struct 0xfcc0c0: descriptor 0xfcc770 = {0xfcc9d4, 0x260, 19}, 19 records of 32 bytes. It is
+queued last, after the 4K list (unit 1 queue slot 1 index 0 at 0x1900a98: +0x10 type, +0x14 count, +0x1c valid). The core sends it
+under its own lock, with the DFE awake. Kit 0.7's stills page holds 17 there; a Movie entry 19.
+
+**The write (designs `recset4k_a9m3_v1` and `recsettall_a9m3_v1`, `windows/tools/modding/a9m3/build_recset_a9m3.py`).** A closing set
+of 44 records (0x580 bytes: 25 extra, then the 19 stock records) at 0xff27a0..0xff2d20, its descriptor {0xff27a0, 0x580, 44} at
+0xff2780, both inside the firmware image's start-up copy of the Super 35 list 0x0f8266e0 (modes 0xb21 / 0xbc1, dead after start-up;
+every byte checked against the image as a guard first). The last site is the switch: struct 0xfcc0c0 word 1 (0xfcc0c4) 0xfcc770 ->
+0xff2780. The 25 extra records hold the 83 registers that `dfelist_a9m3_v1` changes in the 4K list, in the lists' own record form
+(six registers of one page and bank per record, in the list's order; each of the 83 is written once by the 4K list):
+
+- `recset4k_a9m3_v1` (C16, test15, the control): their 4K values. 266 words, 92 guards.
+- `recsettall_a9m3_v1` (X16, test16, with D5): `dfelist_a9m3_v1`'s 83 full-height values. 265 words, 93 guards.
+
+**C16 / X16** are `readcheck.c` level 16 with a words header from `helper_a9m3/gen_a9m3_write.py` that defines
+`WORDS_UNDO_REVERSE` (a step that does not finish puts back its words in reverse order, so the switch goes back first). The published
+`helper/readcheck.c` gets that block (compiled only when a header defines it: every other library byte for byte as before; all 43
+write libraries rebuild from the published copy byte for byte). No level 17: put back = switch off.
+
+| Step | Library | Bytes | SHA-256 |
+|---|---|---|---|
+| C16 | `libJit_a9m3_C16.so` | 21,800 | `aaab344475f466c9db49436a276b5413d660345d068da10dae2ae9d0b534a59f` |
+| X16 | `libJit_a9m3_X16.so` | 21,816 | `d6eb5f4f9800517c1070af914d412a5a61e0515c4afbb3792f761f463651b594` |
+
+Each prints its build line after its first, and the runner refuses a result whose build is not the step's. `probe_state` now names
+the closing set's count from page 0x1900000 (44 = the longer set was sent; 19 = stock; 17 = stills).
+
+**Checked offline:** the builder asserts every address and record against the 4.00 image. The camera core's own code, emulated
+(Unicorn, `emu_recset.py`): with the switch the core queues the 44-record set from the new descriptor, and the stock path otherwise
+(30 of 30). The libraries, emulated (`emu_a9m3_write.py`, 629 checks in all, 34 new): DONE with every site in design order and the
+switch last; NOTHING TO DO when applied; refused (nothing written) on any wrong guard, foreign bytes in the descriptor, the buffer or
+the switch, or the other record-set step's state; a lost write anywhere puts back every word in reverse; with every other level-16
+step before it, its own words only. Every runner self-test passes.
+
+**Not known:** whether the DFE takes 25 records more in the closing set (test15), and whether the full-height values, sent by the core
+at the right moment, remove test6's breaks (test16). If test15 says 19 after a DONE apply: the closing set is not the last one sent,
+or the core's data cache held the old word; both are safe (stock picture).
 
 ## Kit 0.10 (2026-12-16)
 
@@ -31,7 +73,16 @@ refuses a result whose build line is not this library's.
 the count load at 0x638dc0, the image's state words). Emulation (Unicorn, kit 0.7's real pages from the tester's camera, a model
 control-block table): 68 of 68 checks in 11 cases (stock, memory awake, lock held with a waiter, state changing mid-run, pointers
 outside, 8-byte transfers wide, window moving, a failed page transfer, failed register reads, an empty table, a result already
-present). Every runner self-test passes (46 modes). **Not run on a camera.**
+present). Every runner self-test passes (46 modes).
+
+**Run 2026-12-16 (19:25 stills, 19:26 Movie 4K 24p standby, UTC; one A9 III; live view in both):** DFE memory state 1 in all 12
+samples of both runs, tickets 0, hold byte 0xff; before 2 (stills, 0x00250300) and 3 (Movie, 0x00270001); last fetch {0x0f80db20,
+112} / {0x0f8149a0, 132}; semaphores 0x12 (control block 0x1bdff14) and 0x0e (0x1bdfed4) FREE, count 1, no waiters, in all 24
+samples; register 0x8000000000000000 throughout; 8 and 4 bytes EXACT; the window the same in both runs and in 8-byte and 4 KB reads,
+no bank. Every sample equal to the first. The window differs from kit 0.5's and kit 0.7's (each a different power-up): mostly zero
+with scattered single bits, some recurring: inferred to be memory nothing wrote since power-on, at address part 0. A copy through the
+window during a USB session cannot work at idle. **Runner fix** (from the tester): `state` kept its samples as bytes, which
+`manifest.json` cannot hold; now hex text, and the self-test stores every mode's results as a live run does.
 
 ## Kit 0.9 (2026-12-09)
 

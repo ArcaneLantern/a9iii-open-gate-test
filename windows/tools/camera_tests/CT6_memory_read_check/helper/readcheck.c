@@ -1728,7 +1728,13 @@ static void level16(void)
 
     puts_("undo: every site this run touched gets its earlier bytes back\n");
     int left = 0;
+#ifdef WORDS_UNDO_REVERSE
+    /* a table whose last words are branches into code written by its first words: the branches go back first */
+    for (u64 j = N_WORDS; j-- > 0;) {
+        u64 i = j;
+#else
     for (u64 i = 0; i < N_WORDS; i++) {
+#endif
         const struct ram_word *s = &words[i];
         if (!done[i]) continue;
         say_word("undo", s);

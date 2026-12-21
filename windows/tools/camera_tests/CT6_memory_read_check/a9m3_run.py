@@ -185,12 +185,27 @@ WRITE_STEPS = {
     "V18": ("libJit_a9m3_V18.so", "302a0fb3cbbeeac241064ad9d8cde0e0f1b36e843db2ec4abc8778fd44bf2f49",
             "copy the TALL 4K DFE list dfelist_a9m3_v1 to free DFE memory 0x0f82b000 and switch the 4K table entry to it (lasts until the camera is switched off)"),
     "U18": ("libJit_a9m3_U18.so", "bef3e49c61b6ee608ea5297df1ede6174e32e329181e8055b9be604ee4df2744", "switch the 4K table entry back to the stock DFE list (put back for W18 / V18)"),
+    # Kit 0.11 (modding/A9M3_PORT.md sections 31-32, work/a9m3_recset/RECSET_DESIGN.md): at every Movie entry the camera core sends register
+    # record sets of its own into the DFE; the last one, mode code 0x6f's closing set (19 records), runs after the 4K list. C16 / X16 (the
+    # level 16 code) write a longer set of 44 records (25 extra, then the 19 stock ones) into the image's dead start-up copy of DFE list
+    # 0x0f8266e0 (0xff2780..0xff2d20), then, LAST, one switch word (struct 0xfcc0c0 word 1: 0xfcc770 -> 0xff2780): the camera core then
+    # places the records itself, with its own locks and DMA. Coprocessor RAM only: nothing in the DFE's memory, window or bank register.
+    # C16 = the control (the 4K list's own values: Movie must look stock); X16 = dfelist_a9m3_v1's 83 full-height values (test16, with
+    # D5). No put back step: switch the camera off. Emulated: helper_a9m3/emu_a9m3_write.py and work/a9m3_recset/emu_recset.py.
+    "C16": ("libJit_a9m3_C16.so", "aaab344475f466c9db49436a276b5413d660345d068da10dae2ae9d0b534a59f",
+            "apply the Movie record set recset4k_a9m3_v1 (the control: the closing record set grown to 44 records with the 4K list's own values; "
+            "266 words, the switch word last; lasts until the camera is switched off)"),
+    "X16": ("libJit_a9m3_X16.so", "d6eb5f4f9800517c1070af914d412a5a61e0515c4afbb3792f761f463651b594",
+            "apply the Movie record set recsettall_a9m3_v1 (the closing record set grown to 44 records with dfelist_a9m3_v1's full-height values; "
+            "265 words, the switch word last; lasts until the camera is switched off)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
 # kit 0.9 (modding/A9M3_PORT.md section 24): WITHDRAWN. W16 / W18 / V18 write the DFE bank register 0xe3000470; after W18 wrote only that
 # register (2026-12-09) Movie restarted the camera. U18 goes with them. Never sent; --selftest and --dry-run stay, for the records.
 WITHDRAWN_STEPS = ("W16", "W18", "V18", "U18")
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+# kit 0.11: the build id each record-set library prints on the line after its first (its design's build_id); write_result checks it
+STEP_BUILD = {"C16": "c09876742aa196d38751a8918af65de8", "X16": "c1eb4b6f1722b84fbd57c3d2652ded10"}
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200, "C": 2300, "X": 2400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records
@@ -210,10 +225,16 @@ def write_result(data):
                "NOT DONE (everything put back)" if pick("NOT DONE: ") else "NOTHING WRITTEN" if any("nothing is written" in ln for ln in lines) else "UNKNOWN")
     problems = [ln for ln in lines if ln.startswith("!!")]
     variant = pick("the stored records are the ")
+    build = next((ln[6:].strip() for ln in lines if ln.startswith("build ")), None)        # kit 0.11: the record-set libraries print one
+    want = STEP_BUILD.get(WHICH)
+    build_problem = None if not want or build == want else "the library printed build %s, not this step's %s" % (build, want)
+    if build_problem:
+        problems.append("!! " + build_problem)
     return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": lines[0].startswith("readcheck 1 level %s" % WHICH[1:]),
             "euid": "see the result", "sections": [ln for ln in lines if ln.startswith("== ")], "problems": len(problems),
             "complete": any(ln.startswith("== done") for ln in lines[-3:]),
-            "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO"),
+            "s3": {"step": WHICH, "what": WRITE_STEPS[WHICH][2], "outcome": outcome, "ok": outcome in ("DONE", "NOTHING TO DO") and not build_problem,
+                   "build": build, "build_problem": build_problem,
                    "outcome_line": pick("DONE: ") or pick("NOTHING TO DO") or pick("NOT DONE: ") or pick("!! UNDO INCOMPLETE") or pick("UNDO INCOMPLETE"),
                    "timing_variant": variant, "problem_lines": problems}}
 
@@ -796,6 +817,23 @@ STATE_WATCH = {"dram": 0x19009D0, "power": 0x13A68D0, "ticketrow": 0x13A65B0, "h
 STATE_SEMS = (("0x12", "the window's lock"), ("0x0e", "the window's DMA channel lock"))
 
 
+# Kit 0.11: the closing record set the camera core queued last for unit 1: queue slot 1 index 0 of context 0x1900a4c (+0x10 type, +0x14
+# count, +0x1c valid; work/a9m3_trace/queue_from_pages.py). Kit 0.10 read 19 records in Movie standby (mode code 0x6f's set) and 17 in
+# stills. C16 / X16 (test15 / test16) make the Movie set 44 records: a count of 44 is the proof that the camera core placed them.
+RECSET_SLOT = 0x1900A98
+RECSET_COUNTS = {19: "the STOCK Movie set (mode code 0x6f): the record-set step is not in use", 17: "the stills set (the camera is in stills)",
+                 44: "kit 0.11's record set: the camera core PLACED the 44 records (test15 / test16)"}
+
+
+def recset_facts(page):
+    """What the closing slot holds in the state probe's copy of page 0x1900000 (None if that page was not read)."""
+    o = RECSET_SLOT - 0x1900000
+    if not page or len(page) < o + 0x20:
+        return None
+    typ, cnt = struct.unpack_from("<2I", page, o + 0x10)
+    return {"type": typ, "count": cnt, "valid": page[o + 0x1C], "meaning": RECSET_COUNTS.get(cnt, "a set this kit does not name")}
+
+
 def state_sample(s):
     """One sample's words, decoded (None where the area was not read)."""
     def w(name, addr, n=4):
@@ -819,8 +857,8 @@ def state_facts(lines):
         if m:
             f["widths"][m.group(1)] = m.group(3)
         m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
-        if m:
-            f["samples"].setdefault(int(m.group(1)), {})[m.group(2)] = bytes.fromhex(m.group(4))
+        if m:                                       # kept as hex text: these facts go into manifest.json, which holds no bytes (fix from the
+            f["samples"].setdefault(int(m.group(1)), {})[m.group(2)] = m.group(4)        # kit 0.10 tester's report, 2026-12-16)
         m = re.match(r"s(\d+) sem (0x[0-9a-f]+) table (0x[0-9a-f]+) cb (0x[0-9a-f]+)(?: next (0x[0-9a-f]+) prev (0x[0-9a-f]+) inib (0x[0-9a-f]+) count (\d+))?(.*)$", ln)
         if m:
             rest = m.group(9)
@@ -833,7 +871,7 @@ def state_facts(lines):
         m = re.match(r"win8 (0x[0-9a-f]+) (?:(0x[0-9a-f]+)  (SAME|DIFFERS)|FAILED)", ln)
         if m:
             f["win8"].append({"address": m.group(1), "value": m.group(2), "state": m.group(3) or "FAILED"})
-    f["decoded"] = {k: state_sample(s) for k, s in sorted(f["samples"].items())}
+    f["decoded"] = {k: state_sample({name: bytes.fromhex(hx) for name, hx in s.items()}) for k, s in sorted(f["samples"].items())}
     f["probe"] = probe_facts(lines)
     f["build_problem"] = None if f["build"] == STATE_BUILD else "the library printed build %s, not this kit's %s" % (f["build"], STATE_BUILD)
     ids = {d["lock_ids"] for d in f["decoded"].values()}
@@ -905,6 +943,9 @@ def state_lines(f):
                                                       " (as the firmware: 0x12 / 0xe)" if f["lock_ids_ok"] else "  !! NOT 0x12 / 0xe in every sample"))
         out.append("  S-Ele Refresh counter 0x1b19aa0: %s%s; keep-the-log byte 0x1b03136: %s" % (
             ", ".join("%d" % x for x in f["srefresh"]) or "not read", "  (CHANGED during the run)" if len(f["srefresh"]) > 1 else "", d0["debug"]))
+    rq = f.get("recset")                            # kit 0.11
+    out.append("  the closing record set queued last (0x1900aa8 / 0x1900aac): %s" % ("type %d, %d records (valid %d): %s" % (rq["type"], rq["count"], rq["valid"], rq["meaning"])
+                                                                                    if rq else "not read (no page 0x1900000 in the result)"))
     r8 = [v for v in f["reg8"].values()]
     out.append("  window register 0xe3000470 (8 bytes, each sample): %s" % (", ".join(sorted({v or "FAILED" for v in r8})) or "not read"))
     out.append("  transfer sizes on RAM: %s" % (", ".join("%s bytes %s" % kv for kv in sorted(f["widths"].items())) or "not tested"))
@@ -939,6 +980,7 @@ def state_result(data):
     if len(win) == 8:
         pages[min(win)] = ("window", b"".join(win[a] for a in sorted(win)))
     sf = state_facts(lines)
+    sf["recset"] = recset_facts((pages.get(0x1900000) or (None, None))[1])      # kit 0.11: the closing record set's count
     problems = sf["problem_lines"] + (["!! " + sf["build_problem"]] if sf["build_problem"] else [])
     s3 = {"header": head, "verdict": sf["verdict"], "state": sf, "problem_lines": problems, "probe": None}
     return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read a9m3state_v1 ") and "ILCE-9M3 4.00" in head,
@@ -1162,7 +1204,9 @@ CANNED_CHECK = ("a9m3read a9m3read_v1 %s for ILCE-9M3 4.00; read-only\n== file /
 def run_helper(data):
     """What loading the uploaded bytes gives on a model A9 III: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_a9m3/emu_a9m3_write.py; here only the session flow is simulated
-        text = "readcheck 1 level %s\neuid 0\n== level %s\nDONE: every site holds the target bytes (canned)\n== done, bytes written before this line: 0\n" % (WHICH[1:], WHICH[1:])
+        build = ("build %s\n" % STEP_BUILD[WHICH]) if WHICH in STEP_BUILD else ""      # kit 0.11: as the record-set libraries print it
+        text = ("readcheck 1 level %s\neuid 0\n== level %s\n%sDONE: every site holds the target bytes (canned)\n== done, bytes written before this line: 0\n"
+                % (WHICH[1:], WHICH[1:], build))
         return text.encode(), "canned"
     if WHICH == "regs":                             # kit 0.7: helper_a9m3/emu_a9m3_regs.py (needs the firmware image: not in the published kit)
         try:
@@ -1230,8 +1274,18 @@ def selftest(lib):
     check(R.sent(s).index(D) < len(R.sent(s)) - 2 and R.sent(s)[-1] == "GET_FILE2", "normal run: the delete comes before the result is read")
     check(R.LIB_PATH.decode() not in sim.fs and sim.loads == 1, "normal run: the library was loaded once and is gone afterwards")
     f = r.get("result", {}).get("s3", {})
+    try:                                            # as the live run stores them: the pages and logs go to their own files, the rest to manifest.json
+        json.dumps(dict(s.results, ct6=dict(r, result={k: v for k, v in r.get("result", {}).items() if k not in ("_pages", "_logs")})))
+        stored = True
+    except (TypeError, ValueError):
+        stored = False
+    check(stored, "normal run: the results can be written to manifest.json as the live run writes them (kit 0.10's state run could not)")
     if WHICH in WRITE_STEPS:
         check(f.get("ok") and r["result"]["header_ok"], "normal run: the step's result is read as DONE")
+        if WHICH in STEP_BUILD:                     # kit 0.11: the record-set libraries print their build id
+            check(f.get("build") == STEP_BUILD[WHICH] and not f.get("build_problem"), "normal run: the library's build id is this step's (%s)" % STEP_BUILD[WHICH])
+            g = write_result(b"readcheck 1 level 16\neuid 0\n== level 16: apply the words of x\nbuild 0123\nDONE: every site holds the target bytes (apply)\n== done\n")
+            check(g["s3"]["build_problem"] and not g["s3"]["ok"] and g["problems"], "a record-set library printing another build id is a problem: the step does not count as done")
     elif WHICH == "regs":
         rf = f.get("regs") or {}
         check(r["result"]["header_ok"] and r["result"]["complete"] and rf.get("widths") == {"8": "EXACT", "4": "EXACT"} and rf.get("reg8_stable")
@@ -1272,6 +1326,15 @@ def selftest(lib):
               "state: a held lock with a waiting task is reported")
         g = state_facts(["a9m3read a9m3state_v1 x", "build 0123", "state done", "== done", ""])
         check(g["build_problem"] and "0123" in g["build_problem"], "state: a library printing another build id is a problem")
+        rq = sf.get("recset")                       # kit 0.11: kit 0.7's stills page holds the stills set (17); the canned result has no page
+        check((rq and rq["count"] == 17 and rq["type"] == 2) if sim.how == "emulated" else rq is None,
+              "state: the closing record set is read from page 0x1900000 (%s)" % ("kit 0.7's stills page: 17 records" if sim.how == "emulated" else "canned: no page, not read"))
+        pg = bytearray(0x1000)
+        struct.pack_into("<2I", pg, RECSET_SLOT - 0x1900000 + 0x10, 2, 44)
+        pg[RECSET_SLOT - 0x1900000 + 0x1C] = 1
+        check("PLACED" in recset_facts(bytes(pg))["meaning"] and "STOCK" in recset_facts(bytes(pg).replace(struct.pack("<2I", 2, 44), struct.pack("<2I", 2, 19)))["meaning"]
+              and recset_facts(bytes(pg[:0x100])) is None and any(ln.startswith("  the closing record set queued last") for ln in state_lines(sf)),
+              "state: a closing set of 44 records reads as kit 0.11's record set placed, 19 as stock; the report names it")
     else:
         check(f.get("ready") and not f.get("identity_differs"), "normal run: the %s helper reports a stock 4.00 camera as READY" % sim.how)
         check(f.get("panel") == {"rear": 3, "evf": 2}, "normal run: the panel-type line is read (rear 3 = 3:2, viewfinder 2 = 4:3 on the model)")
@@ -1455,6 +1518,8 @@ def report(session, facts, which):
         lines = ["A9 III 4.00 step %s: %s" % (which, f["what"]), "OUTCOME: %s" % f["outcome"], str(f["outcome_line"])]
         if f.get("timing_variant"):
             lines.append(f["timing_variant"])
+        if f.get("build"):                          # kit 0.11: the record-set libraries' build id
+            lines.append("build " + f["build"])
         lines += ["  " + ln for ln in f["problem_lines"]]
         session.save_bytes("a9m3_report.txt", ("\n".join(lines) + "\n").encode())
         for ln in lines:

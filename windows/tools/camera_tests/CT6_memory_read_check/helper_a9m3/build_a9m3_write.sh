@@ -27,6 +27,9 @@
 # register list at full-height values in the image's copy (dfelist_a9m3_v2), G16/G17 = DFECore table D rows 18 / 19 and their RAM copies (dfecore_a9m3_v1). M20 puts back L19's and N19's state too, J20 I19's (their sites are M19's /
 # J19's with the same bytes). No bottom-band design (no T5) on this body, no raw-write-buffer step (the stock buffer holds the 4,020-row
 # stage), no resize-override step (this body has no override) and no C-key routine.
+# Kit 0.11: C16 / X16 = the Movie closing record set (mode code 0x6f) grown to 44 records, switched on by one word written last
+# (recset4k_a9m3_v1 = the control with the 4K list's own values, recsettall_a9m3_v1 = the full-height values for test16 with D5).
+# Level 16 only: their headers define WORDS_UNDO_REVERSE and carry the design's build id; put back = switch the camera off.
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"
 SEN="$H/../../../work/extracted/a9m3_400/0700_part_image/dev/nflasha15/lib/libsencore.so"
@@ -63,5 +66,9 @@ done
 "${CC[@]}" -DSTEP_STOCK -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_W18.so"
 "${CC[@]}" -DSTEP_TALL -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_V18.so"
 "${CC[@]}" -DSTEP_PUTBACK -I"$H" "$H/a9m3copy.c" "$SEN" -o "$H/libJit_a9m3_U18.so"
+# Kit 0.11: the record-set steps (gen_a9m3_write.py RECSET; build/build_recset_a9m3.py, work/a9m3_recset/RECSET_DESIGN.md). Emulated by
+# emu_a9m3_write.py (the library) and work/a9m3_recset/emu_recset.py (the camera core's own closing code with the design applied).
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_recset4k_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_C16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_recsettall_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_X16.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
