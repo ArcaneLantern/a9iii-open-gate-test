@@ -1,6 +1,6 @@
 {
- "label": "a9m3state_v1",
- "build": "60910b28d4128a84d42690b4355bd076",
+ "label": "a9m3state_v2",
+ "build": "5ac4b3d3db71ca610af61e16a84e5f39",
  "window": "0xe3008000",
  "window_length": 32768,
  "register": "0xe3000470",
@@ -59,6 +59,70 @@
    "0x1b03130",
    16,
    "debug"
+  ],
+  [
+   "0x1900b00",
+   48,
+   "queue"
+  ],
+  [
+   "0x1bd4750",
+   16,
+   "stagebusy"
+  ]
+ ],
+ "pages": [
+  [
+   "0xff2000",
+   "the start sets of tests 17 to 19 (0xff2780..)"
+  ],
+  [
+   "0xfcc000",
+   "Movie's record sets, their descriptors and the struct 0xfcc0c0"
+  ],
+  [
+   "0xdfb000",
+   "picture record L 0xdfbde0"
+  ],
+  [
+   "0xdfc000",
+   "picture records L and R 0xdfc998"
+  ],
+  [
+   "0xdfd000",
+   "picture record R"
+  ],
+  [
+   "0xe15000",
+   "autofocus layouts 0xe15710 / 0xe159c0"
+  ],
+  [
+   "0x26f4000",
+   "the front end's output record, RAM copy (0x26f4ae4 / 0x26f4b08)"
+  ],
+  [
+   "0x26f5000",
+   "DFECore param B (0x26f50f0 + 0x8c x index)"
+  ],
+  [
+   "0x16bd000",
+   "the picture stage's black values"
+  ],
+  [
+   "0x1921000",
+   "black level data"
+  ],
+  [
+   "0x1938000",
+   "black level data"
+  ],
+  [
+   "0x138f000",
+   "the driver's own log switch (0x138ff30)"
+  ],
+  [
+   "0x13ae000",
+   "register-matrix columns 0x13aec8c"
   ]
  ],
  "image_values": {

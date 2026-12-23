@@ -30,6 +30,10 @@
 # Kit 0.11: C16 / X16 = the Movie closing record set (mode code 0x6f) grown to 44 records, switched on by one word written last
 # (recset4k_a9m3_v1 = the control with the 4K list's own values, recsettall_a9m3_v1 = the full-height values for test16 with D5).
 # Level 16 only: their headers define WORDS_UNDO_REVERSE and carry the design's build id; put back = switch the camera off.
+# Kit 0.12: Y5/Y6 = test19's sensor step (fhaf_a9m3_v1: test3's tables with stream-1 3 / 6 / 678); A16 / Z16 / O16 = Movie's two START record
+# sets, which the camera core sends with every frame (startset4k_a9m3_v1 = the control with the 4K list's own values, startsetfull_a9m3_v1 = the
+# values for 114 blocks and the two picture records, after D5; startsetaf_a9m3_v1 = the same and the two autofocus layouts, after Y5). Level 16
+# only, as C16 / X16, which kit 0.12 withdraws (their record set is the RELEASE at the end of Movie).
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"
 SEN="$H/../../../work/extracted/a9m3_400/0700_part_image/dev/nflasha15/lib/libsencore.so"
@@ -42,6 +46,8 @@ for L in 5 6; do
     S="${PAIR%%:*}"; D="${PAIR##*:}"
     "${CC[@]}" -DLEVEL=$L "-DSITES_H=\"expected_sites_$D.h\"" "-DDESIGN_LABEL=\"$D\"" "${SENSOR[@]}" readcheck.c "$SEN" -o "$H/libJit_a9m3_$S$L.so"
   done
+  # kit 0.12: the label carries the design's build id (emu_a9m3_write.py compares the printed line with the design file)
+  "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_fhaf_a9m3_v1.h"' '-DDESIGN_LABEL="fhaf_a9m3_v1 (build cf47281d15efa9b7d67a6a05292d8fb5)"' "${SENSOR[@]}" readcheck.c "$SEN" -o "$H/libJit_a9m3_Y$L.so"
 done
 for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_outsz2560_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_L$L.so"
@@ -70,5 +76,10 @@ done
 # emu_a9m3_write.py (the library) and work/a9m3_recset/emu_recset.py (the camera core's own closing code with the design applied).
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_recset4k_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_C16.so"
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_recsettall_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_X16.so"
+# Kit 0.12: the start-set steps (gen_a9m3_write.py STARTSET; build/build_startset_a9m3.py, work/a9m3_startset/START_SETS.md). Emulated by
+# emu_a9m3_write.py (the libraries) and work/a9m3_startset/emu_kit012.py (the libraries' result run by the camera core's own frame code).
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startset4k_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_A16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetfull_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_Z16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetaf_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_O16.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16 Y5 Y6 A16 Z16 O16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

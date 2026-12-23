@@ -27,6 +27,8 @@
   state   (kit 0.10, read-only) whether the front end's memory is awake, whether the camera core holds its locks on the window
           (semaphores 0x12 and 0x0e), the window register and the window itself (4 KB pages and 8-byte reads), sampled 12 times over
           about four seconds: python a9m3_run.py state --dry-run | --selftest | --go --firmware-shown 4.00
+          (kit 0.12, a9m3state_v2) also which Movie mode ran last, whether Movie's two start record sets are the kit's, and the source and
+          count of the last transfer the camera core queued for its second stage: the proof that it sent them (test17 to test19)
 
 The read-only libraries only read. Each creates one file, its result, on the camera's RAM disk; this script fetches it. The
 library is written to the camera's service partition, loaded once, and deleted again in the same session.
@@ -69,9 +71,9 @@ LEVELS["regs"] = 104
 # kit 0.10: the state probe, READ-ONLY (a9m3state.c, modding/A9M3_PORT.md section 29): the front end's memory power (state, tickets, last
 # change), the camera core's two locks on the window (semaphores 0x12 and 0x0e), the EDIF context, the S-Ele counter and the window
 # register, sampled 12 times over about four seconds around a read of the window (4 KB pages and 8-byte reads). Stills, then Movie.
-PINS["state"] = ("libJit_a9m3_state.so", "709d4fbf33182f543ee39612d0fc33ae658d2a2a10b75d6fc6f18cac71c2c19d")    # a9m3state_v1 (2026-12-16)
+PINS["state"] = ("libJit_a9m3_state.so", "cee81840adf90203ec578e662e79f9b6de6d5e43ed0d6a50c8cc30700a530b71")    # a9m3state_v2 (kit 0.12, 2026-12-23)
 LEVELS["state"] = 105
-STATE_BUILD = "60910b28d4128a84d42690b4355bd076"   # the build id a9m3state_v1 prints after its first line
+STATE_LABEL, STATE_BUILD = "a9m3state_v2", "5ac4b3d3db71ca610af61e16a84e5f39"   # the name in its first line, and the build id on the line after it
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_a9m3/build_a9m3_write.sh).
 # They change the running camera's memory until a cold boot. They are run through a9m3_apply.py, never by a launcher of the read-only kit.
 # Every sensor step (L5, R5, B5, F5, Q5, P5, D5, and kit 0.5's H5 and T5, and their put backs) lists the same 31 stored-record bytes (24
@@ -198,14 +200,42 @@ WRITE_STEPS = {
     "X16": ("libJit_a9m3_X16.so", "d6eb5f4f9800517c1070af914d412a5a61e0515c4afbb3792f761f463651b594",
             "apply the Movie record set recsettall_a9m3_v1 (the closing record set grown to 44 records with dfelist_a9m3_v1's full-height values; "
             "265 words, the switch word last; lasts until the camera is switched off)"),
+    # Kit 0.12 (modding/A9M3_PORT.md sections 34-35, work/a9m3_startset/START_SETS.md): the set C16 / X16 grew is the one the camera core sends
+    # when Movie ENDS. Movie's sets [2] and [3] go out with EVERY frame. A16 / Z16 / O16 (the level 16 code) build a longer pair in the same
+    # unused memory (0xff2780..), then switch both words of struct 0xfcc0c0, set [3]'s first and set [2]'s last; Z16 / O16 also write the
+    # picture records (and O16 the autofocus layouts) in rows of 114 blocks, so that the four sides that must agree on the rows do. Each
+    # refuses unless Movie last ran full-frame 4K 23.98p (0x8c0) and is not running, and unless the sensor step it was made for is in place
+    # to the byte (A16: none, Z16: D5, O16: Y5). No put back step: switch the camera off.
+    # Emulated: helper_a9m3/emu_a9m3_startset.py, and work/a9m3_startset/emu_kit012.py runs their result through the core's own frame code.
+    "Y5": ("libJit_a9m3_Y5.so", "a11e463c0ba22abe50803bff9601fc25298200a67485cdc978ac0483785de161",
+           "apply the sensor step fhaf_a9m3_v1 (test3's full-height tables with the autofocus rows of Sony's own full-height modes, 3 / 6 / 678: "
+           "6 sites and the 2 stored records: test19)"),
+    "Y6": ("libJit_a9m3_Y6.so", "79cc02aaeade6c5cf1aa449da81f9392c3eaa46a6e8dee564b29bc03f101a638", "put back the sensor step fhaf_a9m3_v1 (test19)"),
+    "A16": ("libJit_a9m3_A16.so", "2e8c85a1763826c04c98323c0cc3c8317fc5de3f6a20d04a26ef4630878d517c",
+            "apply Movie's start sets startset4k_a9m3_v1 (the control: the front end's own 4K values sent with every frame; 244 words, the two "
+            "switch words last; lasts until the camera is switched off)"),
+    "Z16": ("libJit_a9m3_Z16.so", "d51576c2b2bbb06282805c01277cbf1ae3998794fb2c97dbaedd5709a8d6fe2b",
+            "apply Movie's start sets startsetfull_a9m3_v1 (the front end's full-height values sent with every frame, and the two picture records in "
+            "rows of 114 blocks; 289 words, the two switch words last; on D5 only; lasts until the camera is switched off)"),
+    "O16": ("libJit_a9m3_O16.so", "12797c7805d6c7b015750d079f3dff323e718257f17af9908d217d56fac2e7a8",
+            "apply Movie's start sets startsetaf_a9m3_v1 (as Z16, and the two autofocus layouts for 114 rows; 347 words, the two switch words last; "
+            "on Y5 only; lasts until the camera is switched off)"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-# kit 0.9 (modding/A9M3_PORT.md section 24): WITHDRAWN. W16 / W18 / V18 write the DFE bank register 0xe3000470; after W18 wrote only that
-# register (2026-12-09) Movie restarted the camera. U18 goes with them. Never sent; --selftest and --dry-run stay, for the records.
-WITHDRAWN_STEPS = ("W16", "W18", "V18", "U18")
-# kit 0.11: the build id each record-set library prints on the line after its first (its design's build_id); write_result checks it
-STEP_BUILD = {"C16": "c09876742aa196d38751a8918af65de8", "X16": "c1eb4b6f1722b84fbd57c3d2652ded10"}
-LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200, "C": 2300, "X": 2400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+# WITHDRAWN steps, each with its reason. Never sent; --selftest and --dry-run stay, for the records.
+# kit 0.9 (modding/A9M3_PORT.md section 24): W16 / W18 / V18 write the DFE bank register 0xe3000470; after W18 wrote only that register
+# (2026-12-09) Movie restarted the camera. U18 goes with them. kit 0.12 (section 34): C16 / X16 grow Movie's RELEASE set.
+_REGISTER = "the front end's bank register 0xe3000470, and after kit 0.8's W18 (2026-12-09) Movie restarted the camera"
+_RELEASE = "it changes the record set the camera core sends when Movie ENDS, so its values never reach a running picture (kit 0.11, 2026-12-21)"
+WITHDRAWN_STEPS = {"W16": "kit 0.9: it writes " + _REGISTER, "W18": "kit 0.9: it writes " + _REGISTER, "V18": "kit 0.9: it writes " + _REGISTER,
+                   "U18": "kit 0.9: it goes with W18 / V18, which write " + _REGISTER,
+                   "C16": "kit 0.12: %s; A16 (test17) takes its place" % _RELEASE, "X16": "kit 0.12: %s; Z16 (test18) takes its place" % _RELEASE}
+# kit 0.11: the build id a library prints (its design's build_id): the level 16 steps on the line after their first, kit 0.12's Y5 / Y6 inside
+# their first line; write_result checks it
+STEP_BUILD = {"C16": "c09876742aa196d38751a8918af65de8", "X16": "c1eb4b6f1722b84fbd57c3d2652ded10",
+              "A16": "90ee0077e9f8ed5da5fea15ddeaf15b1", "Z16": "6364d6e9595c387c34049a9c5d935ff1", "O16": "8ee1654abe19388491d5ab0832aab084",
+              "Y5": "cf47281d15efa9b7d67a6a05292d8fb5", "Y6": "cf47281d15efa9b7d67a6a05292d8fb5"}
+LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200, "C": 2300, "X": 2400, "Y": 2500, "A": 2600, "Z": 2700, "O": 2800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
 TABLE_SITES = ("window", "pdaf", "lc", "readout", "geometry", "colmap", "pd_layout_a", "pd_layout_b")    # the sensor design's sites but the picture records
@@ -226,6 +256,9 @@ def write_result(data):
     problems = [ln for ln in lines if ln.startswith("!!")]
     variant = pick("the stored records are the ")
     build = next((ln[6:].strip() for ln in lines if ln.startswith("build ")), None)        # kit 0.11: the record-set libraries print one
+    if build is None:                               # kit 0.12: Y5 / Y6 print it inside their first line
+        m = re.search(r"^== level \d+: .*\(build ([0-9a-f]+)\)", text, re.M)
+        build = m.group(1) if m else None
     want = STEP_BUILD.get(WHICH)
     build_problem = None if not want or build == want else "the library printed build %s, not this step's %s" % (build, want)
     if build_problem:
@@ -519,7 +552,8 @@ def sensor_state(sites, records, stored=None, layouts=None):
     """Which sensor step the hard sensor sites show: from the eight table / column-map / layout sites and the two picture records, and
     (kit 0.3) the stored records' state, which tells test4 (Q5: the timing rows' pair, not a site the check lists) from L5; (kit 0.4)
     test5 (P5: L5's sites but the layouts, which stay stock) and test6 (D5: test3's tables with the phase-detect row and both layouts
-    0x5002's, read as OTHER and named by their SHA-256 in `layouts`, and test6's stored records)."""
+    0x5002's, read as OTHER and named by their SHA-256 in `layouts`, and test6's stored records); (kit 0.12) test18 (test6's, with the picture
+    records in rows of 114 blocks) and test19 (its own autofocus row and records; both layouts and picture records for 114 blocks)."""
     st = {s["name"]: s["state"] for s in sites}
     tab = [st.get(n, "") for n in TABLE_SITES]
     rec = [st.get(n, "") for n in RECORD_SITES]
@@ -540,6 +574,16 @@ def sensor_state(sites, records, stored=None, layouts=None):
             and all(x == "STOCK" for x in rec) and stored and all(v.startswith("test6") for v in stored)
             and all(v.startswith("fhpd_a9m3_v1") for v in (layouts or {}).values())):
         return "test6 (D5: test3 with 0x5002's own phase-detect set-up)"
+    tables = all(st.get(n) == "TARGET" for n in TABLES_ONLY if n != "pdaf") and st.get("pdaf", "").startswith("OTHER")      # kit 0.12
+    rec114 = len(records or {}) == 2 and all(v.startswith("startsetfull_a9m3_v1") for v in records.values())
+    lay = list((layouts or {}).values())
+    if tables and rec114 and stored and all(v.startswith("test6") for v in stored) and len(lay) == 2 and all(v.startswith("fhpd_a9m3_v1") for v in lay):
+        return "test18 (D5 + Z16: test6's sensor step, the picture records in rows of 114 blocks)"
+    if tables and stored and all(v.startswith("test19") for v in stored):
+        if rec114 and len(lay) == 2 and all(v.startswith("startsetaf_a9m3_v1") for v in lay):
+            return "test19 (Y5 + O16: the full-height sensor step with Sony's autofocus rows, picture records and autofocus layouts for 114 blocks)"
+        if all(st.get(n) == "STOCK" for n in PD_LAYOUTS) and all(x == "STOCK" for x in rec):
+            return "test19's sensor step alone (Y5; O16 is not applied)"
     if (all(st.get(n) == ("TARGET" if n in TABLES_ONLY else "STOCK") for n in TABLE_SITES) and records
             and all(v == "ogstage_a9m3_v1" for v in records.values()) and len(records) == 2):
         return "test9 (T5: test5's tables with the tall-stage picture records)"
@@ -669,7 +713,7 @@ def probe_lines(pf):
 
 
 RECORD_DESIGNS = (("applied", "stored_records_design"), ("test0", "stored_records_design_test0"), ("test3", "stored_records_design_test3"),
-                  ("test4", "stored_records_design_test4"), ("test6", "stored_records_design_test6"))
+                  ("test4", "stored_records_design_test4"), ("test6", "stored_records_design_test6"), ("test19", "stored_records_design_test19"))
 # kit 0.5: test7 writes test6's stored records and test9 test3's (both asserted in gen_a9m3.py): their records read as test6 / test3
 
 
@@ -813,25 +857,118 @@ def regs_result(data):
 # 0x13a68e0, skips the count while byte 0x14b99c3 is 1, and a change passes old << 17 | new << 21 (0x19009d0 holds the last one seen).
 STATE_NAMES = {0: "off", 1: "self-refresh (asleep)", 2: "on", 3: "on at the 1600 rate"}
 STATE_WATCH = {"dram": 0x19009D0, "power": 0x13A68D0, "ticketrow": 0x13A65B0, "hold": 0x14B99C0, "edif": 0x182E280, "srefresh": 0x1B19AA0,
-               "debug": 0x1B03130}
+               "debug": 0x1B03130, "queue": 0x1900B00, "stagebusy": 0x1BD4750}       # the last two: a9m3state_v2 (kit 0.12)
 STATE_SEMS = (("0x12", "the window's lock"), ("0x0e", "the window's DMA channel lock"))
 
 
-# Kit 0.11: the closing record set the camera core queued last for unit 1: queue slot 1 index 0 of context 0x1900a4c (+0x10 type, +0x14
-# count, +0x1c valid; work/a9m3_trace/queue_from_pages.py). Kit 0.10 read 19 records in Movie standby (mode code 0x6f's set) and 17 in
-# stills. C16 / X16 (test15 / test16) make the Movie set 44 records: a count of 44 is the proof that the camera core placed them.
-RECSET_SLOT = 0x1900A98
-RECSET_COUNTS = {19: "the STOCK Movie set (mode code 0x6f): the record-set step is not in use", 17: "the stills set (the camera is in stills)",
-                 44: "kit 0.11's record set: the camera core PLACED the 44 records (test15 / test16)"}
+# Kit 0.12: what the camera core last queued for the front end (work/a9m3_startset/START_SETS.md section 10; context 0x1900a4c). The release set
+# it sent when Movie or stills last ended: count 0x1900aac (kit 0.11 took this for a set that closes a Movie ENTRY; its C16 / X16 grew it).
+RELEASE_COUNTS = {19: "Movie's release set, stock", 17: "the stills release set", 44: "Movie's release set as kit 0.11's test15 / test16 changed it"}
+# The Movie object: 0x13a66a0 the mode that runs now (0 = Movie does not run: always so while USB is connected), 0x13a66a4 / 0x13a66b0 the last one
+MOVIE_MODE = 0x8C0
+MOVIE_MODES = {0: "Movie has not run since the camera was switched on", 0x8C0: "full-frame 4K at 24p", 0x820: "full-frame 4K at 25p or 30p",
+               0x28C0: "full-frame 4K at 24p with SteadyShot Active", 0x2820: "full-frame 4K at 25p or 30p with SteadyShot Active"}
+MOVIE_FIRST = ("Set the dial to Movie: File Format XAVC HS 4K or XAVC S 4K, 24p, full frame (APS-C S35 Shooting Off), SteadyShot Off, Proxy Recording off. "
+               "Wait for the picture, set the dial back to Still, wait 10 seconds, connect USB, and run this again")
+CONTROL_SETS, FULL_SETS = "test17's sets (stock values)", "the full-height sets (test18 / test19)"
 
 
-def recset_facts(page):
-    """What the closing slot holds in the state probe's copy of page 0x1900000 (None if that page was not read)."""
-    o = RECSET_SLOT - 0x1900000
-    if not page or len(page) < o + 0x20:
-        return None
-    typ, cnt = struct.unpack_from("<2I", page, o + 0x10)
-    return {"type": typ, "count": cnt, "valid": page[o + 0x1C], "meaning": RECSET_COUNTS.get(cnt, "a set this kit does not name")}
+def startset_facts(pages, decoded, ref=None):
+    """What the state probe read of Movie's start sets (kit 0.12): the struct with the four set descriptors, the area the kit builds its sets
+    in, the picture records and autofocus layouts (named by SHA-256), the Movie object, and the camera core's last transfer for its second
+    stage, whose source and count tell stock (53 records; 54 in stills) from test17's and test18 / test19's sets (69). None = not read."""
+    ref = ref or reference()["startsets"]
+    known = reference()
+
+    def cut(a, n):
+        out = b""
+        while n:
+            pg = pages.get(a & ~0xFFF)
+            k = min(n, 0x1000 - (a & 0xFFF))
+            if not pg or len(pg[1]) < (a & 0xFFF) + k:
+                return None
+            out, a, n = out + pg[1][a & 0xFFF:(a & 0xFFF) + k], a + k, n - k
+        return out
+    word = lambda a: None if cut(a, 4) is None else struct.unpack("<I", cut(a, 4))[0]
+    sha = lambda b: None if b is None else hashlib.sha256(b).hexdigest()
+    st = cut(int(ref["struct"], 16), 16)
+    st = None if st is None else [hex(x) for x in struct.unpack("<4I", st)]
+    area = sha(cut(int(ref["area"], 16), ref["area_length"]))
+    name = None if area is None else ref["areas"].get(area, "not a design of this kit")
+    old, new = ref["struct_stock"], ref["struct_new"]
+    if st is None:
+        sets = "not read"
+    elif st == old:
+        sets = "stock"
+    elif st == new:
+        sets = CONTROL_SETS if (name or "").startswith("startset4k") else FULL_SETS if (name or "").startswith("the full-height") else "switched to 0xff2780, but the area holds: %s" % name
+    elif st[1] != old[1]:
+        sets = "kit 0.11's test15 / test16 (the release set)"
+    else:
+        sets = "HALF SWITCHED (%s): switch the camera off" % " ".join(st)
+    tables = {}
+    for n, x in ref["tables"].items():
+        h = sha(cut(int(x["address"], 16), x["length"]))
+        names = known["picture_records"].get(n) or known["pd_layouts"].get(n) or {}
+        tables[n] = None if h is None else "stock" if h == ref["tables_stock"][n] else names.get(h, "changed, not one of the designs named here")
+    m = {k: word(int(a, 16)) for k, a in ref["movie_object"].items()}
+    q = [d["queue"] for d in decoded.values() if d.get("queue") and None not in d["queue"]]
+    if not q and word(int(ref["queue"]["source"], 16)) is not None:                  # an older probe: the page's own copy
+        q = [(word(int(ref["queue"]["source"], 16)), word(int(ref["queue"]["count"], 16)) & 0xFFFF)]
+    seen = {(int(s, 16), n): what for s, n, what in ref["queue"]["seen"]}
+    queue = [{"source": hex(s), "count": n, "samples": q.count((s, n)), "what": seen.get((s, n), "not one this kit knows")} for s, n in sorted(set(q), key=q.index)]
+    rel = word(int(ref["queue"]["release_count"], 16))
+    busy = [d["busy"] for d in decoded.values() if d.get("busy") is not None]
+    f = {"struct": st, "area": name, "sets": sets, "tables": tables, "movie": m, "queue": queue, "samples": len(q), "release_count": rel,
+         "stage_flag": sorted(set(busy), key=busy.index)}
+    got = {x["what"] for x in queue}
+    want = {CONTROL_SETS: "test17", FULL_SETS: "test18 / test19"}.get(sets)
+    f["sent"] = None if not queue or st is None else bool(want and got == {want})
+    if sets == "stock":
+        f["proof"] = "Movie's start sets are stock: no start-set step is applied"
+    elif want and f["sent"]:
+        f["proof"] = "PROOF: the camera core SENT the kit's sets with its last frame (%s, %d records)" % (queue[0]["source"], queue[0]["count"])
+    elif want:
+        f["proof"] = "the kit's sets are in place, but the camera core has NOT sent them (the last transfer is %s): no Movie frame since, or it did not take them: please report this" % (
+            "; ".join("%s, %d records: %s" % (x["source"], x["count"], x["what"]) for x in queue) or "not read")
+    else:
+        f["proof"] = "Movie's start sets: %s" % sets
+    return f
+
+
+def startset_lines(s):
+    if not s:
+        return []
+    mode = lambda v: "not read" if v is None else "%#x (%s)" % (v, MOVIE_MODES.get(v, "another format or frame rate"))
+    m = s["movie"]
+    out = ["  " + s["proof"], "  Movie's start sets (struct 0xfcc0c0): %s%s; the area 0xff2780 holds: %s" % (s["sets"], "" if not s["struct"] else " (%s)" % " ".join(s["struct"]), s["area"] or "not read")]
+    out.append("  last transfer for the second stage (0x1900b10 / 0x1900b1c): " + ("; ".join("%s, %d records in %d of %d reads: %s" % (
+        x["source"], x["count"], x["samples"], s["samples"], x["what"]) for x in s["queue"]) or "not read"))
+    out.append("  last release set (0x1900aac): " + ("not read" if s["release_count"] is None else "%d records: %s" % (s["release_count"], RELEASE_COUNTS.get(s["release_count"], "a set this kit does not name"))))
+    out.append("  Movie: %s; last mode %s%s" % ("not read" if m["running"] is None else "not running" if not m["running"] else "RUNNING mode " + mode(m["running"]), mode(m["last_mode"]),
+                                                "" if m["last_mode"] == m["parameter_mode"] else ", last parameter block " + mode(m["parameter_mode"])))
+    both = lambda *n: " / ".join(sorted({s["tables"].get(k) or "not read" for k in n}))       # one name if both hold the same
+    out.append("  picture records: %s; autofocus layouts: %s" % (both("record_left", "record_right"), both("pd_layout_a", "pd_layout_b")))
+    out.append("  a stage waited for its last frame (flag 0x1bd4754): %s" % (", ".join("%#x" % x for x in s["stage_flag"]) if s["stage_flag"] else "not read"))
+    return out
+
+
+def movie_ready(facts, sets=None):
+    """For the read-only step before test17 / test18 / test19 (kit 0.12): (ok, text). The start sets fit one Movie mode, so nothing is written
+    unless Movie last ran full-frame 4K at 24p (mode 0x8c0) and does not run now, and Movie's start sets are stock or already this test's
+    (`sets`: CONTROL_SETS or FULL_SETS). The write libraries check the same words again."""
+    s = ((facts.get("s3") or {}).get("state") or {}).get("startsets")
+    if not facts.get("header_ok") or not facts.get("complete") or not s or None in s["movie"].values() or not s["struct"]:
+        return False, "the state probe did not read which Movie mode ran last: nothing is written"
+    m = s["movie"]
+    if m["running"]:
+        return False, "Movie is running (mode %#x): nothing is written. Set the dial to Still, wait 10 seconds, and run this again" % m["running"]
+    if m["last_mode"] != MOVIE_MODE or m["parameter_mode"] != MOVIE_MODE:
+        v = m["last_mode"] if m["last_mode"] != MOVIE_MODE else m["parameter_mode"]
+        return False, "MOVIE FIRST: the last Movie mode is %#x (%s), not full-frame 4K at 24p (0x8c0): nothing is written. %s" % (v, MOVIE_MODES.get(v, "another format or frame rate"), MOVIE_FIRST)
+    if s["sets"] not in ("stock", sets):
+        return False, "another test is still in place (%s): nothing is written. Switch the camera off and on, and start again" % s["sets"]
+    return True, "Movie last ran full-frame 4K at 24p (mode 0x8c0) and is stopped; its start sets are %s" % ("stock" if s["sets"] == "stock" else "already this test's")
 
 
 def state_sample(s):
@@ -845,7 +982,8 @@ def state_sample(s):
             "tickets": [w("dram", 0x19009D4 + 4 * i) for i in range(8)], "last": last,
             "last_change": None if last is None else ((last >> 17) & 15, (last >> 21) & 15),
             "fetch": (w("dram", 0x1900A70), w("dram", 0x1900A78)), "lock_ids": (w("edif", 0x182E2B4), w("edif", 0x182E2C0)),
-            "srefresh": w("srefresh", 0x1B19AA0), "debug": w("debug", 0x1B03136, 1), "ticketrow": w("ticketrow", 0x13A65B8)}
+            "srefresh": w("srefresh", 0x1B19AA0), "debug": w("debug", 0x1B03136, 1), "ticketrow": w("ticketrow", 0x13A65B8),
+            "queue": (w("queue", 0x1900B10), w("queue", 0x1900B1C, 2)), "busy": w("stagebusy", 0x1BD4754)}
 
 
 def state_facts(lines):
@@ -856,7 +994,7 @@ def state_facts(lines):
         m = re.match(r"width (\d+)(?: from (0x[0-9a-f]+))?.*?  ?(EXACT|WIDE|SHORT|NOTHING MOVED|OTHER BYTES|FAILED|INCONCLUSIVE|NOT TESTED)", ln)
         if m:
             f["widths"][m.group(1)] = m.group(3)
-        m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
+        m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug|queue|stagebusy) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
         if m:                                       # kept as hex text: these facts go into manifest.json, which holds no bytes (fix from the
             f["samples"].setdefault(int(m.group(1)), {})[m.group(2)] = m.group(4)        # kit 0.10 tester's report, 2026-12-16)
         m = re.match(r"s(\d+) sem (0x[0-9a-f]+) table (0x[0-9a-f]+) cb (0x[0-9a-f]+)(?: next (0x[0-9a-f]+) prev (0x[0-9a-f]+) inib (0x[0-9a-f]+) count (\d+))?(.*)$", ln)
@@ -943,9 +1081,7 @@ def state_lines(f):
                                                       " (as the firmware: 0x12 / 0xe)" if f["lock_ids_ok"] else "  !! NOT 0x12 / 0xe in every sample"))
         out.append("  S-Ele Refresh counter 0x1b19aa0: %s%s; keep-the-log byte 0x1b03136: %s" % (
             ", ".join("%d" % x for x in f["srefresh"]) or "not read", "  (CHANGED during the run)" if len(f["srefresh"]) > 1 else "", d0["debug"]))
-    rq = f.get("recset")                            # kit 0.11
-    out.append("  the closing record set queued last (0x1900aa8 / 0x1900aac): %s" % ("type %d, %d records (valid %d): %s" % (rq["type"], rq["count"], rq["valid"], rq["meaning"])
-                                                                                    if rq else "not read (no page 0x1900000 in the result)"))
+    out += startset_lines(f.get("startsets"))       # kit 0.12
     r8 = [v for v in f["reg8"].values()]
     out.append("  window register 0xe3000470 (8 bytes, each sample): %s" % (", ".join(sorted({v or "FAILED" for v in r8})) or "not read"))
     out.append("  transfer sizes on RAM: %s" % (", ".join("%s bytes %s" % kv for kv in sorted(f["widths"].items())) or "not tested"))
@@ -980,17 +1116,18 @@ def state_result(data):
     if len(win) == 8:
         pages[min(win)] = ("window", b"".join(win[a] for a in sorted(win)))
     sf = state_facts(lines)
-    sf["recset"] = recset_facts((pages.get(0x1900000) or (None, None))[1])      # kit 0.11: the closing record set's count
+    sf["startsets"] = startset_facts(pages, sf["decoded"])      # kit 0.12
     problems = sf["problem_lines"] + (["!! " + sf["build_problem"]] if sf["build_problem"] else [])
     s3 = {"header": head, "verdict": sf["verdict"], "state": sf, "problem_lines": problems, "probe": None}
-    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read a9m3state_v1 ") and "ILCE-9M3 4.00" in head,
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "header_ok": head.startswith("a9m3read %s " % STATE_LABEL) and "ILCE-9M3 4.00" in head,
             "euid": next((ln[5:] for ln in lines if ln.startswith("euid ")), "not read"), "sections": [ln for ln in lines if ln.startswith("== ")],
             "problems": len(problems), "complete": sf["complete"], "s3": s3, "_pages": pages, "_logs": {}}
 
 
-def canned_state():
+def canned_state(last=0x8C0, running=0, sets=None):
     """What the state probe prints, made up for the published kit's self-test (it has no firmware image to emulate with): kit 0.7's
-    stills state (asleep after 2 -> 1, no ticket), both semaphores free, an all-zero window."""
+    stills state (asleep after 2 -> 1, no ticket), both semaphores free, an all-zero window; (kit 0.12) Movie stopped after mode `last`, and
+    the struct with Movie's four record sets (`sets`: other words than stock)."""
     hx = lambda n, at=None: "".join("%02x" % b for b in (at or bytes(n)))
     dram = bytearray(0xB0)
     dram[0:4] = (0x00250300).to_bytes(4, "little")
@@ -1000,7 +1137,15 @@ def canned_state():
     power[0x10:0x18] = bytes.fromhex("0200000001000000")
     edif = bytearray(0xA0)
     edif[0x34:0x38], edif[0x40:0x44] = (0x12).to_bytes(4, "little"), (0x0E).to_bytes(4, "little")
-    out = ["a9m3read a9m3state_v1 state (canned) for ILCE-9M3 4.00; read-only", "build " + STATE_BUILD, "euid 0", "== S1 transfer sizes on RAM (test page 0xfe0000)",
+    queue = bytearray(0x30)
+    struct.pack_into("<I", queue, 0x10, 0x0F800A00)
+    struct.pack_into("<H", queue, 0x1C, 54)
+    ref = reference()["startsets"]
+    movie, sgc = bytearray(0x1000), bytearray(0x1000)
+    for k, v in (("running", running), ("last_mode", last), ("parameter_mode", last)):
+        struct.pack_into("<I", movie, int(ref["movie_object"][k], 16) & 0xFFF, v)
+    struct.pack_into("<4I", sgc, int(ref["struct"], 16) & 0xFFF, *(int(x, 16) for x in (sets or ref["struct_stock"])))
+    out = ["a9m3read %s state (canned) for ILCE-9M3 4.00; read-only" % STATE_LABEL, "build " + STATE_BUILD, "euid 0", "== S1 transfer sizes on RAM (test page 0xfe0000)",
            "width 8 from 0xfe0040: moved 8 kept 56 other 0  EXACT", "width 4 from 0xfe0040: moved 4 kept 60 other 0  EXACT"]
     for k in range(1, 13):
         if k == 9:
@@ -1008,19 +1153,21 @@ def canned_state():
             out += ["probe %#x sha256 %s  DIFFERS from the image copy" % (0xE3008000 + 0x1000 * p, "0" * 64) for p in range(8)]
             out += ["win8 %#x 0x0000000000000000  SAME as the page read" % (0xE3008000 + 0x1000 * p) for p in range(8)]
         for name, a, b in (("dram", 0x19009D0, dram), ("power", 0x13A68D0, power), ("ticketrow", 0x13A65B0, bytes(16)), ("hold", 0x14B99C0, bytes(16)),
-                           ("edif", 0x182E280, edif), ("srefresh", 0x1B19AA0, bytes(16)), ("debug", 0x1B03130, bytes(16))):
+                           ("edif", 0x182E280, edif), ("srefresh", 0x1B19AA0, bytes(16)), ("debug", 0x1B03130, bytes(16)), ("queue", 0x1900B00, queue),
+                           ("stagebusy", 0x1BD4750, bytes(16))):
             out.append("s%d %s %#x %s" % (k, name, a, hx(len(b), bytes(b))))
         for sid, cb in ((0x12, 0x1C3A110), (0x0E, 0x1C3A0D0)):
             out.append("s%d sem %#04x table %#x cb %#x next %#x prev %#x inib 0x1200000 count 1  FREE" % (k, sid, 0x1BE3098 + 4 * (sid - 1), cb, cb, cb))
         out.append("s%d reg8 0xe3000470 0x0000000000000000" % k)
     out += ["probe2 %#x sha256 %s" % (0xE3008000 + 0x1000 * p, "0" * 64) for p in range(8)]
+    out += ["== S5 pages", "statepage 0xfcc000 " + sgc.hex(), "statepage 0x13a6000 " + movie.hex()]
     out += ["probe done", "buffer released", "state done", "== done", ""]
     return "\n".join(out)
 
 
 def record_state(mode, rec):
     """What one stored record holds at the designs' offsets: stock, applied (L5 and R5 write the same stored-record bytes), test0 (B5),
-    test3 (F5), test4 (Q5) or test6 (D5; test5 = P5 writes L5's records, read as applied), and in which timing variant (NTSC 60 Hz / PAL 50 Hz). On this body no byte a design changes differs between the variants: the
+    test3 (F5), test4 (Q5), test6 (D5; test5 = P5 writes L5's records, read as applied) or test19 (Y5), and in which timing variant (NTSC 60 Hz / PAL 50 Hz). On this body no byte a design changes differs between the variants: the
     variant guards (the frame-period bytes the write steps check as well) tell them apart."""
     ref = reference()
     every = sorted({int(x, 16) for _, key in RECORD_DESIGNS for x in ref[key][mode]["offsets_that_differ"]} | {int(x, 16) for x in ref["record_variant_guards"]})
@@ -1205,6 +1352,8 @@ def run_helper(data):
     """What loading the uploaded bytes gives on a model A9 III: the real AArch64 code in Unicorn if it is installed, else a canned text."""
     if WHICH in WRITE_STEPS:                        # the write libraries are emulated by helper_a9m3/emu_a9m3_write.py; here only the session flow is simulated
         build = ("build %s\n" % STEP_BUILD[WHICH]) if WHICH in STEP_BUILD else ""      # kit 0.11: as the record-set libraries print it
+        if WHICH in ("Y5", "Y6"):                  # kit 0.12: a sensor step prints it inside its first line
+            build = "== level %s: %s the 6 sites of fhaf_a9m3_v1 (build %s) and the stored record\n" % (WHICH[1:], "apply" if WHICH == "Y5" else "put back", STEP_BUILD[WHICH])
         text = ("readcheck 1 level %s\neuid 0\n== level %s\n%sDONE: every site holds the target bytes (canned)\n== done, bytes written before this line: 0\n"
                 % (WHICH[1:], WHICH[1:], build))
         return text.encode(), "canned"
@@ -1286,6 +1435,9 @@ def selftest(lib):
             check(f.get("build") == STEP_BUILD[WHICH] and not f.get("build_problem"), "normal run: the library's build id is this step's (%s)" % STEP_BUILD[WHICH])
             g = write_result(b"readcheck 1 level 16\neuid 0\n== level 16: apply the words of x\nbuild 0123\nDONE: every site holds the target bytes (apply)\n== done\n")
             check(g["s3"]["build_problem"] and not g["s3"]["ok"] and g["problems"], "a record-set library printing another build id is a problem: the step does not count as done")
+            g = write_result(b"readcheck 1 level 5\neuid 0\n== level 5: apply the 6 sites of x (build 0123) and the stored record\nDONE: every site holds the target bytes (apply)\n== done\n")
+            check(g["s3"]["build"] == "0123" and not g["s3"]["ok"], "kit 0.12: a sensor library's build id is read from its first line")
+        check(WHICH not in WITHDRAWN_STEPS or WITHDRAWN_STEPS[WHICH].startswith(("kit 0.9: ", "kit 0.12: ")), "a withdrawn step carries its reason")
     elif WHICH == "regs":
         rf = f.get("regs") or {}
         check(r["result"]["header_ok"] and r["result"]["complete"] and rf.get("widths") == {"8": "EXACT", "4": "EXACT"} and rf.get("reg8_stable")
@@ -1317,8 +1469,10 @@ def selftest(lib):
               "state: kit 0.7's stills state reads as asleep after 2 -> 1, no ticket, both locks free")
         check(sf["win8"] and all(e["state"] == "SAME" for e in sf["win8"]), "state: the 8-byte window reads are read, all the same as the page reads")
         if sim.how == "emulated":
-            check(sorted(r["result"].get("_pages", {})) == sorted([0x13A6000, 0x14B9000, 0x182E000, 0x1900000, 0x1B03000, 0x1B19000, 0x1BE3000, 0x1C3A000, 0xE3008000])
-                  and len(r["result"]["_pages"][0xE3008000][1]) == 0x8000, "state: the 8 state pages and the window (32 KB) are kept as files")
+            check(sorted(r["result"].get("_pages", {})) == sorted([0x13A6000, 0x14B9000, 0x182E000, 0x1900000, 0x1B03000, 0x1B19000, 0x1BD4000, 0x1BE3000, 0x1C3A000,
+                                                                   0xFF2000, 0xFCC000, 0xDFB000, 0xDFC000, 0xDFD000, 0xE15000, 0x26F4000, 0x26F5000, 0x16BD000,
+                                                                   0x1921000, 0x1938000, 0x138F000, 0x13AE000, 0xE3008000])
+                  and len(r["result"]["_pages"][0xE3008000][1]) == 0x8000, "state: the 9 state pages, kit 0.12's 13 more and the window (32 KB) are kept as files")
         dec = {"now": 2, "before": 1, "hold": 0, "tickets": [1] + [0] * 7, "last_change": (1, 2)}
         check(state_memory({1: dec, 2: dec})["short"] == "AWAKE (on) in every sample", "state: a ticket held and state 2 read as awake")
         check(state_memory({1: dict(dec, now=1, tickets=[0] * 8), 2: dec})["short"].startswith("CHANGED"), "state: a change between samples is reported")
@@ -1326,15 +1480,36 @@ def selftest(lib):
               "state: a held lock with a waiting task is reported")
         g = state_facts(["a9m3read a9m3state_v1 x", "build 0123", "state done", "== done", ""])
         check(g["build_problem"] and "0123" in g["build_problem"], "state: a library printing another build id is a problem")
-        rq = sf.get("recset")                       # kit 0.11: kit 0.7's stills page holds the stills set (17); the canned result has no page
-        check((rq and rq["count"] == 17 and rq["type"] == 2) if sim.how == "emulated" else rq is None,
-              "state: the closing record set is read from page 0x1900000 (%s)" % ("kit 0.7's stills page: 17 records" if sim.how == "emulated" else "canned: no page, not read"))
-        pg = bytearray(0x1000)
-        struct.pack_into("<2I", pg, RECSET_SLOT - 0x1900000 + 0x10, 2, 44)
-        pg[RECSET_SLOT - 0x1900000 + 0x1C] = 1
-        check("PLACED" in recset_facts(bytes(pg))["meaning"] and "STOCK" in recset_facts(bytes(pg).replace(struct.pack("<2I", 2, 44), struct.pack("<2I", 2, 19)))["meaning"]
-              and recset_facts(bytes(pg[:0x100])) is None and any(ln.startswith("  the closing record set queued last") for ln in state_lines(sf)),
-              "state: a closing set of 44 records reads as kit 0.11's record set placed, 19 as stock; the report names it")
+        ss = sf.get("startsets") or {}              # kit 0.12
+        check(ss.get("sets") == "stock" and ss["queue"] == [{"source": "0xf800a00", "count": 54, "samples": 12, "what": "stock (stills)"}] and ss["sent"] is False
+              and ss["movie"] == {"running": 0, "last_mode": 0x8C0, "parameter_mode": 0x8C0} and ss["proof"].endswith("no start-set step is applied")
+              and (ss["area"], ss["release_count"], set(ss["tables"].values())) == (("stock", 17, {"stock"}) if sim.how == "emulated" else (None, None, {None})),
+              "state: Movie's start sets, the last transfer (54 records in all 12 samples), the tables and the Movie object read as a stock camera in stills after full-frame 4K 24p")
+        check(movie_ready(r["result"]) == (True, "Movie last ran full-frame 4K at 24p (mode 0x8c0) and is stopped; its start sets are stock"), "state: that camera may take a start-set test")
+
+        def made(**kw):
+            return state_result(canned_state(**kw).encode())
+        no = [movie_ready(made(last=0)), movie_ready(made(last=0x820)), movie_ready(made(last=0x28C0)), movie_ready(made(last=0x7E0)), movie_ready(made(running=0x8C0)),
+              movie_ready({"header_ok": True, "complete": True, "s3": {}}), movie_ready(dict(made(), complete=False))]
+        check(not any(x[0] for x in no) and all("nothing is written" in x[1] for x in no) and "has not run since" in no[0][1] and "0x820 (full-frame 4K at 25p or 30p)" in no[1][1]
+              and "SteadyShot Active" in no[2][1] and "another format" in no[3][1] and "Movie is running" in no[4][1] and "did not read" in no[5][1] and MOVIE_FIRST in no[1][1],
+              "state: after any other Movie mode, with Movie running, or without the words, a start-set test is refused and the text says what to set")
+        new, stk = reference()["startsets"]["struct_new"], reference()["startsets"]["struct_stock"]
+        half, old11 = stk[:3] + new[3:], stk[:1] + ["0xff2780"] + stk[2:]
+        ho, hh = made(sets=old11)["s3"]["state"]["startsets"], made(sets=half)["s3"]["state"]["startsets"]
+        check(ho["sets"].startswith("kit 0.11's") and hh["sets"].startswith("HALF SWITCHED") and not movie_ready(made(sets=half))[0] and not movie_ready(made(sets=old11))[0],
+              "state: one switch word alone, or kit 0.11's word, is named and refused")
+        rf = dict(reference()["startsets"])
+        blob = bytes(range(256)) * 16
+        cut_ = blob[int(rf["area"], 16) & 0xFFF:][:rf["area_length"]]
+        for label, sets_, cnt, src in (("startset4k_a9m3_v1 (made up)", CONTROL_SETS, 69, 0x0F800B60), ("the full-height sets (made up)", FULL_SETS, 69, 0x0F800B80)):
+            rf["areas"] = {hashlib.sha256(cut_).hexdigest(): label}
+            pg = {0xFF2000: ("statepage", blob), 0xFCC000: ("statepage", bytes(0xC0) + struct.pack("<4I", *(int(x, 16) for x in new)) + bytes(0x1000 - 0xD0)),
+                  0x13A6000: ("statepage", bytes(0x1000))}
+            on = startset_facts(pg, {1: {"queue": (src, cnt), "busy": 0}, 2: {"queue": (src, cnt), "busy": 0}}, rf)
+            off = startset_facts(pg, {1: {"queue": (0x0F800A00, 53), "busy": 1}}, rf)
+            check(on["sets"] == sets_ and on["sent"] and on["proof"].startswith("PROOF: the camera core SENT") and startset_lines(on)[0].strip() == on["proof"]
+                  and off["sent"] is False and "has NOT sent them" in off["proof"], "state: %s with their own transfer read as sent, with the stock transfer as not sent" % sets_)
     else:
         check(f.get("ready") and not f.get("identity_differs"), "normal run: the %s helper reports a stock 4.00 camera as READY" % sim.how)
         check(f.get("panel") == {"rear": 3, "evf": 2}, "normal run: the panel-type line is read (rear 3 = 3:2, viewfinder 2 = 4:3 on the model)")
@@ -1401,9 +1576,18 @@ def selftest(lib):
           and sensor_state(mk6, {}, {m: "test6 (PAL)" for m in DESIGN_MODES}, {n: "not a design of this kit" for n in PD_LAYOUTS}).startswith("other")
           and sensor_state(mk6, {}, {m: "test3 (NTSC)" for m in DESIGN_MODES}, lay6).startswith("other"),
           "kit 0.4: test5 (P5: L5's sites, layouts stock) and test6 (D5: 0x5002's phase-detect row and layouts, its own records) are read as such")
+    lay12 = {n: "startsetaf_a9m3_v1 (kit 0.12: 114 rows)" for n in PD_LAYOUTS}
+    rec12 = {n: "startsetfull_a9m3_v1 / startsetaf_a9m3_v1 (kit 0.12: rows of 114 blocks)" for n in RECORD_SITES}
+    mk18 = ([{"name": n, "state": "OTHER" if n in ("pdaf",) + PD_LAYOUTS else "TARGET"} for n in TABLE_SITES] + [{"name": n, "state": "OTHER"} for n in RECORD_SITES])
+    mk19 = ([{"name": n, "state": "OTHER" if n == "pdaf" else "STOCK" if n in PD_LAYOUTS else "TARGET"} for n in TABLE_SITES] + [{"name": n, "state": "STOCK"} for n in RECORD_SITES])
+    t6, t19 = {m: "test6 (NTSC)" for m in DESIGN_MODES}, {m: "test19 (NTSC)" for m in DESIGN_MODES}
+    check(sensor_state(mk18, rec12, t6, lay6).startswith("test18 (D5 + Z16") and sensor_state(mk18, rec12, t19, lay12).startswith("test19 (Y5 + O16")
+          and sensor_state(mk19, {}, t19).startswith("test19's sensor step alone (Y5") and sensor_state(mk18, rec12, t6, lay12).startswith("other")
+          and sensor_state(mk18, rec12, t19, lay6).startswith("other") and sensor_state(mk19, {}, t6).startswith("other"),
+          "kit 0.12: test18, test19 and test19's sensor step alone are read as such, a mix of them as other")
     lay = reference()["pd_layouts"]
-    check(all(len(v) == 1 and next(iter(v.values())).startswith("fhpd_a9m3_v1") for v in lay.values()) and set(lay) == set(PD_LAYOUTS),
-          "kit 0.4: the reference names test6's two layouts by their SHA-256")
+    check(all(sorted(x.split(" ")[0] for x in v.values()) == ["fhpd_a9m3_v1", "startsetaf_a9m3_v1"] for v in lay.values()) and set(lay) == set(PD_LAYOUTS),
+          "kit 0.4 / 0.12: the reference names test6's two layouts and test19's two by their SHA-256")
     rec = lambda k, s: struct.pack("<IHHQ", len(s), 3, 0x8003, k) + s
     body = rec(1, b"FW: CAM_ParamSetL1 Error 0x5") + rec(2, b"CamCore: one\r\n") + rec(3, b"LC: two")
     ring = bytearray(0x80)
@@ -1441,7 +1625,7 @@ def selftest(lib):
                 sr = ref[key][mode][v]
                 if record_state(mode, bytes.fromhex(sr["stock"])) != "stock (%s)" % v.upper() or record_state(mode, bytes.fromhex(sr["design"])) != "%s (%s)" % (label, v.upper()):
                     raise AssertionError("self-test failed: stored record %s %s %s is not told apart" % (mode, label, v))
-    done.append("the stored records of each sensor step (L5/R5/test5, test0, test3, test4, test6) are told apart, NTSC and PAL (by the frame-period bytes)")
+    done.append("the stored records of each sensor step (L5/R5/test5, test0, test3, test4, test6, test19) are told apart, NTSC and PAL (by the frame-period bytes)")
     # restart detection, on log text in the form the tester's A1 wrote it (2026-11-29), with this body's addresses: a cold boot, a restart
     # after a coprocessor exception (the registers as S-Ele Refresh 0x511104 would leave them: counters 0x1b19aa0 / 0x1b19aa4)
     cold = b"\x00\x00[    0.107833] WARMBOOT\x00\x00[    0.108047] klog: initialize logging buffer: 0x40000@0x400040000, magic wrong\x00[  560.6] dwc3 connect\x00"
@@ -1643,8 +1827,7 @@ def main():
     ap.add_argument("--writes-memory", action="store_true", help="needed for a write step (%s): it changes the running camera's memory" % ", ".join(WRITE_STEPS))
     a = ap.parse_args()
     if a.which in WITHDRAWN_STEPS and a.go and not (a.dry_run or a.selftest):
-        raise SystemExit("%s is WITHDRAWN (kit 0.9): %s the front end's bank register 0xe3000470, and after kit 0.8's W18 (2026-12-09) "
-                         "Movie restarted the camera. Nothing was sent." % (a.which, "it goes with W18 / V18, which write" if a.which == "U18" else "it writes"))
+        raise SystemExit("%s is WITHDRAWN (%s). Nothing was sent." % (a.which, WITHDRAWN_STEPS[a.which]))
     if a.which in WRITE_STEPS and a.go and not (a.dry_run or a.selftest) and not a.writes_memory:
         raise SystemExit("%s is a write step: %s. It needs --writes-memory as well. Use a9m3_apply.py. Nothing was sent." % (a.which, WRITE_STEPS[a.which][2]))
     lib = use(a.which)
@@ -1685,15 +1868,15 @@ def main():
                 "yes" if out.get("library_sent") else "no",
                 {False: "no (confirmed)", True: "YES", None: "not sent" if not out.get("library_sent") and not a.remove_only else "UNKNOWN"}[out.get("library_on_camera_after")]))
             if a.which in WRITE_STEPS:
-                print("This was a WRITE step. A cold boot (battery out for 10 seconds) undoes everything written. Whether the power switch alone does is not known on the A9 III (on the A1 it did): keep the camera on between steps.")
+                print("This was a WRITE step. Switching the camera off (or taking the battery out) undoes everything written: keep the camera on between steps.")
             elif a.which == "regs":
                 print("Nothing on the camera was changed (read-only). If this was the first run, in stills: set the Still/Movie/S&Q dial to Movie")
                 print("(full-frame 4K 24p, as for test6), wait 10 seconds in standby without recording, unplug and replug the USB cable, and run")
                 print("probe_register again. After the second run (Movie), please send the two newest folders in camera_private.")
             elif a.which == "state":
-                print("Nothing on the camera was changed (read-only). If this was the first run, in stills: set the Still/Movie/S&Q dial to Movie")
-                print("(full-frame 4K 24p), wait 10 seconds in standby without recording, unplug and replug the USB cable, and run probe_state")
-                print("again. Please note for each run whether the screen showed the live picture. Then send the two newest folders in camera_private.")
+                print("Nothing on the camera was changed (read-only). test17, test18 and test19 run this probe by themselves, before they write and in")
+                print("their closing session: you need this launcher only if that session did not finish. Run it before you switch the camera off,")
+                print("then send the newest folder in camera_private.")
             else:
                 print("Nothing on the camera was changed. Unplug and replug the USB cable before another run; a cold boot (battery out) clears the result file.")
 

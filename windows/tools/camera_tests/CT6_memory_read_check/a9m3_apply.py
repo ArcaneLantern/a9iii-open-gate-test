@@ -5,9 +5,10 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 """A9 III (ILCE-9M3) firmware 4.00: apply, or put back, the open-gate state in the camera's MEMORY.
 
-  python a9m3_apply.py test15 | test16  [--dry-run]                              (kit 0.11: the Movie record set; put back = switch off)
+  python a9m3_apply.py test17 | test18 | test19  [--dry-run]                     (kit 0.12: Movie's start sets; put back = switch off)
   test10 | test11 (kit 0.6) and test12 | test13 | test14 | putback-test12 (kit 0.8) are WITHDRAWN (kit 0.9): each writes the DFE bank
-  register 0xe3000470, and after kit 0.8's test12 (2026-12-09) Movie restarted the camera. They are refused: see WITHDRAWN below.
+  register 0xe3000470, and after kit 0.8's test12 (2026-12-09) Movie restarted the camera. test15 | test16 (kit 0.11) are WITHDRAWN
+  (kit 0.12): they changed the wrong record set. All are refused: see WITHDRAWN below.
   python a9m3_apply.py test7 | test8 | test9  [--dry-run]                        (kit 0.5: run 2026-12-06; the probe, a9m3_run.py probe)
   python a9m3_apply.py putback-test7 | putback-test8 | putback-test9  [--dry-run]  (H6 / E17 + D6 / G17 + E17 + T6)
   python a9m3_apply.py test5 | test6  [--dry-run]                                (kit 0.4: run 2026-12-06)
@@ -20,10 +21,12 @@
   python a9m3_apply.py putback  [--no-screen] [--no-si] [--real-rows] [--dry-run]
   python a9m3_apply.py screen | screen-putback  [--dry-run]
   python a9m3_apply.py keeplog-putback  [--dry-run]                              (K17: the keep-log step put back)
-  every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below)
+  every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below); test17 to test19 take neither
+  --replug nor --keep-log: their Movie-mode check is part of the one session
   a test or apply also takes --keep-log (K16 first); a put back takes --keep-log too (K17 last). See KEEP THE LOG below.
 
-NOTHING OF THIS KIT HAS RUN ON AN A9 III. Every step was built from the 4.00 firmware files and checked in emulation only.
+WHAT HAS RUN ON AN A9 III: test0, test1, test3 to test8, test12, test15, test16 and the read-only probes; what each showed is told below. The
+open gate itself (apply) and kit 0.12's test17 to test19 have NOT: built from the 4.00 firmware files and checked in emulation only.
 
 ONE USB SESSION: every step of a run goes to the camera in ONE service session (one_session.py): one wait for the camera as a USB drive,
 no unplugging between steps. A run that writes (apply, screen, the tests) starts that session with the kit's READ-ONLY check
@@ -157,7 +160,27 @@ and its part notes):
            closing record set queued last" must say 44 records (stock: 19): the proof that the camera core sent the longer set.
     test16 D5 + X16: test6's full-height read-out, and the 4K list's 83 values at full height sent by the camera core. EXPECTED: NO
            horizontal breaks; a normal 16:9 picture moved UP by about 10 % of its height. Only after test15 worked. Put back: switch off.
-  While test15 or test16 is applied use only full-frame 4K at 24p / 25p: the set belongs to mode code 0x6f, which other formats may use.
+  WHAT KIT 0.11 SHOWED (2026-12-21; modding/A9M3_PORT.md sections 33-34, work/a9m3_startset/START_SETS.md): the route works (the camera core sent
+  44 records, no restart, stock picture), but the set it grew is the one sent when Movie ENDS, so test16 looked as test6: the full-height
+  picture, purple, with breaks. Movie has two more sets, which go out with EVERY frame ("sgc pre process" and "sgc post process"). And
+  four sides count the rows of a frame and must say the same: the sensor, the front end (97 registers), the picture records and the
+  autofocus layouts. KIT 0.12:
+    A16 / Z16 / O16  (the level 16 code) build a longer pair of those two sets (the front end's values, then the six stock records of each)
+           in the same unused memory, 0xff2780, and switch both words of struct 0xfcc0c0 LAST. Until then the camera is exactly stock.
+           A16 = the control (the front end's own 4K values). Z16 = the full-height values (114 blocks, 4,218 rows), and the two picture
+           records counted in rows of 114 blocks, on test6's sensor step D5. O16 = Z16's, and the two autofocus layouts for 114 rows, on its
+           own sensor step Y5 (test3's tables with the autofocus rows of Sony's own full-height modes, 3 / 6 / 678).
+    MOVIE FIRST: the values fit one Movie mode, so the camera must have shown full-frame 4K at 24p (23.98p), SteadyShot Off, in this power-on
+           before the test is applied. After the read-only check the session reads which mode Movie last ran (the state probe, also
+           read-only) and stops before any write if it was another. The write steps check the same words again.
+    test17 A16 alone. EXPECTED: Movie looks EXACTLY stock. The closing session's PROOF line must say the camera core SENT the sets.
+    test18 D5 + Z16. EXPECTED: NO breaks and normal colours (that the purple goes with the breaks is inferred, not proven); a normal 16:9
+           picture that shows about 9 % MORE of the scene above and less below. AUTOFOCUS IS KNOWINGLY WRONG in this test. If the front end
+           does not follow: a band at the bottom as in test5. NO REC unless the picture is right.
+    test19 Y5 + O16. The same with working autofocus. Only after test18 looked right: if the front end does not follow, it restarts.
+  The closing session of these tests reads the state probe and the dump in ONE connection. Put back: switch the camera off (no put back step).
+  While one is applied change NO setting: no other format, frame rate, crop (APS-C S35), S&Q or SteadyShot mode. The sets serve every Movie format.
+  test15 / test16 (kit 0.11) are WITHDRAWN: their steps C16 / X16 grew the release set. test17 and test18 take their places.
   Kit 0.5's tests, kept (not on the launchers any more):
   Kit 0.4's tests, kept:
   Kit 0.3's tests, kept:
@@ -220,7 +243,7 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.11"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.12"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
@@ -244,19 +267,30 @@ STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", 
          "test12": ("W18",), "test13": ("D5", "V18"), "test14": ("T5", "V18", "G16"), "putback-test12": ("U18",),
          # kit 0.11: the Movie closing record set grown to 44 records (recset4k_a9m3_v1 / recsettall_a9m3_v1): test15 = the control
          # alone, test16 = test6's sensor step + the full-height values. No put back: switch the camera off.
-         "test15": ("C16",), "test16": ("D5", "X16")}
+         "test15": ("C16",), "test16": ("D5", "X16"),
+         # kit 0.12: Movie's two start sets, sent with every frame (startset4k / startsetfull / startsetaf_a9m3_v1): test17 = the control,
+         # test18 = test6's sensor step, the full-height values and the picture records, test19 = its own sensor step (fhaf_a9m3_v1) and the
+         # autofocus layouts as well. No put back: switch the camera off.
+         "test17": ("A16",), "test18": ("D5", "Z16"), "test19": ("Y5", "O16")}
 PUTBACKS = ("putback", "putback-test0", "putback-test3", "putback-test4", "putback-test5", "putback-test6", "putback-test7", "putback-test8",
             "putback-test9", "putback-test12")
 WHOLE = ("apply", "putback")
 APPLYING = ("apply", "screen", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11",
-            "test12", "test13", "test14", "test15", "test16")
+            "test12", "test13", "test14", "test15", "test16", "test17", "test18", "test19")
+STARTSETS = {"test17": a9m3_run.CONTROL_SETS, "test18": a9m3_run.FULL_SETS, "test19": a9m3_run.FULL_SETS}      # kit 0.12: the state probe goes before the writes
 WINDOW = ("test10", "test11")                   # kit 0.6: W16 in the plan; put back = switch the camera off
 COPY = ("test12", "test13", "test14")            # kit 0.8: W18 / V18 in the plan; test12_putback (U18) or switch off
 RECSET = ("test15", "test16")                    # kit 0.11: C16 / X16 in the plan; put back = switch the camera off
 # kit 0.9: WITHDRAWN after kit 0.8's run (2026-12-09, modding/A9M3_PORT.md section 24): W16 / W18 / V18 write the DFE bank register
-# 0xe3000470, and Movie restarted the camera after W18 wrote only that register. Refused here, even as a dry run.
-WITHDRAWN = WINDOW + COPY + ("putback-test12",)
+# 0xe3000470, and Movie restarted the camera after W18 wrote only that register. kit 0.12: test15 / test16 grew Movie's release set (section
+# 34 there). Refused here, even as a dry run.
+_REGISTER = "the front end's bank register 0xe3000470, and after kit 0.8's test12 (2026-12-09) Movie restarted the camera"
+WITHDRAWN = {**{k: "kit 0.9: it writes " + _REGISTER for k in WINDOW + COPY}, "putback-test12": "kit 0.9: it goes with test12, which writes " + _REGISTER,
+             **{k: "kit 0.12: it changes the record set the camera core sends when Movie ENDS, so its values never reach a running picture (kit 0.11, "
+                   "2026-12-21); %s takes its place" % new for k, new in (("test15", "test17"), ("test16", "test18"))}}
 NO_KEEP_LOG = ("test4",)                         # kit 0.9: test4 --keep-log froze the camera and lost USB (2026-12-09): no dump possible
+MOVIE_24P = ("Movie (the Still/Movie/S&Q dial on Movie; File Format XAVC HS 4K or XAVC S 4K at 24p; full frame: APS-C S35 Shooting Off; SteadyShot Off; "
+             "Proxy Recording off)")             # kit 0.12: the one setting test17 to test19 are made for
 RUNNER = HERE / "a9m3_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
 STILL = "still images (the Still/Movie/S&Q dial under the mode dial on Still; the mode dial on P, A, S or M)"
@@ -347,6 +381,37 @@ def wait_for_replug(timeout=900):
 POWER_CYCLE = ("test8", "test9")                # kit 0.5: the DFE list in the image's copy acts only if the camera core's start-up copy runs again
 
 
+def closing_adapter(osn, name):
+    """Kit 0.12: the closing session of test17 to test19: the state probe and the dump, both read-only, in one connection."""
+    class Closing(osn.KitAdapter):
+        def what(self, step):
+            return {"state": "the read-only state probe: did the camera core send the sets", "dump": "the read-only dump: did the camera restart, what does it hold"}[step]
+
+        def judge(self, step, facts):
+            ok = bool(facts.get("header_ok") and facts.get("complete"))
+            return ok, "read" if ok else "the result is not complete", False
+    return Closing(a9m3_run.R, a9m3_run.c, a9m3_run, name=name)
+
+
+def closing_session(what):
+    """The state probe, then the dump, in one USB session. Returns (state facts, dump facts); None for one that was not read."""
+    import one_session as osn
+    import platform
+    order = ("state", "dump")
+    ad = closing_adapter(osn, "a9m3_closing_%s" % what)
+    try:
+        res = osn.run_live(order, osn.libraries(order, ad), ad, FIRMWARE, first_clear=last_result_sha(),
+                           record={"which": "one_session", "model": a9m3_run.MODEL, "what": "closing %s" % what, "kit_version": KIT_VERSION,
+                                   "pc": {"platform": platform.platform(), "python": sys.version.split()[0]}})
+    except (Exception, SystemExit) as exc:
+        say("(the closing session stopped: %s)" % exc)
+        res = sessions()[0][1].get("results", {}) if sessions() else {}
+    out = {}
+    for e in (res.get("one_session") or {}).get("steps", []):
+        out[e.get("step")] = ((e.get("ct6") or {}).get("result") or {}).get("s3")
+    return out.get("state"), out.get("dump")
+
+
 def movie_session(what, keep_log=False):
     """The closing read-only session, taken in movie mode (test8 / test9: after a power-switch cycle)."""
     say()
@@ -357,13 +422,19 @@ def movie_session(what, keep_log=False):
         say(">>> 1b. %s NEEDS A POWER-SWITCH CYCLE: switch the camera OFF with its power switch, wait 10 seconds, switch it ON again." % what.upper())
         say("        Do NOT take the battery out (that would certainly remove everything). The camera copies its front-end lists when it")
         say("        starts; whether the power switch does that AND keeps the patch is what this test finds out.")
-    say(">>> 2. Set %s." % MOVIE)
+    say(">>> 2. Set %s." % (MOVIE_24P if what in STARTSETS else MOVIE))
+    if what in STARTSETS:
+        say("       These are the settings the camera already has: turn the dial only, change NOTHING else while the test is applied.")
     say("       Look at the rear screen for ten seconds and remember it: a normal picture, or anything odd (a band, lines, colours, a")
     say("       black screen for a moment)? Compare the framing with what the test's text above says to expect.")
+    if what in STARTSETS:
+        say("       Take a PHOTO of the screen. %s" % ("Then record 2 seconds." if what == "test17" else "REC only if the picture is right (no band, no breaks, normal colours): then"))
+        if what != "test17":
+            say("       2 seconds. Otherwise do NOT press REC.")
     say(">>> 3. Plug the USB cable in again, still in Movie (if the camera asks which USB mode, choose Mass Storage / MSC).")
-    if what in WINDOW + COPY + RECSET:
+    if what in WINDOW + COPY + RECSET + tuple(STARTSETS):
         say(">>> Do NOT switch the camera off: every power-on removes the patch (%s included), and it would hide whether the camera"
-            % ("W16" if what in WINDOW else "the DFE list copy" if what in COPY else "the record set"))
+            % ("W16" if what in WINDOW else "the DFE list copy" if what in COPY else "the record set" if what in RECSET else "the start sets"))
         say("    restarted by itself.")
     elif what not in POWER_CYCLE:
         say(">>> Do NOT switch the camera off: that removes the patch, and it would hide whether the camera restarted by itself.")
@@ -377,16 +448,32 @@ def movie_session(what, keep_log=False):
         if keep_log:
             say(">>> Keep-log is on: take the battery out for 10 seconds now (the camera does not recover by itself).")
         return
-    cmd = [sys.executable, "-I", "-B", str(RUNNER), "dump", "--go", "--firmware-shown", FIRMWARE]
-    clear = last_result_sha()
-    if clear:
-        cmd += ["--clear-result", clear]
-    rc = subprocess.run(cmd).returncode
-    which, f = step_outcome()
-    say()
-    if rc or which != "dump" or not f:
-        say("The read-only session did not finish. The steps are applied all the same.")
-        return
+    if what in STARTSETS:                            # kit 0.12: the state probe (the proof) and the dump, in one connection
+        st, f = closing_session(what)
+        say()
+        ss = ((st or {}).get("state") or {}).get("startsets")
+        if ss:
+            say("!" * 78)
+            say(ss["proof"][0].upper() + ss["proof"][1:] + ".")
+            for ln in a9m3_run.startset_lines(ss)[1:]:
+                say(ln)
+            say("!" * 78)
+        else:
+            say("The state probe was not read. Still in Movie and WITHOUT switching the camera off: unplug USB, plug it in again, run probe_state.")
+        if not f:
+            say("The dump was not read. WITHOUT switching the camera off: unplug USB, plug it in again, and run dump_info.")
+            return
+    else:
+        cmd = [sys.executable, "-I", "-B", str(RUNNER), "dump", "--go", "--firmware-shown", FIRMWARE]
+        clear = last_result_sha()
+        if clear:
+            cmd += ["--clear-result", clear]
+        rc = subprocess.run(cmd).returncode
+        which, f = step_outcome()
+        say()
+        if rc or which != "dump" or not f:
+            say("The read-only session did not finish. The steps are applied all the same.")
+            return
     rs = f.get("restart") or {}
     if rs.get("state") == "restarted":
         say("!" * 78)
@@ -433,7 +520,10 @@ def movie_session(what, keep_log=False):
     if what == "test2" or state.endswith("(R5)"):
         say("(After test2 or --real-rows the read-only check counts the two picture records as OTHER and says NOT READY: that is")
         say(" expected, they hold that step's bytes; the report names the design.)")
-    if what in ("test6", "test7", "test8", "test10", "test13", "test16") or state.startswith(("test6", "test7")):
+    if what in ("test18", "test19") or state.startswith(("test18", "test19")):
+        say("(After %s the read-only check counts the phase-detect row, the two phase-detect layouts and the two picture records as OTHER and" % what)
+        say(" says NOT READY: that is expected, they hold this test's bytes; the report names them.)")
+    elif what in ("test6", "test7", "test8", "test10", "test13", "test16") or state.startswith(("test6", "test7")):
         say("(After %s the read-only check counts the phase-detect row and the two phase-detect layouts as OTHER and says NOT READY:" % what)
         if what in ("test10", "test13", "test16"):
             say(" that is expected, they hold 0x5002's bytes; the report names them test6 (D5), %s's sensor step. To put it back:" % what)
@@ -476,7 +566,7 @@ def movie_session(what, keep_log=False):
         say("  Then switch the camera off: that puts %s back." % what)
         say("!" * 78)
         return
-    say(">>> Unplug USB now." + (" When you have finished, switch the camera off: that puts %s back." % what if what in WINDOW else ""))
+    say(">>> Unplug USB now." + (" When you have finished, switch the camera off: that puts %s back." % what if what in WINDOW + tuple(STARTSETS) else ""))
 
 
 def step_outcome():
@@ -540,14 +630,28 @@ def check_ready(facts, screen=False):
 
 
 def one_session_plan(steps, applying):
-    """The read-only check first for a run that writes (nothing is written unless it says READY), then the steps."""
-    return (("check",) if applying else ()) + tuple(steps)
+    """The read-only check first for a run that writes (nothing is written unless it says READY), then (kit 0.12, a start-set test) the
+    read-only state probe (nothing is written unless Movie last ran full-frame 4K at 24p), then the steps."""
+    first = ("check", "state") if any(k in ("A16", "Z16", "O16") for k in steps) else ("check",)
+    return (first if applying else ()) + tuple(steps)
 
 
 def kit_adapter(plan):
     import one_session as osn
     screen = "S16" in plan
-    return osn, osn.KitAdapter(a9m3_run.R, a9m3_run.c, a9m3_run, check_ok=lambda facts: check_ready(facts, screen), name="a9m3_one_session_%dsteps" % len(plan))
+    sets = a9m3_run.CONTROL_SETS if "A16" in plan else a9m3_run.FULL_SETS
+
+    class Adapter(osn.KitAdapter):
+        """The kit's adapter, plus kit 0.12's second read-only step: which Movie mode ran last."""
+        def what(self, step):
+            return ("the read-only state probe: Movie must last have run full-frame 4K at 24p; nothing written" if step == "state" else super().what(step))
+
+        def judge(self, step, facts):
+            if step == "state":
+                ok, text = a9m3_run.movie_ready(facts, sets)
+                return ok, text, False
+            return super().judge(step, facts)
+    return osn, Adapter(a9m3_run.R, a9m3_run.c, a9m3_run, check_ok=lambda facts: check_ready(facts, screen), name="a9m3_one_session_%dsteps" % len(plan))
 
 
 def one_session_selftest(plan):
@@ -568,6 +672,23 @@ def one_session_selftest(plan):
                 a9m3_run.run_helper = keep
             writes = [e["name"] for e in s.events if e["kind"] == "service_out"].count("SET_FILE2")
             (good if stopped and writes == 1 else bad).append(text)
+    if "state" in plan:                                            # kit 0.12: the Movie-mode gate, and the closing session
+        new = a9m3_run.reference()["startsets"]["struct_new"]
+        for kw, text in (({"last": 0}, "Movie has not run since power-on"), ({"last": 0x820}, "Movie last ran 25p or 30p"), ({"last": 0x28C0}, "SteadyShot was Active"),
+                         ({"running": 0x8C0}, "Movie is running"), ({"sets": new}, "another test's sets (or sets the probe cannot name) are in place")):
+            canned, keep = a9m3_run.canned_state(**kw).encode(), a9m3_run.run_helper
+            a9m3_run.run_helper = lambda data, canned=canned, keep=keep: (canned, "canned") if a9m3_run.WHICH == "state" else keep(data)
+            try:
+                s, sim, stopped = osn.simulate(plan, libs, ad)
+            finally:
+                a9m3_run.run_helper = keep
+            writes = [e["name"] for e in s.events if e["kind"] == "service_out"].count("SET_FILE2")
+            (good if stopped and writes == 2 and "nothing is written" in stopped else bad).append("%s: the session stops after the two read-only steps, no write step is sent" % text)
+        order = ("state", "dump")
+        cad = closing_adapter(osn, "a9m3_closing")
+        g2, b2 = osn.selftest(order, osn.libraries(order, cad), cad)
+        good += ["closing session (state, dump): " + x for x in g2]
+        bad += ["closing session (state, dump): " + x for x in b2]
     for line in good:
         say("PASS  one session: " + line)
     for line in bad:
@@ -615,6 +736,13 @@ def one_session_apply(what, plan, shown, applying):
         say("  so the DFE keeps the stock list (an unused copy may stay in unused DFE memory until power-off). UNDO INCOMPLETE: something")
         say("  in the DFE's memory may not be as it was. Either way: do NOT set Movie.")
         say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough: every power-on copies the stock lists again).")
+    if n and plan[n - 1] in ("A16", "Z16", "O16"):                # kit 0.12: the start-set step's own lines say what it left
+        say("%s (Movie's start sets) did not finish: its lines above say why. NOTHING WRITTEN, or NOT DONE (every word it wrote put back, the" % plan[n - 1])
+        say("  two switch words first): the camera core keeps its stock sets. UNDO INCOMPLETE: some words may not be as they were.")
+        if plan[n - 1] != "A16":
+            say("  The sensor step before it (%s) IS applied: alone it gives %s." % (plan[n - 2], "test6's picture (breaks, purple)" if plan[n - 2] == "D5" else "a picture like test3's"))
+        say("  Either way: do NOT set Movie.")
+        say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough: every power-on reloads the camera core).")
     if n and plan[n - 1] in ("C16", "X16"):                       # kit 0.11: the record-set step's own lines say what it left
         say("%s (the Movie record set) did not finish: its lines above say why. NOTHING WRITTEN, or NOT DONE (every word it wrote put back," % plan[n - 1])
         say("  the switch word first): the camera core keeps its stock set. UNDO INCOMPLETE: some words may not be as they were. Either way:")
@@ -624,10 +752,15 @@ def one_session_apply(what, plan, shown, applying):
         say("U18 (the table entry back) did not finish: its lines above say why. Do NOT set Movie.")
         say(">>> Unplug USB and SWITCH THE CAMERA OFF (the power switch is enough).")
     checked = plan[0] == "check" and rec.get("done", 0) >= 1
-    written = rec.get("done", 0) - (1 if checked else 0)          # write steps that passed
-    if plan[0] == "check" and not checked:
+    written = rec.get("done", 0) - sum(k in ("check", "state") for k in plan[:rec.get("done", 0)])          # write steps that passed
+    if n and plan[n - 1] == "state":                              # kit 0.12: the Movie-mode gate
+        say("The Movie-mode check did not allow the run: NOTHING WAS WRITTEN, the camera is as it was. Do what the line above says, then run this again:")
+        say("  the camera must show %s" % MOVIE_24P)
+        say("  in this power-on BEFORE the test is applied; then the dial back on Still, 10 seconds, and USB.")
+    elif plan[0] == "check" and not checked:
         say("The read-only check did not allow the run (or did not finish): NOTHING WAS WRITTEN. Its lines are above.")
-        say("If it says NOT READY: start from a cold boot (battery out for 10 seconds) in %s, and run this again." % STILL)
+        say("If it says NOT READY: start from a cold boot (battery out for 10 seconds)%s, and run this again."
+            % (", then Movie first and back to Still as listed above" if what in STARTSETS else " in %s" % STILL))
         say("(If a state or test of this kit is applied in this power-on, the check says NOT READY: put it back, or pull the battery, first.)")
         say("If it says the rear panel is not type 3: run the same launcher's no-screen form (--no-screen), and report the panel line.")
     elif written == 0:
@@ -635,7 +768,8 @@ def one_session_apply(what, plan, shown, applying):
     else:
         say("Steps before it are %s, the rest are not. To be sure of the camera's state: cold boot it (battery out for 10 seconds)."
             % ("applied" if applying else "put back"))
-        say("If the camera does not take a second library in one session, run this again after a cold boot with --replug.")
+        if what not in STARTSETS:
+            say("If the camera does not take a second library in one session, run this again after a cold boot with --replug.")
     ct6 = (rec.get("steps") or [{}])[-1].get("ct6") or {}
     if ct6.get("library_sent") and ct6.get("library_on_camera_after") is not False:
         say("This step's library may still be on the camera's service partition (a cold boot does not remove it). It is not loaded again")
@@ -670,8 +804,9 @@ def main():
     a = ap.parse_args()
     say("A9 III open gate kit %s (firmware %s): a9m3_apply.py %s" % (KIT_VERSION, FIRMWARE, " ".join(sys.argv[1:])))
     if a.what in WITHDRAWN:
-        raise SystemExit("%s is WITHDRAWN (kit 0.9): %s the front end's bank register 0xe3000470, and after kit 0.8's test12 (2026-12-09) "
-                         "Movie restarted the camera. Nothing was sent." % (a.what, "it goes with test12, which writes" if a.what == "putback-test12" else "it writes"))
+        raise SystemExit("%s is WITHDRAWN (%s). Nothing was sent." % (a.what, WITHDRAWN[a.what]))
+    if a.what in STARTSETS and (a.keep_log or a.replug):
+        raise SystemExit("%s takes neither --keep-log nor --replug: its Movie-mode check and its steps go in one USB session. Nothing was sent." % a.what)
     if a.keep_log and a.what in NO_KEEP_LOG:
         raise SystemExit("%s with --keep-log is WITHDRAWN (kit 0.9): on 2026-12-09 it froze the camera in Movie and the PC no longer saw it, "
                          "so the closing dump cannot read the log. Run %s without --keep-log. Nothing was sent." % (a.what, a.what))
@@ -702,10 +837,12 @@ def main():
     if not a.replug and applying:
         say("  0. check  %s  (library %s...)" % ("the read-only check: nothing is written unless it says VERDICT READY"
                                                  + (" and reads rear panel type 3 (3:2: the screen step)" if "S16" in steps else ""), a9m3_run.PINS["check"][1][:16]))
+        if "state" in oplan:
+            say("  0. state  the read-only state probe: nothing is written unless Movie last ran full-frame 4K at 24p in this power-on  (library %s...)" % a9m3_run.PINS["state"][1][:16])
     for n, k in enumerate(steps, 1):
         say("  %d. %s  %s  (library %s...)" % (n, k, a9m3_run.WRITE_STEPS[k][2], a9m3_run.WRITE_STEPS[k][1][:16]))
     if movie:
-        say("  then one read-only session (dump) in Movie: it records the state for the report. Nothing is written in it.")
+        say("  then one read-only session (%s) in Movie: it records the state for the report. Nothing is written in it." % ("state and dump" if a.what in STARTSETS else "dump"))
     elif a.movie_check:
         say("  (--movie-check goes with apply, screen or a test: there is no closing session after %s)" % a.what)
     if a.dry_run or a.selftest:
@@ -736,8 +873,25 @@ def main():
     say()
     say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if applying:
-        say("NOTHING OF THIS KIT HAS RUN ON AN A9 III YET. The same method works on the A7 IV, A7S III and FX3; on the A9 III every step was")
-        say("  checked against the A9 III's own firmware code and tables in emulation only. Possible outcomes are listed in README.md.")
+        if a.what in STARTSETS:
+            say("%s HAS NOT RUN ON ANY A9 III YET. It was checked in emulation only: the kit's own libraries on a model of the camera's memory, and" % a.what.upper())
+            say("  then the A9 III's own firmware code on what they leave. What the front end's hardware does with the values is what the test shows.")
+        else:
+            say("The open gate works on the A7 IV, A7S III and FX3. ON THE A9 III IT DOES NOT WORK YET: only tests have run (README.md says which, and")
+            say("  what each showed); every step was checked against the A9 III's own firmware code and tables in emulation.")
+        if a.what in STARTSETS:
+            say("  Kit 0.11 (2026-12-21) showed that the camera core sends record sets built by this kit. But the set it changed goes out when Movie")
+            say("  ENDS. %s changes the two sets that go out with EVERY frame: it builds a longer pair in camera-core memory that is unused" % " + ".join(steps))
+            say("  after start-up, and points two words at the pair LAST. Until then the camera is exactly stock. The camera core sends the values")
+            say("  itself, with its own locks and timing. It lasts until the camera is switched off.")
+            if a.what == "test17":
+                say("  test17 sends the front end's OWN 4K values: Movie must look exactly stock. It proves the route before the full-height values.")
+            elif a.what == "test18":
+                say("  test18: the sensor's full height, the front end set for it with every frame, and the picture records to match. AUTOFOCUS IS")
+                say("  KNOWINGLY WRONG in this test. Run it only after test17 worked (stock picture, no restart, the PROOF line said SENT).")
+            else:
+                say("  test19: as test18, with the autofocus rows and layouts to match. Run it ONLY after test18 gave a clean picture: if the front end")
+                say("  does not follow the values, test19 restarts the camera (test18 would show a band at the bottom instead).")
         if a.what in WINDOW:
             say("  Kit 0.5 (2026-12-06) showed that every power-on restores the camera from its warm-boot image, so the DFE list cannot")
             say("  be changed in the firmware's copy. W16 writes it where the DFE reads it, through the DFE's window, in this session, with")
@@ -805,10 +959,19 @@ def main():
         say("  THE CAMERA DOES NOT RECOVER BY ITSELF: after the closing session take the battery out for 10 seconds (the power switch is not")
         say("  enough). Never seen on an A9 III: if the camera stops answering, take the battery out, and report what the screen did.")
         say("!" * 78)
-    say("Every power-on (the power switch, a battery pull, a restart) returns the camera to stock (kit 0.5's kernel logs): so KEEP THE")
-    say("CAMERA SWITCHED ON from now until the script says it is finished.")
-    if a.what in ("apply", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11",
-                  "test12", "test13", "test14", "test15", "test16"):
+    if a.what not in STARTSETS:
+        say("Every power-on (the power switch, a battery pull, a restart) returns the camera to stock (kit 0.5's kernel logs): so KEEP THE")
+        say("CAMERA SWITCHED ON from now until the script says it is finished.")
+    if a.what in STARTSETS:
+        say("BEFORE YOU GO ON, MOVIE FIRST (the script checks it and writes nothing otherwise):")
+        say("  1. Battery out for 10 seconds, back in, switch the camera on. A charged battery.")
+        say("  2. Set %s." % MOVIE_24P)
+        say("     Wait for the picture. Take a photo of the screen now: the STOCK framing, to compare with (a tripod helps).")
+        say("  3. Set the dial to Still. Wait 10 seconds. Then connect USB (USB Connection Mode: Mass Storage (MSC)).")
+        say("  Change no setting from here on. 25p, 30p, 50p, 60p, S&Q, APS-C S35 or SteadyShot Active: the script refuses.")
+        say("  From step 2 on KEEP THE CAMERA SWITCHED ON until the script says it is finished: every power-on returns it to stock.")
+    elif a.what in ("apply", "test0", "test1", "test2", "test3", "test4", "test5", "test6", "test7", "test8", "test9", "test10", "test11",
+                    "test12", "test13", "test14", "test15", "test16"):
         say("SteadyShot: set it to OFF for every test (and say so in your report if you also try Active).")
         say("Before you go on: %s, a charged battery," % STILL)
         say("and a camera that was cold booted and has not been in Movie or S&Q since. (If it starts in Movie: set the dial to Still,")
@@ -882,6 +1045,24 @@ def main():
         say("  Then record 2 seconds. The closing session (dump) follows, then probe_register (it asks for it).")
         say("  Please report: the framing, the breaks, the colour, autofocus, the format and frame rate, a photo, the clip, and any restart.")
         say("  To put it back: %s." % ("test12_putback, or switch the camera off" if a.what == "test12" else "SWITCH THE CAMERA OFF (a battery pull does the same)"))
+    if a.what in STARTSETS:
+        say("%s: %s applied. Turn the dial to MOVIE and change nothing else. Look at the rear screen and compare it with your photo of the stock" % (a.what, " + ".join(steps)))
+        say("  picture (tripod):")
+        if a.what == "test17":
+            say("  EXPECTED: EXACTLY the stock picture. Record 2 seconds. Anything else (breaks, a band, colour, a restart, a black or frozen view):")
+            say("  report it and switch the camera off; do not run test18.")
+        else:
+            say("  EXPECTED if the front end follows: NO horizontal breaks, normal colours, a normal 16:9 picture that shows about 9 % MORE of the scene")
+            say("  above and less below, at the stock scale. (The whole 3:2 picture is a later step.)")
+            if a.what == "test18":
+                say("  Autofocus is knowingly wrong in this test: focus by hand. test19 has the autofocus that belongs to it.")
+            else:
+                say("  Say whether AUTOFOCUS works (half-press, near and far, centre and edges).")
+            say("  A band at the bottom, breaks, or purple: the front end did not follow, or not everything did. Do NOT press REC. Take a photo.")
+            say("  If the picture is right: record 2 seconds, and say whether the clip plays and looks right on a computer.")
+        say("  A restart (an odd or black picture for a few seconds, then a normal one) puts the camera back to stock: the closing session says so.")
+        say("  Please report: the framing, the breaks, the colour, autofocus, both photos, the clip if you made one, and any restart.")
+        say("  To put it back: SWITCH THE CAMERA OFF (there is no put back launcher for %s; a battery pull does the same)." % a.what)
     if a.what in RECSET:
         say("%s: %s applied. Set MOVIE (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame, SteadyShot OFF; note which format and frame" % (a.what, " + ".join(steps)))
         say("  rate you use), look at the rear screen and compare the framing with the stock view of the same scene (tripod):")
@@ -972,7 +1153,7 @@ def main():
             say("Watch the screen when you set Movie: a restart of the camera core (an odd or black picture for a few seconds, then the normal")
             say("  one) returns the camera to stock. The closing session (--movie-check, or dump_info) reads the logs and says whether one happened.")
         if not movie:
-            say(">>> BEFORE you unplug: set %s. Then unplug USB." % MOVIE)
+            say(">>> BEFORE you unplug: set %s. Then unplug USB." % (MOVIE_24P if a.what in STARTSETS else MOVIE))
             say("  To find out afterwards whether the camera restarted: run dump_info before you switch it off.")
             if a.keep_log:
                 say("  Keep-log is on: run dump_info in this power-on, then take the battery out for 10 seconds.")
@@ -991,13 +1172,17 @@ def main():
                 say("  is not set up (open_gate_apply_rate30 sets it up as well).")
             say("  Do not use 50p/60p, 100p/120p, S&Q, APS-C S35 Shooting or Proxy Recording. The 4K modes' other variants (0x2820 / 0x28c0)")
             say("  stay stock, and De-Squeeze Display stays off.")
+        elif a.what in STARTSETS:
+            say("While %s is applied use ONLY full-frame 4K at 24p, and change no setting: no other format or frame rate, no S&Q, no APS-C S35, no" % a.what)
+            say("  SteadyShot mode. Switch the camera off before anything else, and before the next test.")
         else:
             say("While a test is applied use only full-frame 4K at 24p (23.98p), or 25p on a PAL camera; %s before anything else."
                 % ("switch the camera off" if a.what in WINDOW + RECSET + ("test13", "test14") else "run test12_putback (or switch the camera off)"
                    if a.what == "test12" else "put it back (or cold boot)"))
         say("If the camera stops or restarts later: do NOT pull the battery or switch it off. Replug USB and run dump_info (it reads the logs")
         say("  that say why), then send camera_private.")
-        say("To return to stock: battery out for 10 seconds%s." % (" (REQUIRED: keep-log is on, the camera does not recover by itself)" if a.keep_log else ""))
+        say("To return to stock: %s." % ("switch the camera off and on (a battery pull does the same)" if a.what in STARTSETS else
+                                          "battery out for 10 seconds%s" % (" (REQUIRED: keep-log is on, the camera does not recover by itself)" if a.keep_log else "")))
     if a.what == "keeplog-putback" or (a.keep_log and not applying):
         say("Keep-log (K16) is put back: the camera core's forced restarts are on again.")
     say("(A9 III open gate kit %s, a9m3_apply.py %s: finished)" % (KIT_VERSION, a.what))

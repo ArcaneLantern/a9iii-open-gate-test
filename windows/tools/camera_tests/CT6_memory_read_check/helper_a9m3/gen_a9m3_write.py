@@ -44,6 +44,18 @@ its part notes):
                                              work/a9m3_recset/RECSET_DESIGN.md). WORDS_UNDO_REVERSE: an undo takes the switch back first.
                                              No level 17: a level-17 run would clear the buffer before the switch; put back = switch off
   expected_words_recsettall_a9m3_v1.h        level 16 (X16, test16 with D5, kit 0.11): the same with dfelist_a9m3_v1's 83 full-height values
+                                             (both withdrawn in kit 0.12: set [1] is the RELEASE at the end of Movie, so its values never reach
+                                             a frame; work/a9m3_startset/START_SETS.md section 2)
+  expected_sites_fhaf_a9m3_v1.h              levels 5/6 (Y5/Y6, test19, kit 0.12): test3's six tables with stream-1 [9] / [10] / [13] = 3 / 6 / 678,
+                                             the autofocus rows 14 of the firmware's own full-height modes use
+  expected_words_startset4k_a9m3_v1.h        level 16 (A16, test17, kit 0.12): Movie's two START record sets ([2] and [3], sent with every frame)
+                                             grown by 11 + 16 records with the 4K list's own values: the control. The two switch words (struct
+                                             0xfcc0c0 words 3 and 2) are the LAST two sites (build/build_startset_a9m3.py)
+  expected_words_startsetfull_a9m3_v1.h      level 16 (Z16, test18 after D5, kit 0.12): the front end's values for 114 blocks in the two start sets, and
+                                             the two picture records counting in rows of 114 blocks
+  expected_words_startsetaf_a9m3_v1.h        level 16 (O16, test19 after Y5, kit 0.12): the same and the two 114-row autofocus layouts
+                                             Each of the three refuses unless the Movie object says that Movie last ran full-frame 4K 23.98p
+                                             (0x8c0) and is not running; Z16 / O16 also check their sensor step's bytes in place
   expected_mp_ogfile2560_hs_s_a9m3_v2.h      levels 19/20 (L19): encoder side with the two MP4 header heights (`mov w5` on this body)
   expected_mp_ogfile2560_hs_s_a9m3_v1.h      levels 19/20 (N19): the same without the heights (--no-meta)
   expected_mp_ogfile2560_hs_s_a9m3_v3.h      levels 19/20 (M19/M20): v2 plus 29.97p (--rate30). v1's sites are v2's, v2's are v3's, with the same
@@ -96,12 +108,14 @@ REC = 0x170
 MODES = (0x820, 0x8C0)
 CP_HI_WORDS = 0x10000000                              # readcheck.c levels 16/17: CP_HI; anything above must be in the header's one window
 SENSOR = ("ogsq_a9m3_v1", "ogh2560_a9m3_v1", "fhband_a9m3_v1", "fhtab_a9m3_v1", "ogsqt_a9m3_v1", "ogsqspd_a9m3_v1", "fhpd_a9m3_v1",
-          "fhpd35_a9m3_v1", "ogstage_a9m3_v1")                                         # kit 0.5: test7 (H5), test9 (T5)
+          "fhpd35_a9m3_v1", "ogstage_a9m3_v1",                                         # kit 0.5: test7 (H5), test9 (T5)
+          "fhaf_a9m3_v1")                                                              # kit 0.12: test19 (Y5)
 # the band diagnostic (B5): the column map + the read-out rows; test3 (F5): L5's six table sites; test4 (Q5): L5's ten and the two timing rows;
 # test5 (P5, kit 0.4): L5 without the two layouts; test6 (D5, kit 0.4): test3's six (stream-1 = 0x5002's row) and 0x5002's two layouts
-N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12, "ogsqspd_a9m3_v1": 8, "fhpd_a9m3_v1": 8, "fhpd35_a9m3_v1": 9, "ogstage_a9m3_v1": 8}
+N_SITES = {"fhband_a9m3_v1": 2, "fhtab_a9m3_v1": 6, "ogsqt_a9m3_v1": 12, "ogsqspd_a9m3_v1": 8, "fhpd_a9m3_v1": 8, "fhpd35_a9m3_v1": 9, "ogstage_a9m3_v1": 8,
+           "fhaf_a9m3_v1": 6}
 # the stored records keep the sampling ratio 1/1: stock picture records, and (kit 0.5) test9, whose 27/32 would not reach the fit
-NO_SQUEEZE = ("fhband_a9m3_v1", "fhtab_a9m3_v1", "fhpd_a9m3_v1", "fhpd35_a9m3_v1", "ogstage_a9m3_v1")
+NO_SQUEEZE = ("fhband_a9m3_v1", "fhtab_a9m3_v1", "fhpd_a9m3_v1", "fhpd35_a9m3_v1", "ogstage_a9m3_v1", "fhaf_a9m3_v1")
 # Kit 0.4: test5's sites are L5's with the same bytes and the same stored records, so by sites and records alone test5's put back (P6) would
 # accept L5's state and leave L5's two layouts behind. So every sensor step also lists, as GUARDS, every other sensor step's table sites it
 # does not write (readcheck.c SITE_GUARDS: a site whose stock and new arrays are the same must hold its stock bytes; never written).
@@ -115,6 +129,11 @@ VARIANT_GUARDS = (0xD0, 0xD1, 0x13C, 0x13D)             # see the docstring
 # kit 0.11: the record-set designs (build/build_recset_a9m3.py): level 16 only, undo in reverse order (the switch word is the last site),
 # and the design's build id in the header (the library prints it on the line after its first; a9m3_run.py STEP_BUILD checks it)
 RECSET = ("recset4k_a9m3_v1", "recsettall_a9m3_v1")
+# kit 0.12: the start-set designs (build/build_startset_a9m3.py): level 16 only, undo in reverse order (TWO switch words, the last two sites), a
+# build id, and guards that are not the file's bytes: the Movie object's mode words and the bytes of the sensor step the design goes on
+STARTSET = ("startset4k_a9m3_v1", "startsetfull_a9m3_v1", "startsetaf_a9m3_v1")
+SWITCH2 = (0xFCC0CC, 0xFCC0C8)                          # struct 0xfcc0c0 (mode code 0x6f) word 3 = set [3], then word 2 = set [2]
+MOVIE_OBJECT = {0x13A66A0: 0, 0x13A66A4: 0x8C0, 0x13A66B0: 0x8C0}       # running mode, last mode, the last parameter block's mode
 ENCODER = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
 hx = lambda b: ", ".join("0x%02x" % x for x in b)
 HEAD = "/* Generated by helper_a9m3/gen_a9m3_write.py from modding/designs/%s.json (A9 III 4.00). Do not edit. */"
@@ -295,13 +314,21 @@ def words_header(name):
         if BASE <= a < IMAGE_END:
             assert IMAGE[a - BASE:a - BASE + 4] == o
             in_image += 1
-    for a, b in guards:
-        if BASE <= a < IMAGE_END:
+    sources = [g.get("source") for g in d["guards"]]       # kit 0.12: a guard that is not the file's bytes says where its bytes come from
+    assert not any(sources) or name in STARTSET, name
+    for (a, b), src in zip(guards, sources):
+        if src == "movie object":                          # RAM the camera core fills (zero in the file)
+            assert a in MOVIE_OBJECT and b == struct.pack("<I", MOVIE_OBJECT[a]) and IMAGE[a - BASE:a - BASE + 4] == bytes(4)
+        elif src:                                          # the sensor step the design goes on: that design's new bytes
+            on = src.removeprefix("design ")
+            assert on == d["goes_on"] and on in SENSOR
+            assert any(int(p["addr"], 16) <= a and bytes.fromhex(p["new"])[a - int(p["addr"], 16):][:len(b)] == b for p in design(on)["patches"]), hex(a)
+        elif BASE <= a < IMAGE_END:
             assert IMAGE[a - BASE:a - BASE + len(b)] == b
     # the screen words are all bytes of the file; the size table is RAM above the image's end (filled by the set-up 0x508f4c); kit 0.5:
     # the DFE list is half in the image (its copy) and half in the DFE's memory, DFECore table D half in the image and half in RAM
     by_note = sum(1 for x in d["sites"] if "(image)" in x.get("note", "") or x.get("note", "").startswith("image "))
-    want = {"dfelist_a9m3_v2": len(sites), "dfecore_a9m3_v1": 6}.get(name, len(sites) if name.startswith("lcd") or name in RECSET else 0)
+    want = {"dfelist_a9m3_v2": len(sites), "dfecore_a9m3_v1": 6}.get(name, len(sites) if name.startswith("lcd") or name in RECSET + STARTSET else 0)
     assert name not in ("dfelist_a9m3_v2", "dfecore_a9m3_v1") or by_note == want, (name, by_note, want)
     assert in_image == want, (name, in_image, want)
     assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
@@ -315,6 +342,11 @@ def words_header(name):
         sw = tuple(int(x, 16) for x in d["word_regions"]["SWITCH"])
         assert sites[-1][0] == sw[0] and sw[1] == sw[0] + 4 and all(not sw[0] <= a < sw[1] for a, _, _ in sites[:-1]), "the switch is not the last site"
         assert build and len(build) == 32 and int(build, 16) >= 0, "a record-set design without its build id"
+    if name in STARTSET:                                   # kit 0.12: two switch words, the last two sites, and nothing else in their range
+        assert [int(x, 16) for x in d["word_regions"]["SWITCH"]] == [SWITCH2[1], SWITCH2[0] + 4]
+        assert tuple(a for a, _, _ in sites[-2:]) == SWITCH2 and not any(SWITCH2[1] <= a < SWITCH2[0] + 4 for a, _, _ in sites[:-2]), "the switches are not last"
+        assert build and len(build) == 32 and int(build, 16) >= 0, "a start-set design without its build id"
+        assert [a for a, _ in guards[:3]] == sorted(MOVIE_OBJECT), "the Movie object's words are not the first three guards"
     out = [HEAD % name, "/* Words of the coprocessor's tables (cpapp-b.bin 4.00): %d site(s), %d guard(s). */" % (len(sites), len(guards))]
     if build:                                              # printed as "build <id>" on the line after the library's first line
         out += ['#define WORDS_DESIGN "%s\\nbuild %s"' % (name, build)]
@@ -322,6 +354,9 @@ def words_header(name):
         out += ['#define WORDS_DESIGN "%s"' % name]
     if name in RECSET:
         out += ["/* An undo takes the sites in REVERSE order: the switch word (the last site) goes back before the records it points at. */",
+                "#define WORDS_UNDO_REVERSE 1"]
+    if name in STARTSET:
+        out += ["/* An undo takes the sites in REVERSE order: the two switch words (the last two sites) go back before the records they point at. */",
                 "#define WORDS_UNDO_REVERSE 1"]
     if win:
         out += ["/* readcheck.c levels 16/17 read and write coprocessor addresses in 0x108000..0x10000000 and, because this header names it, in this",
@@ -428,7 +463,7 @@ if __name__ == "__main__":
     for n in SENSOR:
         print("sites header %s: (sites, record bytes changed, variant guards, other steps' bytes, modes, design)" % n, sites_header(n))
     print("each sensor step refuses every other's state (ordered pairs refused, pairs that complete the other design):", refusal_checks())
-    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1", "dfelist_a9m3_v2", "dfecore_a9m3_v1") + RECSET:
+    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1", "dfelist_a9m3_v2", "dfecore_a9m3_v1") + RECSET + STARTSET:
         print("words header %s:" % n, words_header(n))
     for n in ENCODER:
         print("mp header", n, mp_header(n))

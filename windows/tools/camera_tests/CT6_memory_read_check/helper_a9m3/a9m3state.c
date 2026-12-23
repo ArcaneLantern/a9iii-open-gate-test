@@ -5,10 +5,13 @@
  * never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
  */
 /*
- * a9m3state: the kit 0.10 READ-ONLY state probe for the A9 III (ILCE-9M3) firmware 4.00: whether the front end's (DFE's) memory is awake,
+ * a9m3state: the READ-ONLY state probe for the A9 III (ILCE-9M3) firmware 4.00: whether the front end's (DFE's) memory is awake,
  * whether the camera core holds the window's lock, and what the window shows, sampled over about four seconds.
+ * v2 (kit 0.12): it also samples the core's queue of front-end records (how many records each frame's two halves carried: the proof that the
+ * start sets of tests 17 to 19 went out) and the flag a stage sets when its last frame is still running, and prints thirteen pages whole at the end:
+ * the start sets and their switches, the picture records and autofocus layouts, the front end's output tables and the black-level data.
  *
- * NOT RUN ON A CAMERA. Loaded like every CT6 library: the service file-write command writes /tmp/jiritsu/libJit.so and loads it at once;
+ * v1 (kits 0.10 and 0.11) ran on testers' cameras; v2 has NOT RUN ON A CAMERA. Loaded like every CT6 library: the service file-write command writes /tmp/jiritsu/libJit.so and loads it at once;
  * loading runs the constructor below, once. It writes one file, its result on the RAM disk, created new; if that file exists it does
  * nothing at all.
  *
@@ -27,6 +30,7 @@
  *   S3 the window, its 8 pages (SHA-256 next to the start-up's last bank's image copy, and the bytes); then, only if 8-byte transfers
  *      are exact on RAM, 8-byte reads at up to three offsets of each page, each compared with the page read.
  *   S4 SAMPLES_AFTER samples, as S2; then the window's SHA-256 again.
+ *   S5 (v2) the pages of the generated list, printed whole: plain coprocessor RAM, last, so that nothing of S0 to S4 depends on them.
  * A failed page transfer stops every further read; the rest of the result is already written.
  *
  * Build: build_a9m3_state.sh (AArch64, freestanding, no libc; linked against libsencore.so for its three functions).
@@ -43,7 +47,7 @@ typedef long i64;
 #define CP_PAGE 4096U
 #define RAM_LO 0x400000000UL
 #define RAM_HI 0x500000000UL
-#define MAX_SEEN 24
+#define MAX_SEEN 32
 
 /* ------------------------------------------------------------------ system calls (AArch64 Linux) */
 static i64 sc(i64 n, i64 a, i64 b, i64 c, i64 d, i64 e, i64 f)
@@ -389,6 +393,9 @@ static void probe(void)
     puts_("== S4 samples after the window ("); putnum(SAMPLES_AFTER); puts_(")\n");
     for (u32 k = SAMPLES_BEFORE + 1; k <= SAMPLES_BEFORE + SAMPLES_AFTER && cp_ok; k++) { sleep_ms(SAMPLE_MS); sample(k); }
     window_pass(2);
+
+    puts_("== S5 pages\n");
+    for (u32 i = 0; i < sizeof last_pages / sizeof last_pages[0] && cp_ok; i++) print_page_once(last_pages[i]);
     puts_("probe done\n");
 
     sys_munmap((void *)m, maplen);

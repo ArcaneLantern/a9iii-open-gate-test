@@ -1,8 +1,111 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-17 (kit 0.11: Movie's closing register record set grown to 44 records in unused camera-core RAM and switched on by one word written last, so that the camera core itself sends the full-height values at Movie entry (C16 the control, X16 with D5), section Kit 0.11, built and emulated, NOT run; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-23 (kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12, built and emulated, NOT run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.12 (2026-12-23)
+
+**Kit 0.11 ran on 2026-12-21** (test15, test16): both steps DONE, no restart, the release count at 0x1900aac was 44 after each. test15's
+picture was stock, test16's was test6's: the full height, purple, five breaks at the same rows. The route (a longer record set in
+camera-core RAM, switched on by a descriptor word) works. The set was the wrong one: set [1] of the struct at 0xfcc0c0 is the **release**
+set, queued only when Movie ends (0xba1b72 -> 0xba18a6 -> 0x8d8b52 -> 0x8d8b2a -> 0x8d9d3a). The next entry loads the stock 4K list over
+its values.
+
+**How the core drives the front end in Movie** (code read and emulated, nothing run). Struct 0xfcc0c0 = four set descriptors for mode code
+0x6f, copied to the Movie object 0x13a6694 (+0x34..+0x40) by "set mode" 0x3236dc:
+
+| Set | Records | Role | Sent |
+|---|---|---|---|
+| [0] 0xfcc764 | 18 | stops every block | at set mode |
+| [1] 0xfcc770 | 19 | release | when Movie ends |
+| [2] 0xfcc77c -> 0xfccc34 | 6 | "sgc pre process": starts the input side | **every frame** (0x8da1e4) |
+| [3] 0xfcc788 -> 0xfcccf4 | 6 | "sgc post process": starts the output side | **every frame** (0x8da1e4) |
+
+Values placed in front of the start records of sets [2] and [3] are written after the driver's own per-frame values and before the blocks
+of that frame start. A kick holds at most 255 records and 0x2000 bytes; the largest one with the new sets has 161 records.
+
+**Four sides have to count the same rows.** A block is 42 sensor lines = 36 picture rows + 6 focus-pixel rows. Stock 4K: 96 blocks, the
+front end sends rows 0..3551 (96 rows of the autofocus plane, then the picture). Column 7 (0x5002's full-height read-out, D5 / test6):
+114 blocks, rows 0..4217. The 114-block values come from rules in blocks, timer and line width that hold on all 29 stock register lists:
+
+1. sensor: D5's tables (test6), unchanged;
+2. front end: 97 registers, 91 static ones and 6 that the driver sends itself with every frame (raw-memory addresses of the autofocus
+   plane, the focus-row pattern). `dfelist_a9m3_v1` / `_v2` and `recsettall_a9m3_v1` (kits 0.5 to 0.11) held 83: 78 right, 5 two rows off
+   (the optical-black windows a5.0:83, 85, 89, 8b, 8d), 14 missing. **Do not reuse those value sets**;
+3. picture records 0xdfbde0 / 0xdfc998: 20 halfword fields in each count rows of what the front end sends (e.g. +0x2a0 the last row, 3551 ->
+   4217; +0x1de the blocks, 96 -> 114; the window start +0x318, 144 -> 162);
+4. autofocus layouts 0xe15710 / 0xe159c0: 29 halfword fields in each (e.g. +0xb4, 3551 -> 4217). The 114-row layouts of `ogsq`, `ogsqt` and
+   `ogh2560` are wrong in eleven fields that belong to the line width (768 = 8 x 96 looked like a row count). **Do not reuse them.** The
+   sensor-side autofocus rows of stream 1 ([9] / [10] / [13]) are 3 / 6 / 678 for 114 blocks, as in 14 of Sony's own full-height modes.
+
+This one rule explains every earlier result: a stage that waits for a row the front end never sends (4217 in test1, test4 and test5)
+blocks; the core counts the stages that still wait (flag 0x1bd4754) and forces the exception at 0x51118a after 11 in a row (read in the
+code; its link to the tests is inferred). Picture stage and autofocus stage also write one shared input interface, so stock layouts do
+not go with 114-block picture records (test5).
+
+**The write** (`windows/tools/modding/a9m3/build_startset_a9m3.py`, designs `startset4k`, `startsetfull`, `startsetaf`). The area is the one
+kit 0.11 used and verified: 0x600 bytes at 0xff2780, the start-up copy of list 0x0f8266e0, dead after start-up, every byte checked first.
+Two descriptors at 0xff2780 ([2]) and 0xff2790 ([3]), the records from 0xff27a0. The two switch words are the last two sites: 0xfcc0cc ->
+0xff2790, then 0xfcc0c8 -> 0xff2780. Both or none: a step that does not finish puts its words back in reverse order. Set [1] stays stock.
+
+| Test | Steps | Design | Words | Guards |
+|---|---|---|---|---|
+| test17 | A16 | `startset4k_a9m3_v1`: 17 + 22 records with the stock 4K values (0x500 bytes) | 244 | 82 |
+| test18 | D5, Z16 | `startsetfull_a9m3_v1`: 18 + 22 records with the 114-block values (0x520 bytes), and the 40 picture-record fields | 289 | 105 |
+| test19 | Y5, O16 | `fhaf_a9m3_v1`: test3's six tables with stream-1 autofocus rows 3 / 6 / 678; `startsetaf_a9m3_v1`: Z16's words and the 58 layout fields | 347 | 99 |
+
+**Guard: Movie first.** The sets serve every Movie format (mode code 0x6f), the values only drive mode 0x8c0 (full-frame 4K 23.98p; 0x28c0
+is SteadyShot Active). The Movie object keeps the last mode: 0x13a66a4 and 0x13a66b0 must be 0x8c0 and 0x13a66a0 (running) 0. The apply script
+reads them with the state probe before any write, and A16, Z16 and O16 have the same three words as their first guards.
+
+| Step | Library | Bytes | SHA-256 |
+|---|---|---|---|
+| A16 | `libJit_a9m3_A16.so` | 21,288 | `2e8c85a1763826c04c98323c0cc3c8317fc5de3f6a20d04a26ef4630878d517c` |
+| Z16 | `libJit_a9m3_Z16.so` | 22,392 | `d51576c2b2bbb06282805c01277cbf1ae3998794fb2c97dbaedd5709a8d6fe2b` |
+| O16 | `libJit_a9m3_O16.so` | 22,936 | `12797c7805d6c7b015750d079f3dff323e718257f17af9908d217d56fac2e7a8` |
+| Y5 | `libJit_a9m3_Y5.so` | 30,432 | `a11e463c0ba22abe50803bff9601fc25298200a67485cdc978ac0483785de161` |
+| Y6 (put back of Y5) | `libJit_a9m3_Y6.so` | 30,480 | `79cc02aaeade6c5cf1aa449da81f9392c3eaa46a6e8dee564b29bc03f101a638` |
+| probe_state v2 | `libJit_a9m3_state.so` | 19,520 | `cee81840adf90203ec578e662e79f9b6de6d5e43ed0d6a50c8cc30700a530b71` |
+
+A16, Z16 and O16 are `readcheck.c` level 16, Y5 / Y6 levels 5 / 6, from the published copy, which did not change. Each prints its build
+line and the runner refuses a result whose build is not the step's. C16 and X16 stay in the kit for the record; the runner refuses to
+send them. `probe_state` (now `a9m3state_v2`, still read-only) also reads the queue and the waiting flag in every sample, and 13 more whole
+pages at the end: the area, the sets, the picture records, the autofocus layouts, the front end's output record, and the black level data for
+the study of the purple among them. Its report names the last Movie mode, the four set descriptors, what the area, the records and the
+layouts hold, and the core's last stage-2 transfer.
+
+**The proof in a dump.** The queue entry for the second stage keeps its last source and count (0x1900b10, 0x1900b1c low half): stock
+0x0f800a00 / 53 (54 in stills), test17 0x0f800b60 / 69, test18 and test19 0x0f800b80 / 69. The closing session of the three tests is the
+state probe and the dump in one connection, and prints this as its PROOF line.
+
+**Checked offline:**
+
+- the camera core's own code (set mode, sync generator, set parameter, start, kick), emulated over three frames with the control sets and
+  the full-height sets: 17 of 17 checks in each of the four 4K modes. Control: no register differs from stock after any frame. Full height:
+  exactly the wanted registers differ, and no other (`emu_startset.py`);
+- the libraries themselves, run on a model of the camera's memory: 718 checks for the write libraries (`emu_a9m3_write.py`) and 147 more
+  for the new ones (`emu_a9m3_startset.py`: wrong or missing Movie mode, Movie running, another test's state, foreign bytes, a write lost at
+  every place, repeats). Then the core's own code on what they leave: 23 of 23 checks in NTSC and in PAL (`emu_kit012.py`);
+- the firmware's own writers of the shared input interface give the same 31 registers from the derived picture records and from the derived
+  layouts (`raster114.py`, 13 of 13). Its row table for every test, seen results included, is `raster_lint.py`;
+- the whole apply script as a tester runs it, with every library really run on the model: the three tests with their PROOF line; sets that
+  the core did not send, reported as not sent; and five runs that must stop (no Movie visit, 30p, Movie still running, the test already
+  applied, a lost write);
+- 86 cases for the read-only check and the dump, 75 for the state probe; every runner and apply self-test.
+- all 48 write libraries rebuild byte for byte from the published source and headers; every launcher's dry run and self-test, the Linux ones on
+  Linux. The macOS launchers were checked for syntax only.
+
+The builders and these emulations are in the kit for review. They need the firmware image and shared helper scripts, which are not in the kit.
+
+**Not known:** what the front end's hardware does with the values, the sensor link and real timing. That the purple goes with the breaks is a
+conclusion by elimination (test0 changed only the column map and one geometry row, and was purple already).
+
+**After test18:** the picture stage over the whole height (front-end table D and its RAM copies, the window ending at front-end row 4055 at
+most), then the fit ratio 27/32: the full 3:2 picture.
 
 ## Kit 0.11 (2026-12-17)
+
+**Correction (kit 0.12):** this section takes set [1] for the closing set of a Movie entry. It is the release set, sent when Movie ends.
+The set and its count of 44 were sent as described; the values never met a frame. test15 / test16 and C16 / X16 are withdrawn.
 
 **Movie entry, traced offline** (`work/a9m3_trace/MOVIE_ENTRY.md` in the map; nothing run). At Movie entry the camera core sends the
 mode's DFE list (the 4K list 0x0f8149a0, 132 records) and, from its own RAM, a queue of small register record sets of its own. For mode
@@ -45,6 +148,9 @@ at the right moment, remove test6's breaks (test16). If test15 says 19 after a D
 or the core's data cache held the old word; both are safe (stock picture).
 
 ## Kit 0.10 (2026-12-16)
+
+**Correction (kit 0.12):** in every USB session the Movie object says that Movie is not running (0x13a66a0 = 0), also with the dial on Movie. So
+"Movie standby" below means after Movie was released, and the DFE memory being asleep there says nothing about frames that run.
 
 **Offline study after kit 0.8** (read-only, nothing run): every camera-core access to the DFE window 0xe3008000 is made under its
 TOPPERS semaphore 0x12 (the EDIF context at 0x182e298 holds the lock ids: +0x1c = 0x12 window, +0x28 = 0x0e DMA channel); the DFE's
@@ -456,6 +562,10 @@ differ in the window rows and a few rows that follow the height.
 | M19 / M20 | `ogfile2560_hs_s_a9m3_v3` | v2 plus 29.97p (149 av-cam sites); `--rate30`. M20 is the put back of v1, v2 and v3 (their sites are v3's, with the same bytes) |
 | I19 | `ogfilesi2560_a9m3_v1` | XAVC S-I 4K: 16 av-cam sites + 1 libmpr row |
 | J19 / J20 | `ogfilesi2560_a9m3_v2` | the same plus 29.97p (24 sites); `--rate30`. J20 is the put back of either |
+| Y5 / Y6 | `fhaf_a9m3_v1` | test19's sensor step (kit 0.12): test3 with the stream-1 autofocus rows of 114 blocks (3 / 6 / 678) |
+| A16 | `startset4k_a9m3_v1` | test17 (kit 0.12): Movie's two start sets longer, with the stock 4K values. No put back step: switch the camera off |
+| Z16 | `startsetfull_a9m3_v1` | test18, on D5: the start sets with the 97 full-height values, and 20 fields in each picture record |
+| O16 | `startsetaf_a9m3_v1` | test19, on Y5: as Z16, and 29 fields in each autofocus layout |
 | S16 / S17 | `lcdfill_a9m3_v1` | the 3:2 rear panel: fit word of a 16:9 picture 3 -> 0 (fill) and the three focus-frame rectangles (7 words; the A7 IV's `lcdfill_v2`). Sent only to rear panel type 3 |
 
 No raw-write-buffer step (the stock unit, 24,676,096 bytes, holds 4,058 rows of the 6,080-byte line; the open-gate stage needs 4,020), no
@@ -487,6 +597,9 @@ L6 on test5's, see "Kit 0.4").
 - The published `helper/readcheck.c` is the source of all 19 write libraries: they rebuild from it byte for byte.
 
 ## Not known until an A9 III runs it
+
+(Written for kits 0.2 to 0.4. Kit 0.12's study answers items 1, 2 and 4 offline: see its section. Item 8 was answered by kit 0.5: every
+power-on, the power switch too, restores the stock state.)
 
 1. **Answered in part (2026-12-04):** the camera core runs column 7 under a 4K movie mode with the stock tables (test0 survived Movie).
    Whether the picture moved up was not reported. With L5 a camera-core stage refused its parameters (pc 0x51118a, see "Kit 0.3").

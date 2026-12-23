@@ -12,6 +12,11 @@ Kit 0.4 (2026-12-06, after the 12-05 run: test3 held on column 7, test4 restarte
   --stock-pd  ogsqspd_a9m3_v1 (test5): L5 with the 4K's own phase-detect layouts (picture records, 27/32 and test3's tables).
   --pd-5002   fhpd_a9m3_v1 (test6): test3 with 0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both
               layouts byte for byte from 0xe17cb0 / 0xe17f60 in place of 0xe15710 / 0xe159c0; stock picture records, ratio 1/1.
+Kit 0.12 (2026-12-23, work/a9m3_startset/START_SETS.md sections 5, 6, 11):
+  --af-rows   fhaf_a9m3_v1 (test19's sensor step): test3's six tables with the autofocus rows of a full-height plane in the 4K's own form:
+              stream-1 [9] / [10] / [13] = 3 / 6 / 678, as 14 of the firmware's own full-height modes have them. Stock picture records and
+              stock layouts; the two 114-row layouts go in with the picture records and the start sets (startsetaf_a9m3_v1), so that this step
+              alone leaves test3's kind of state.
   Every build also writes evidence/a9m3/sensor/<name>_col7_lint.json: each per-mode field (crop row, stream-0, stream-1, LC,
   read-out, timing, the two layouts, the stored record) where the design differs from column 7's own mode 0x5002, with the
   reason it is kept or UNEXPLAINED. A record byte is traced to the table field that makes it by running the calculator with that
@@ -85,17 +90,19 @@ assert not WIDE, ("--col7-width: a 6000-wide crop changes the fixed 2208 / 2176 
 TABLES = "--tables-only" in sys.argv                  # kit 0.3 diagnostic test3: L5's tables and stored records, stock picture records and PD layouts
 PD5002 = "--pd-5002" in sys.argv                      # kit 0.4 diagnostic test6: test3 with 0x5002's own phase-detect set-up (stream-1
                                                       # [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from 0xe17cb0 / 0xe17f60)
-TAB = TABLES or PD5002                                # the diagnostics with the stock picture records and the stored ratio 1/1
+AFROWS = "--af-rows" in sys.argv                      # kit 0.12 test19: test3's tables with stream-1 [9] / [10] / [13] = 3 / 6 / 678
+TAB = TABLES or PD5002 or AFROWS                      # the diagnostics with the stock picture records and the stored ratio 1/1
 ROW35 = "--row35" in sys.argv                         # kit 0.5 test7: test6 + register-matrix row 20 (sensor register 0x35), column 7: 0x80 -> 0x00
 STAGE = "--tall-stage" in sys.argv                    # kit 0.5 test9: test5's sensor side + L5's picture records from stage row 56, ratio 1/1
 assert not ROW35 or (PD5002 and not STOCK_PD), "--row35 goes with --pd-5002 (test6 + one matrix cell)"
 assert not STAGE or (STOCK_PD and not (REAL or BAND or TAB or LVT)), "--tall-stage goes with --stock-pd (test5's sensor side)"
 assert not ((LVT or TAB) and (REAL or BAND)) and not (LVT and TAB) and not (TABLES and PD5002)
 assert not (STOCK_PD and (BAND or TAB or LVT)), "--stock-pd: L5 (or --real-rows) with the 4K's own phase-detect layouts"
-NAME = ("fhpd35_a9m3_v1" if ROW35 else "ogstage_a9m3_v1" if STAGE else "fhpd_a9m3_v1" if PD5002 else "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND
+assert not (AFROWS and (TABLES or PD5002)), "--af-rows is a design of its own"
+NAME = ("fhaf_a9m3_v1" if AFROWS else "fhpd35_a9m3_v1" if ROW35 else "ogstage_a9m3_v1" if STAGE else "fhpd_a9m3_v1" if PD5002 else "fhtab_a9m3_v1" if TABLES else "ogsqt_a9m3_v1" if LVT else "fhband_a9m3_v1" if BAND
         else "ogsqspd_a9m3_v1" if STOCK_PD and not REAL        # kit 0.4 test5: L5 with the 4K's own (stock) phase-detect layouts
         else ("ogh2560_a9m3_v1" if REAL else "ogsq_a9m3_v1") + ("_stockpd" if STOCK_PD else ""))
-NEW04 = PD5002 or (STOCK_PD and not REAL)
+NEW04 = PD5002 or AFROWS or (STOCK_PD and not REAL)
 NEW05 = ROW35 or STAGE
 X = locate_file.locate(BUILD, "cpapp-b.bin").read_bytes()
 A = locate_file.locate("a7iv_602", "cpapp-b.bin").read_bytes()
@@ -511,6 +518,11 @@ def cells(idx, src, geo):
     if PD5002:                                       # test6: 0x5002's own row ([9] / [10] / [13]; the rest is equal)
         s1_src = row(S1, src)
         table_site(S1, idx, {f: s1_src[f] for f in (9, 10, 13)}, "stream-1 (phase detect, = 0x5002's)", sites, imgcells)
+    elif AFROWS:                                     # test19: a 114-block plane in the 4K's form, 6 x (114 - 1) rows from row 6
+        like = [hex(m) for i, m in enumerate(ids()) if [row(S1, i)[f] for f in (9, 10, 13)] == [3, 6, P_NEW]]
+        assert len(like) == 14 and P_NEW == 6 * 113 and row(S1, idx[0])[13] == 6 * 95, like
+        facts["autofocus_rows"] = {"stream-1 [9] / [10] / [13]": [3, 6, P_NEW], "stock_modes_with_the_same_three": like}
+        table_site(S1, idx, {9: 3, 10: 6, 13: P_NEW}, "stream-1 (phase detect, as 14 stock full-height modes)", sites, imgcells)
     else:
         table_site(S1, idx, {13: P_NEW}, "stream-1 (phase detect)", sites, imgcells)
     if ROW35:                                        # test7: the one matrix cell (FULL matrix 0x13acd7c, row 20, column 7)
@@ -568,6 +580,11 @@ LINT_KEPT = {**{("stream-0", k): "kept on purpose: the 4K's 6018-wide horizontal
              ("timing50", 3): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair",
              ("timing50", 4): "camera-observed: test3 (kit 0.3) held on column 7 with the 4K's own second timing pair"}
 LINT_RECORD_KEPT = {0x24: "the mode id (0x820 / 0x8c0, not 0x5002)", 0x6: "the design's own vertical sampling ratio (27/32: picture records squeezed)"}
+
+
+if AFROWS:
+    LINT_KEPT.update({("stream-1", k): "kit 0.12: the autofocus plane in the 4K's own form, 6 x (114 - 1) rows from row 6 (14 stock full-height modes); "
+                                       "0x5002 sends it as 228 half-width rows" for k in (10, 13)})
 
 
 def col7_lint(idx, src, sites, cells_for, stored, ev):
@@ -915,6 +932,11 @@ def main():
         title = ("A9 III open-gate diagnostic test6: test3 (L5's tables and stored records on column 7, stock picture records) with "
                  "0x5002's own phase-detect set-up: stream-1 [9] / [10] / [13] = 3 / 4 / 224 and both layouts byte for byte from "
                  "0xe17cb0 / 0xe17f60 (the picture should be test3's, 16:9 moved up about 9 %; watch the colour, AF and any restart)")
+    elif AFROWS:
+        title = ("A9 III open gate, full height with matching autofocus rows (test19, sensor side): test3's six tables (column 7, 0x5002's "
+                 "read-out and stream-0 vertical fields, LC, geometry band) with stream-1 [9] / [10] / [13] = 3 / 6 / 678, STOCK picture records "
+                 "and phase-detect layouts; startsetaf_a9m3_v1 brings the 114-block picture records, the two 114-row layouts and the "
+                 "front end's values together, after this step")
     elif TABLES:
         title = ("A9 III open-gate diagnostic test3: L5's sensor side (column 7, read-out, stream-0 vertical, 678 phase-detect rows, LC, "
                  "geometry band) and the stored records, with STOCK picture records and phase-detect layouts: the stage keeps 6042 x 3396 "
@@ -932,7 +954,7 @@ def main():
     dfecore_lint(idx, src, sites, ev)
     out = {"design": NAME, "build": BUILD, "camera": "ILCE-9M3 (A9 III), firmware 4.00", "title": title,
            "status": "built from the firmware files and emulated in parts; never run on a camera",
-           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --pd-5002" + (" --row35" if ROW35 else "") if PD5002 else " --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
+           "artifact": "cpapp-b.bin", "artifact_sha256": SHA, "generated_by": "build/build_og_a9m3.py" + (" --af-rows" if AFROWS else " --pd-5002" + (" --row35" if ROW35 else "") if PD5002 else " --lv-timing" if LVT else " --tables-only" if TABLES else " --band" if BAND else " --real-rows" if REAL else "")
                                                                             + (" --stock-pd" if STOCK_PD else "") + (" --tall-stage" if STAGE else ""),
            "ported_from": {"design": "fhband_v1" if BAND else "ogh2560_v1" if REAL else "ogsq_v3", "build": "a7iv_602",
                            "how": "the A7 IV's mechanism (the 4K mode switched to a stock full-height register-matrix column, Lrc squeeze into the "
@@ -952,7 +974,7 @@ def main():
                                   "pal": {"stock": v["pal"]["stock"], "design": v["pal"]["design"]}} for k, v in recs_out.items()},
            "stored_record_note": "RAM, filled by the camera at start-up from the tables; records base = the drive-parameter object's +0x10 "
                                  "(emulation " + hex(f[0x10]) + ") + index x 0x170; the write level finds each mode's record through the pointer chain",
-           "stored_record_extra": [] if (BAND or PD5002 or STAGE) else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
+           "stored_record_extra": [] if (BAND or PD5002 or AFROWS or STAGE) else [{"offset": "0x6", "old": "01", "new": "%02x" % PAV[0], "note": "vertical sampling ratio, numerator (+4/+5 = 1/1 kept)"},
                                                    {"offset": "0x7", "old": "01", "new": "%02x" % PAV[1], "note": "vertical sampling ratio, denominator"}],
            "not_shown": ["that the camera core runs column 7 (0x5002's set-up) under a movie drive mode",
                          "whether matrix row 20 (0 in the 6018-wide columns, 128 in column 7) changes the outer 18 columns",
@@ -963,6 +985,10 @@ def main():
                        + ([f"evidence/a9m3/sensor/{NAME}_pd_layouts.json"] if pdnotes else [])
                        + ([f"evidence/a9m3/sensor/{NAME}_col7_lint.json"] if NEW04 else [])
                        + ([f"evidence/a9m3/sensor/{NAME}_dfecore_lint.json"] if NEW05 else [])}
+    if AFROWS:
+        out["build_id"] = "cf47281d15efa9b7d67a6a05292d8fb5"
+        out["autofocus_rows"] = sfacts["autofocus_rows"]
+        out["needs"] = ["startsetaf_a9m3_v1 right after it (picture records, layouts and front end for 114 blocks); alone it is test3's kind of state"]
     if STAGE:
         out["tall_stage"] = stage_facts
         out["needs"] = ["dfecore_a9m3_v1 (table D rows 18 / 19 and their RAM copies: DFE-output frame skip 56, pass 4020)",

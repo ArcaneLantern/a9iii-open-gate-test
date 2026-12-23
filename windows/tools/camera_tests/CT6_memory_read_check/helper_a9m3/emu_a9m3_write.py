@@ -35,6 +35,8 @@ helper_a7r5/emu_a7r5_write.py (the A7R V kit's) with this camera's models and st
     only (put back = switch the camera off): apply, again, the order of the line writes (the switch's line last), the build line,
     every guard, foreign bytes, lost writes (the undo in reverse order: the switch first), each against the other, and next to the
     other words steps; that the camera core then stages the longer set is work/a9m3_recset/emu_recset.py's part;
+  - (kit 0.12) Y5/Y6 (test19, fhaf_a9m3_v1) among the sensor steps: all 90 ordered pairs of the ten, the same three complete by design; its
+    first line carries the design's build id. The start-set steps A16 / Z16 / O16 have their own script: emu_a9m3_startset.py;
 Cases per library: apply on stock, apply again (nothing to do), put back (byte for byte), a site holding foreign bytes, a lost write
 (undo), a guard wrong. Safety: the other kits' libraries of the same steps write nothing on an A9 III (the A7R V kit's among them).
 """
@@ -189,10 +191,10 @@ def main():
     # fhtab_a9m3_v1) and Q5 / Q6 (test4, ogsqt_a9m3_v1)
     des = {"L": design("ogsq_a9m3_v1"), "R": design("ogh2560_a9m3_v1"), "B": design("fhband_a9m3_v1"), "F": design("fhtab_a9m3_v1"),
            "Q": design("ogsqt_a9m3_v1"), "P": design("ogsqspd_a9m3_v1"), "D": design("fhpd_a9m3_v1"),
-           "H": design("fhpd35_a9m3_v1"), "T": design("ogstage_a9m3_v1")}
-    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12, "P": 8, "D": 8, "H": 9, "T": 8}
+           "H": design("fhpd35_a9m3_v1"), "T": design("ogstage_a9m3_v1"), "Y": design("fhaf_a9m3_v1")}
+    NSITES = {"L": 10, "R": 10, "B": 2, "F": 6, "Q": 12, "P": 8, "D": 8, "H": 9, "T": 8, "Y": 6}
     LOSE = {"L": (1, 6, 10, 12), "R": (1, 6, 10, 12), "B": (1, 2, 3, 4), "F": (1, 3, 6, 8), "Q": (1, 6, 12, 14), "P": (1, 5, 8, 10), "D": (1, 5, 8, 10),
-            "H": (1, 5, 9, 11), "T": (1, 5, 8, 10)}
+            "H": (1, 5, 9, 11), "T": (1, 5, 8, 10), "Y": (1, 3, 6, 8)}
     ACCEPTED = {("P", "L"), ("D", "H"), ("F", "T")}       # gen_a9m3_write.COMPLETES: b on a's state finishes b's own state; b6 puts it all back
     titles = {k: d["design"] for k, d in des.items()}
     ids = list(struct.unpack_from("<%dI" % COUNT, image, IDS - BASE))
@@ -237,7 +239,7 @@ def main():
         vals = [(mem.read(a, 1)[0], pr) for a, pr in allowed_for(kind, system).items()]
         return "stock" if all(v == pr[0] for v, pr in vals) else "new" if all(v == pr[1] for v, pr in vals) else "mixed"
     for kind, (sa, sb) in (("L", ("L5", "L6")), ("R", ("R5", "R6")), ("B", ("B5", "B6")), ("F", ("F5", "F6")), ("Q", ("Q5", "Q6")),
-                           ("P", ("P5", "P6")), ("D", ("D5", "D6")), ("H", ("H5", "H6")), ("T", ("T5", "T6"))):
+                           ("P", ("P5", "P6")), ("D", ("D5", "D6")), ("H", ("H5", "H6")), ("T", ("T5", "T6")), ("Y", ("Y5", "Y6"))):
         title = titles[kind]
         La, Lb = lib(sa), lib(sb)
         nsites = len(des[kind]["patches"])
@@ -251,6 +253,8 @@ def main():
             ok(not r.bad and f"DONE: all {nsites + 2} sites hold the target bytes (apply)" in t and f"the stored records are the {name} variant" in t
                and state(mem, kind, system) == "new" and changed_only(mem, before, al),
                f"{sa} ({title}) on a stock A9 III ({system}): {nsites} sites and the two stored records new ({name} variant), nothing else changed ({r.n_writes} line writes)")
+            if "build_id" in des[kind]:                    # kit 0.12: the step's first line names the design and its build
+                ok(f"apply the {nsites} sites of {title} (build {des[kind]['build_id']}) and the stored record" in t, f"{sa}: its first line carries the design's build id")
             r, t = go(La, mem, al)
             ok(not r.bad and "NOTHING TO DO" in t and r.n_writes == 0, f"{sa} again ({system}): nothing to do, no write")
             r, t = go(Lb, mem, al)
@@ -305,7 +309,7 @@ def main():
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "holds neither the stock nor the new bytes; nothing is written" in t, "L5 with a table site holding other bytes: nothing is written")
     colmap = next(int(p["addr"], 16) for p in des["L"]["patches"] if p["note"].startswith("register-matrix column map"))
-    for kind in ("L", "B", "F", "Q", "P", "D"):
+    for kind in ("L", "B", "F", "Q", "P", "D", "Y"):
         mem = camera()
         mem.write(colmap, b"\x08")                          # 0x820 on another column (8, the 4K60 modes')
         r, t = go(lib(kind + "5"), mem, every[kind])
@@ -316,7 +320,7 @@ def main():
     mem.write(a8c0 + 0x66, b"\x00\x10")
     r, t = go(L5, mem, al)
     ok(not r.bad and r.n_writes == 0 and "hold neither timing variant" in t, "L5 with the 0x8c0 record's window height foreign: nothing is written")
-    for kind in ("L", "B", "F", "Q", "P", "D"):
+    for kind in ("L", "B", "F", "Q", "P", "D", "Y"):
         mem = camera()
         mem.write(a8c0 + 0xD0, b"\x99")
         r, t = go(lib(kind + "5"), mem, every[kind])

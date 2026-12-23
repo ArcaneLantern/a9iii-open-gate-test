@@ -363,13 +363,53 @@ def main():
             pics[site_name(p)][hashlib.sha256(bytes.fromhex(p["new"])).hexdigest()] = "ogstage_a9m3_v1"
     for m in MODES:
         assert design("ogstage_a9m3_v1")["stored_records"][m] == ft["stored_records"][m], "kit 0.5: test9 writes test3's stored records"
-    assert all(len(v) == 2 for v in pics.values())
+    # kit 0.12: test18's Z16 (on test6's sensor step) and test19's O16 (on fhaf_a9m3_v1) write the same picture records, in rows of 114 blocks;
+    # O16 the two layouts as well. Named by their SHA-256; the values themselves are words of the two start-set designs.
+    zd, od, ad = design("startsetfull_a9m3_v1"), design("startsetaf_a9m3_v1"), design("startset4k_a9m3_v1")
+
+    def with_words(d, a, n):
+        out = bytearray(cp[a - BASE:a - BASE + n])
+        for s in d["sites"]:
+            o = int(s["ram_address"], 16) - a
+            if 0 <= o < n:
+                assert out[o:o + 4] == bytes.fromhex(s["old"])
+                out[o:o + 4] = bytes.fromhex(s["new"])
+        return bytes(out)
+    for p in og["patches"]:
+        if p["note"].startswith(("left picture record", "right picture record")):
+            a, n = int(p["addr"], 16), len(p["old"]) // 2
+            assert with_words(zd, a, n) == with_words(od, a, n) != with_words(ad, a, n) == cp[a - BASE:a - BASE + n]
+            pics[site_name(p)][hashlib.sha256(with_words(zd, a, n)).hexdigest()] = "startsetfull_a9m3_v1 / startsetaf_a9m3_v1 (kit 0.12: rows of 114 blocks)"
+    assert all(len(v) == 3 for v in pics.values())
     # kit 0.4: test6 copies 0x5002's own layouts over the 4K's; the check reads them as OTHER and the PC names them by SHA-256
     pdl = {"pd_layout_a": {}, "pd_layout_b": {}}
     for p in t6["patches"]:
         if p["note"].startswith("phase-detect layout of 0x820 / 0x8c0"):
             pdl[site_name(p)][hashlib.sha256(bytes.fromhex(p["new"])).hexdigest()] = t6["design"] + " (0x5002's own layout)"
-    assert all(len(v) == 1 for v in pdl.values())
+            a, n = int(p["addr"], 16), len(p["old"]) // 2                  # kit 0.12: test19's own layouts for 114 rows
+            assert with_words(zd, a, n) == cp[a - BASE:a - BASE + n] != with_words(od, a, n)
+            pdl[site_name(p)][hashlib.sha256(with_words(od, a, n)).hexdigest()] = "startsetaf_a9m3_v1 (kit 0.12: 114 rows)"
+    assert all(len(v) == 2 for v in pdl.values())
+    # kit 0.12: test19's sensor step: test3's window with the autofocus rows of Sony's own full-height modes (3 / 6 / 678)
+    t19 = design("fhaf_a9m3_v1")
+    for m in MODES:
+        t19r = bytes.fromhex(t19["stored_records"][m]["ntsc"]["design"])
+        assert [u(t19r, k) for k in keys] == [3996, 678, 5809, 42, 59] and t19r[4:8] == b"\x01\x01\x01\x01" and (t19r[0x84], t19r[0x86]) == (3, 6)
+    # kit 0.12: what the state report compares: the area the start sets are built in, the struct's four set descriptors, the core's queue entry
+    AREA, AREA_LEN, STRUCT = 0xFF2780, 0x600, 0xFCC0C0
+    old11 = [design(n) for n in ("recset4k_a9m3_v1", "recsettall_a9m3_v1")]
+    assert u32(STRUCT) == 0xFCC764 and [u32(STRUCT + 4 * i) for i in range(4)] == [0xFCC764, 0xFCC770, 0xFCC77C, 0xFCC788]
+    area = lambda d: hashlib.sha256(with_words(d, AREA, AREA_LEN)).hexdigest()
+    assert area(zd) == area(od) and len({area(x) for x in (ad, zd, *old11)} | {hashlib.sha256(cp[AREA - BASE:AREA - BASE + AREA_LEN]).hexdigest()}) == 5
+    startsets = {"area": hex(AREA), "area_length": AREA_LEN, "struct": hex(STRUCT), "struct_stock": [hex(u32(STRUCT + 4 * i)) for i in range(4)],
+                 "struct_new": [hex(int.from_bytes(with_words(zd, STRUCT, 16)[4 * i:4 * i + 4], "little")) for i in range(4)],
+                 "areas": {hashlib.sha256(cp[AREA - BASE:AREA - BASE + AREA_LEN]).hexdigest(): "stock", area(ad): "startset4k_a9m3_v1 (test17, the control)",
+                           area(zd): "the full-height sets (test18 / test19)", area(old11[0]): "kit 0.11's recset4k_a9m3_v1", area(old11[1]): "kit 0.11's recsettall_a9m3_v1"},
+                 "tables": {n: {"address": a, "length": k} for n, a, k in ((site_name(p), p["addr"], len(p["old"]) // 2) for p in og["patches"] if p["kind"] == "R")},
+                 "tables_stock": {site_name(p): hashlib.sha256(bytes.fromhex(p["old"])).hexdigest() for p in og["patches"] if p["kind"] == "R"},
+                 "movie_object": {"running": "0x13a66a0", "last_mode": "0x13a66a4", "parameter_mode": "0x13a66b0"},
+                 "queue": {"source": "0x1900b10", "count": "0x1900b1c", "release_count": "0x1900aac",
+                           "seen": [["0xf800a00", 53, "stock (Movie)"], ["0xf800a00", 54, "stock (stills)"], ["0xf800b60", 69, "test17"], ["0xf800b80", 69, "test18 / test19"]]}}
     assert not [p for p in t5["patches"] if p["note"].startswith("phase-detect layout")]
     sys.path.insert(0, str(HERE))
     import gen_a9m3_write                                  # the write steps' variant guards are the ones the PC reads a record by
@@ -387,7 +427,8 @@ def main():
            "emulated_stock_records": {m: v["record"] for m, v in emu.items()}, "size_table_address": hex(SIZE_TABLE),
            "stored_records_design": og["stored_records"], "stored_records_design_test0": fh["stored_records"],
            "stored_records_design_test3": ft["stored_records"], "stored_records_design_test4": qt["stored_records"],
-           "stored_records_design_test6": t6["stored_records"],
+           "stored_records_design_test6": t6["stored_records"], "stored_records_design_test19": t19["stored_records"],
+           "startsets": startsets,
            "pd_layouts": pdl,
            # kit 0.5: the DFE window, its banks and every chunk the start-up copies into it (bank, window offset, length, SHA-256 of the
            # image bytes), so that the PC can tell from the probe's pages which bank the window shows; and test7's stored records

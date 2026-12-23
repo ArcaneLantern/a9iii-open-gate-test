@@ -4,7 +4,7 @@
 # Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
 # For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-# Build the A9 III kit 0.10 read-only state probe (a9m3state.c). usage: build_a9m3_state.sh [<out file>]
+# Build the A9 III read-only state probe (a9m3state.c; v2 since kit 0.12). usage: build_a9m3_state.sh [<out file>]
 # Same pinned flags as build_a9m3.sh; linked against the A9 III 4.00 libsencore.so for its three imports.
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"

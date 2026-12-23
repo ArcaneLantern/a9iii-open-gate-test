@@ -31,6 +31,10 @@ whole page, direction 0, into the allocated buffer is accepted). Cases, for both
                two layouts STOCK, READY
   test6        (kit 0.4) fhpd_a9m3_v1: test3 with 0x5002's phase-detect set-up      -> the tables TARGET; the phase-detect row and both
                layouts OTHER (counted: 3), NOT READY (expected; the apply script says so)
+  test17       (kit 0.12) startset4k_a9m3_v1 (A16): Movie's start sets, stock values  -> no site of the check: all STOCK, READY
+  test18       (kit 0.12) fhpd_a9m3_v1 + startsetfull_a9m3_v1 (D5 + Z16)              -> as test6, and the two picture records OTHER, NOT READY
+  test19       (kit 0.12) fhaf_a9m3_v1 + startsetaf_a9m3_v1 (Y5 + O16)                -> the same five sites OTHER, NOT READY; test19-sensor = Y5
+               alone: only the phase-detect row OTHER. The PC (a9m3_run.py) names each of the four states
   log-cam-bad  (kit 0.4) the camera core's area 3 header with an implausible size   -> dump: area 3 "not plausible: not copied", area 1 copied
   exists       a result file already present                                        -> nothing done
 The probe build (kit 0.5, libJit_a9m3_probe.so): the check, then the DFE's own memory (probe_pages, outside the coprocessor RAM range;
@@ -309,7 +313,7 @@ def dfe_model(mode, cp):
 
 
 def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), system="ntsc", sensor="ogsq_a9m3_v1", logs=True, ulog="rbuf",
-          panel=(3, 2), live=False, dfe="copy"):
+          panel=(3, 2), live=False, dfe="copy", words=None):
     """parts: which of the designs hold their new bytes ("sensor", "size", "enc", "screen"); enc: the encoder designs applied with "enc"."""
     cp = bytearray(ex(build, "nflasha8/cpapp-b.bin"))
     av = bytearray(ex(build, "nflasha3/av-cam.bin"))
@@ -334,6 +338,11 @@ def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), sys
         for p in og["patches"]:
             a, new = int(p["addr"], 16), bytes.fromhex(p["new"])
             cp[a - BASE:a - BASE + len(new)] = new
+    if words:                                       # kit 0.12: a start-set design's words, over the sensor step it goes on
+        for s in design(words)["sites"]:
+            a = int(s["ram_address"], 16)
+            assert cp[a - BASE:a - BASE + 4] == bytes.fromhex(s["old"]), (words, s["ram_address"])
+            cp[a - BASE:a - BASE + 4] = bytes.fromhex(s["new"])
     if "enc" in parts:
         for name in enc:
             for p in design(name)["patches"]:
@@ -444,7 +453,27 @@ FOREIGN_BUILDS = (("a7r5", "a7r5_400"), ("a7cr", "a7cr_201"), ("a1", "a1_400"), 
                   ("fx2", "fx2_101"), ("a7c2", "a7c2_201"), ("a6700", "a6700_200"))
 
 
+def jobs(n):
+    """The same cases split over n processes (kit 0.12: one process needs many minutes); every line is printed, every part must pass."""
+    import subprocess
+    run_ = [subprocess.Popen([sys.executable, "-I", "-B", str(Path(__file__).resolve()), "%d/%d" % (k + 1, n)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for k in range(n)]
+    outs = [j.communicate()[0] for j in run_]
+    print("".join(outs))
+    cases = sum(int(re.search(r"^(\d+) cases of the three", o, re.M).group(1)) for o in outs if " cases of the three" in o)
+    good = all(j.returncode == 0 and "ALL PASS" in o for j, o in zip(run_, outs))
+    print("%d processes together: %d cases, %s" % (n, cases, "ALL PASS" if good else "FAILED"))
+    return 0 if good else 1
+
+
 def main():
+    if "--jobs" in sys.argv:
+        return jobs(int(sys.argv[sys.argv.index("--jobs") + 1]))
+    part, of = next(((int(a.split("/")[0]) - 1, int(a.split("/")[1])) for a in sys.argv[1:] if re.fullmatch(r"\d+/\d+", a)), (0, 1))
+    turn = iter(range(10 ** 6))
+    mine = lambda: next(turn) % of == part          # part k of n takes every n-th case
+    sys.path.insert(0, str(HERE.parent))
+    import a9m3_run as P                            # kit 0.12: the PC's reading of the start-set states
     ok = True
     n_cases = 0
     screen_n = sum(1 for s in FACTS["cp_sites"] if s["name"].startswith("screen"))
@@ -470,6 +499,11 @@ def main():
                  # kit 0.4: test5 (P5) = L5 but the layouts; test6 (D5) = test3's tables with 0x5002's phase-detect row and layouts (OTHER)
                  ("test5", {"parts": ("sensor",), "sensor": "ogsqspd_a9m3_v1"}, ("VERDICT READY", "TARGET")),
                  ("test6", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 # kit 0.12: the start-set tests. The sets themselves are no site of the check; the tables they come with are
+                 ("test17", {"words": "startset4k_a9m3_v1"}, ("VERDICT READY", "STOCK")),
+                 ("test18", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1", "words": "startsetfull_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 ("test19-sensor", {"parts": ("sensor",), "sensor": "fhaf_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 ("test19", {"parts": ("sensor",), "sensor": "fhaf_a9m3_v1", "words": "startsetaf_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
                  ("tester-live", {"live": True}, ("VERDICT READY", "STOCK")),
                  ("tester-live-applied", {"live": True, "parts": ALL}, ("VERDICT READY", "TARGET"))]
         cases += [(name, {"build": build}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")) for name, build in FOREIGN_BUILDS]
@@ -479,6 +513,8 @@ def main():
                   ("log-cam-bad", {"ulog": "cam-bad"}, ("VERDICT READY",)),
                   ("exists", {"exists": True}, ())]
         for case, kw, want in cases:
+            if not mine():
+                continue
             r, text = run(lib, **kw)
             n_cases += 1
             problems = []
@@ -522,6 +558,15 @@ def main():
                         problems.append("test6: TARGET %s, OTHER %s" % (tg, ot))
                     if "places not as the 4.00 update or not read: 3\n" not in text:
                         problems.append("test6: not exactly the three phase-detect sites counted")
+                if case in ("test17", "test18", "test19-sensor", "test19"):        # kit 0.12: which sites, and what the PC calls the state
+                    ot = sorted(ln.split()[1] for ln in lines(text, TABLES + ("site record_",)) if ln.endswith("  OTHER"))
+                    both = ["pd_layout_a", "pd_layout_b", "pdaf", "record_left", "record_right"]
+                    if ot != {"test17": [], "test19-sensor": ["pdaf"]}.get(case, both):
+                        problems.append("%s: OTHER %s" % (case, ot))
+                    P.WHICH = which
+                    state = P.check_result(r.writes[E.RESULT])["s3"]["sensor_state"]
+                    if not state.startswith({"test17": "stock", "test18": "test18 (D5 + Z16", "test19-sensor": "test19's sensor step alone (Y5", "test19": "test19 (Y5 + O16"}[case]):
+                        problems.append("%s: the PC reads it as %s" % (case, state))
                 if case in ("stock-pal", "applied-pal", "test0-pal"):
                     recs = lines(text, "site stored_record_")
                     if len(recs) != 2 or not all(ln.endswith("OTHER (not counted: filled at run time)") for ln in recs):
@@ -575,6 +620,8 @@ def main():
                                ("FX6 kit", HERE.parent / "helper_fx6/libJit_fx6_check.so", "DIFFERS from the 6.02 update"),
                                ("ZV-E1 kit", HERE.parent / "helper_zv/libJit_zv_check.so", "DIFFERS from the 2.02 update"),
                                ("A7S III kit", HERE.parent / "helper_s3/libJit_s3_check.so", "DIFFERS from the 5.01 update")):
+        if not mine():
+            continue
         if not path.is_file():
             print(f"foreign {kit}: library not here, skipped")
             continue
@@ -592,6 +639,8 @@ def main():
                                                                 ("probe-zeros", {"dfe": "zeros"}, 0, npages, 0, 0),
                                                                 ("probe-fails", {"dfe": "fails"}, 0, 0, 1, 0),
                                                                 ("probe-test6", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1"}, npages, 0, 0, 0)):
+        if not mine():
+            continue
         r, text = run(plib, probe=True, **kw)
         n_cases += 1
         problems = ["stopped: " + r.bad] if r.bad else []
@@ -623,6 +672,8 @@ def main():
         print(f"probe {case:14} {'ok' if not problems else 'FAILED'}  result {len(text):7} bytes, {n_tr:3} page reads  {'; '.join(problems)}")
         ok &= not problems
     for which in ("check", "dump"):                                # the other builds must not read the DFE's memory: their range ends below it
+        if not mine():
+            continue
         lib = (HERE / f"libJit_a9m3_{which}.so").read_bytes()
         r, text = run(lib, probe=False)
         good = not r.bad and not any(c[0] == "transfer" and c[2] >= 0x10000000 for c in r.lib_calls)

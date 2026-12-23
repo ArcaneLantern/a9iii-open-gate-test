@@ -3,7 +3,7 @@
 # Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
 # For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-"""Run the built kit 0.10 state probe (libJit_a9m3_state.so, a9m3state.c) in Unicorn against a model camera. Offline; no camera.
+"""Run the built state probe (libJit_a9m3_state.so, a9m3state.c, v2 since kit 0.12) in Unicorn against a model camera. Offline; no camera.
 
   work\\venv\\Scripts\\python.exe -I -B emu_a9m3_state.py
 
@@ -34,6 +34,9 @@ SEMTAB, SEM_MAX, SEM_WIN, SEM_DMA = 0x1BE3098, 0x81, 0x12, 0x0E
 CB0 = 0x1C3A000                          # the model's control blocks (made up; the real ones are wherever the kernel put them)
 EV = W.ROOT / "evidence/a9m3/tester_2026-12-09_kit07/unzipped/CT6_20261208T155854Z_a9m3_regs"
 N_SAMPLES = 12
+BUILD = "5ac4b3d3db71ca610af61e16a84e5f39"             # kit 0.12, a9m3state_v2
+LAST_PAGES = [0xFF2000, 0xFCC000, 0xDFB000, 0xDFC000, 0xDFD000, 0xE15000, 0x26F4000, 0x26F5000, 0x16BD000, 0x1921000, 0x1938000, 0x138F000, 0x13AE000]
+FIRST_PAGES = {0x1900000, 0x13A6000, 0x14B9000, 0x182E000, 0x1B19000, 0x1B03000, 0x1BD4000, 0x1BE3000, CB0}
 
 
 class Cam(G.Cam):
@@ -112,9 +115,12 @@ def go(cam, libbytes=None):
     return r, r.writes.get(W.RESULT, b"").decode("utf8", "replace")
 
 
-def run(libbytes):
-    """For a9m3_run.py's self-test: the given library on the stock model."""
-    r, _ = go(Cam(), bytes(libbytes))
+def run(libbytes, last=0x8C0):
+    """For a9m3_run.py's self-test: the given library on the stock model, Movie stopped after it ran mode `last` (0x8c0: full-frame 4K 23.98p)."""
+    cam = Cam()
+    cam.ram_write(0x13A66A0, struct.pack("<2I", 0, last))        # the Movie object: running mode, last mode; the last parameter block's mode
+    cam.ram_write(0x13A66B0, struct.pack("<I", last))
+    r, _ = go(cam, bytes(libbytes))
     return r, r.writes.get(W.RESULT, b"")
 
 
@@ -122,7 +128,7 @@ def facts(t):
     lines = t.split("\n")
     f = {"lines": lines, "samples": {}, "sems": {}, "reg8": {}, "statepage": [], "probe": [], "probe2": 0, "win8": [], "width": {}}
     for ln in lines:
-        m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
+        m = re.match(r"s(\d+) (dram|power|ticketrow|hold|edif|srefresh|debug|queue|stagebusy) (0x[0-9a-f]+) ([0-9a-f]+)$", ln)
         if m:
             f["samples"].setdefault(int(m.group(1)), {})[m.group(2)] = bytes.fromhex(m.group(4))
         m = re.match(r"s(\d+) sem (0x[0-9a-f]+) table (0x[0-9a-f]+) cb (0x[0-9a-f]+)(.*)$", ln)
@@ -164,7 +170,7 @@ def main():
         ok(not r.bad, "%s: no read the probe must never make, the constructor returned (%s)" % (what, r.bad or "ok"))
         ok(all(d == 0 for d, _, _ in r.cam.log), "%s: every transfer is direction 0" % what)
         ok(f["done"], "%s: the result ends 'state done' / '== done'" % what)
-        ok(f["build"] == "60910b28d4128a84d42690b4355bd076", "%s: the build line follows the first line" % what)
+        ok(f["build"] == BUILD, "%s: the build line follows the first line" % what)
 
     # 1. stock: kit 0.7's stills pages, every semaphore free, the window on the run-time bit map, the register reading 0
     cam = Cam()
@@ -172,7 +178,7 @@ def main():
     f = facts(t)
     clean(r, f, "stock")
     ok(f["width"] == {8: "EXACT", 4: "EXACT"}, "stock: 8- and 4-byte transfers EXACT on RAM")
-    ok(sorted(f["samples"]) == list(range(1, N_SAMPLES + 1)) and all(len(s) == 7 for s in f["samples"].values()), "stock: 12 samples of the 7 watched areas")
+    ok(sorted(f["samples"]) == list(range(1, N_SAMPLES + 1)) and all(len(s) == 9 for s in f["samples"].values()), "stock: 12 samples of the 9 watched areas")
     s1 = f["samples"][1]
     ok(word(s1, "dram", 0x19009D0, 0x19009D0) == 0x00250300 and word(s1, "power", 0x13A68E4, 0x13A68D0) == 1, "stock: last change 0x00250300 (2 -> 1), state now 1")
     ok(word(s1, "edif", 0x182E2B4, 0x182E280) == SEM_WIN and word(s1, "edif", 0x182E2C0, 0x182E280) == SEM_DMA, "stock: the context's lock ids 0x12 / 0x0e")
@@ -180,8 +186,12 @@ def main():
        "stock: both semaphores FREE in all 12 samples (%s)" % {hex(k): v[0][-30:] for k, v in f["sems"].items()})
     ok(any(ln.startswith("s1 sem 0x12 table 0x1be30dc cb %#x " % cam.cb(SEM_WIN)) for ln in f["lines"]), "stock: semaphore 0x12 read through table entry 0x1be30dc")
     ok(sum(ln.startswith("seminib ") for ln in f["lines"]) == 2, "stock: the two semaphores' init blocks printed once")
-    ok(sorted(f["statepage"]) == sorted({0x1900000, 0x13A6000, 0x14B9000, 0x182E000, 0x1B19000, 0x1B03000, 0x1BE3000, CB0}),
-       "stock: the 8 pages the first sample touches printed once (%s)" % [hex(x) for x in f["statepage"]])
+    ok(set(f["statepage"][:9]) == FIRST_PAGES and f["statepage"][9:] == LAST_PAGES,
+       "stock: the 9 pages the first sample touches printed once, then the 13 pages of S5 (%s)" % [hex(x) for x in f["statepage"]])
+    pages = {int(ln.split(" ")[1], 16): bytes.fromhex(ln.split(" ")[2]) for ln in f["lines"] if ln.startswith("statepage ")}
+    ok(all(pages[a] == cam.ram_read(a, 4096) for a in LAST_PAGES), "stock: each S5 page is what the model's RAM holds")
+    s5 = [n for n, (_, a, sz) in enumerate(cam.log, 1) if sz == 4096 and a in LAST_PAGES]
+    ok(len(s5) == 13 and s5[-1] == cam.n and s5[0] == cam.n - 12, "stock: the S5 pages are the last 13 transfers")
     ok(set(f["reg8"].values()) == {"0x0000000000000000"} and len(f["reg8"]) == N_SAMPLES, "stock: the register read once per sample (0)")
     ok(len(f["probe"]) == 8 and f["probe2"] == 8, "stock: the window read twice (8 pages each)")
     ok(len(f["win8"]) >= 16 and all(s == "SAME" for _, s in f["win8"]), "stock: %d 8-byte window reads, all the same as the page read" % len(f["win8"]))
@@ -254,6 +264,15 @@ def main():
     f = facts(t)
     clean(r, f, "a page transfer fails")
     ok(f["stopped"] and cam.n == pass1[0] + 3, "fails: no transfer after the failed one (%d transfers)" % cam.n)
+
+    # 8b. kit 0.12: a page of S5 fails: everything before it is in the result, no read after it
+    cam = Cam()
+    cam.fail_at = {n_stock - 5}
+    r, t = go(cam)
+    f = facts(t)
+    clean(r, f, "an S5 page fails")
+    ok(f["stopped"] and cam.n == n_stock - 5 and f["probe2"] == 8 and len(f["samples"]) == N_SAMPLES and f["statepage"][9:] == LAST_PAGES[:7],
+       "S5 fails: the samples, both window passes and the first 7 pages are there; no transfer after the failed one")
 
     # 9. register reads fail: printed FAILED, the rest read
     cam = Cam()
