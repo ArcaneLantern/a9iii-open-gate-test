@@ -1,11 +1,11 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.13)",
- "version": "0.13",
- "subtitle": "Firmware 4.00 · memory only: every power-on (power switch or battery) returns the camera to stock",
+ "title": "A9 III open gate (kit 0.14)",
+ "version": "0.14",
+ "subtitle": "Firmware 4.00 · memory only: the battery out for 10 seconds returns the camera to stock",
  "kit_name": "A9 III open gate test kit",
- "kit_version": "0.13",
+ "kit_version": "0.14",
  "kit_build": "524ba4ccc379b2f59d399da57d8410af",
  "contributors": "Maximapple, leogenot (macOS layer), gsaintmartin (Linux layer); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
@@ -21,30 +21,12 @@
   "linux"
  ],
  "choices": [],
- "boxes": [
-  {
-   "name": "Replug between steps",
-   "args": [
-    "--replug"
-   ],
-   "default": false,
-   "text": "The old way: each step in its own USB connection, with an unplug and replug of the cable in between (the newest saved read-only check must say READY first). Off: the read-only check and every step in ONE connection."
-  },
-  {
-   "name": "Movie check after apply",
-   "args": [
-    "--movie-check"
-   ],
-   "default": false,
-   "text": "After apply or screen: one more read-only session in Movie (unplug, set Movie, plug in again). It reads the logs that show whether the camera restarted by itself (a restart can be quick and easy to miss). The tests always end with it."
-  }
- ],
+ "boxes": [],
  "extra": [
   "--no-screen",
   "--no-si",
   "--no-meta",
-  "--real-rows",
-  "--rate30",
+  "--manual-focus",
   "--keep-log"
  ],
  "modes": [
@@ -62,18 +44,69 @@
   }
  ],
  "before": [
-  "Kit 0.12: three new tests at the top of the list, in this order: Test17 start sets control, Test18 start sets full height, Test19 start sets autofocus. Kit 0.11 showed that the camera core sends the register sets this kit builds, but the set it changed goes out when Movie ENDS, so test16 looked like test6. Two other sets go out with EVERY frame; the new tests make those two longer, in the camera core's own memory. Test17 sends the front end's own 4K values (Movie must look exactly stock). Test18 sends the full-height values and makes the picture records match (no breaks expected; autofocus knowingly wrong; no REC unless the picture is right). Test19 adds the autofocus that belongs to it. Run each only after the one before it gave what its text says. Tests 10 to 16 and Test 4 with keep-log are withdrawn.",
-  "MOVIE FIRST for Test17, Test18 and Test19: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K; APS-C S35 Shooting Off, SteadyShot Off, Proxy Recording off), wait for the picture and take a photo of it. Then the dial back to Still, wait 10 seconds, and connect USB (USB Connection Mode: Mass Storage (MSC)). The script checks which Movie mode ran last and writes nothing if it was another. From then on change no setting and keep the camera switched on until the script says it is finished. Leave the Replug box off for these three. Put back: switch the camera off.",
-  "The actions below Test19 are the earlier kits' tests and the open gate itself; for those: a cold boot (battery out for 10 seconds), switch on in stills, SteadyShot OFF, not in Movie before. Do not run Open gate apply until Test18 has shown the full-height picture without breaks. For every test report the framing, the breaks, the colour, autofocus, the photos (stock and with the test), the clip if you made one, and whether the camera restarted (in standby or at REC)."
+  "Kit 0.14: the whole 3:2 picture. On 2026-12-24 test18 gave a clean picture with the sensor's full height on an A9 III, but only its top 16:9 part. Run these in order, each ONLY after the one before it looked right: 1. Test20 whole picture manual focus (the whole picture, squeezed into 16:9; focus by hand). 2. Test21 whole picture (the same with autofocus). 3. Open gate 4k (a real 3840x2560 file). 4. Open gate 5.7k (a 5760x3840 file, about 300 Mbps). None of them has run on a camera yet: they were checked in emulation.",
+  "MOVIE FIRST, before every one of them: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K; APS-C S35 Shooting Off, SteadyShot Off, Distortion Comp. Off, Proxy Recording off; NTSC for the two open gate runs), wait for the picture and take a photo of it. Then the dial back to Still, wait 10 seconds, and connect USB (USB Connection Mode: Mass Storage (MSC)). The script checks which Movie mode ran last and writes nothing if it was another. From then on change no setting and keep the camera switched on until the script says it is finished. Put back: battery out for 10 seconds.",
+  "If Test21 restarts the camera or its picture is wrong while Test20 was right: send the results, and use the two manual focus runs. Test19 then tells whether the autofocus part is the reason.",
+  "Test17 and Test18 have run and are optional. The actions below Test19 are the first kits' tests; for those: a cold boot (battery out for 10 seconds), switch on in stills, SteadyShot OFF, not in Movie before. For every run report the framing, the breaks, the colour, autofocus, the photos (stock and with the test), the clip if you made one, and whether the camera restarted (in standby or at REC)."
  ],
  "actions": [
+  {
+   "name": "Test20 whole picture manual focus",
+   "args": [
+    "test20",
+    "--movie-check"
+   ],
+   "text": "TEST 20, the one to START with (kit 0.14): the WHOLE 3:2 picture, squeezed into the normal 16:9 view and the normal 3840x2160 file. On 2026-12-24 test18 gave a clean picture with the sensor's full height on an A9 III, but only its top 16:9 part; this test makes the picture tall enough for all of it (D5, then T16). MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, more of the scene above AND below than in your photo, everything about 16 percent shorter (a circle looks flat). AUTOFOCUS IS KNOWINGLY WRONG in this test: focus by hand. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
+  {
+   "name": "Test21 whole picture",
+   "args": [
+    "test21",
+    "--movie-check"
+   ],
+   "text": "TEST 21 (kit 0.14; ONLY after test20 gave a clean picture): test20's picture, with the autofocus that belongs to it (Y5, then Y16). MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: test20's picture, and autofocus works. If the front end does not follow, this test restarts the camera. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
+  {
+   "name": "Open gate 4k",
+   "args": [
+    "4k",
+    "--movie-check"
+   ],
+   "text": "THE OPEN GATE, 3840x2560 (kit 0.14; ONLY after test21 looked right): the whole 3:2 picture in a real 3840x2560 file (XAVC HS 4K, XAVC S 4K or XAVC S-I 4K at 23.98p) and over the whole rear screen (Y5, Y16, L16, L19, I19, S16). NTSC/PAL Selector: NTSC. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, more of the scene above AND below than in your photo, filling the rear screen; a circle looks round. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
+  {
+   "name": "Open gate 5.7k",
+   "args": [
+    "5.7k",
+    "--movie-check"
+   ],
+   "text": "THE OPEN GATE, 5760x3840 (kit 0.14; ONLY after open_gate_4k made a good file): the whole 3:2 picture in a 5760x3840 file, XAVC HS 4K or XAVC S 4K at 23.98p. The 100M setting records at about 300 Mbps: use a fast card, V60 or CFexpress Type A (Y5, J16, P16, K19, S16). NTSC/PAL Selector: NTSC. No HDMI cable. Not XAVC S-I 4K. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, more of the scene above AND below than in your photo, filling the rear screen; a circle looks round. The clips are not expected to play in the camera: check them on a computer. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
+  {
+   "name": "Open gate 4k manual focus",
+   "args": [
+    "4k",
+    "--manual-focus",
+    "--movie-check"
+   ],
+   "text": "open_gate_4k WITHOUT AUTOFOCUS (kit 0.14; only if test21 did not work while test20 did): test20's sensor step in place of test21's (D5, T16, L16, L19, I19, S16). AUTOFOCUS IS KNOWINGLY WRONG: focus by hand. NTSC/PAL Selector: NTSC. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, more of the scene above AND below than in your photo, filling the rear screen; a circle looks round. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
+  {
+   "name": "Open gate 5.7k manual focus",
+   "args": [
+    "5.7k",
+    "--manual-focus",
+    "--movie-check"
+   ],
+   "text": "open_gate_5.7k WITHOUT AUTOFOCUS (kit 0.14; only if test21 did not work while test20 did, and after open_gate_4k_manual_focus made a good file): D5, F16, P16, K19, S16. AUTOFOCUS IS KNOWINGLY WRONG: focus by hand. NTSC/PAL Selector: NTSC. No HDMI cable. Not XAVC S-I 4K. A fast card, V60 or CFexpress Type A. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, more of the scene above AND below than in your photo, filling the rear screen. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
+  },
   {
    "name": "Test17 start sets control",
    "args": [
     "test17",
     "--movie-check"
    ],
-   "text": "TEST 17 (kit 0.12; SteadyShot OFF): the control for the new route. The camera core sends two small register sets into the front end with EVERY frame of Movie. A16 makes them longer, in camera-core memory, with the front end's OWN 4K values, and switches them on with two words written last. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: EXACTLY the stock picture. Record 2 s. The closing read-only session follows by itself (unplug, Movie, replug): its PROOF line must say the camera core SENT the kit's sets. Put back: switch the camera off."
+   "text": "TEST 17 (kit 0.12, run on 2026-12-24: the stock picture, as it must be; optional now): the control for the route test18 to test21 and the open gate use. The camera core sends two small register sets into the front end with EVERY frame of Movie. A16 makes them longer, in camera-core memory, with the front end's OWN 4K values. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: EXACTLY the stock picture. Record 2 s. The closing read-only session follows by itself: its PROOF line must say the camera core SENT the kit's sets. Put back: battery out for 10 seconds."
   },
   {
    "name": "Test18 start sets full height",
@@ -81,7 +114,7 @@
     "test18",
     "--movie-check"
    ],
-   "text": "TEST 18 (kit 0.12; only after test17 looked stock and its PROOF line said SENT; SteadyShot OFF): test6's sensor step (D5), then the front end's full-height values with every frame and the picture records counted in the same rows (Z16). MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: NO horizontal breaks, normal colours, a normal 16:9 picture that shows about 9 percent MORE of the scene above and less below. AUTOFOCUS IS KNOWINGLY WRONG in this test: focus by hand. Do NOT press REC unless the picture is right. The closing read-only session follows by itself. Put back: switch the camera off."
+   "text": "TEST 18 (kit 0.12, run on 2026-12-24: a clean picture; optional now, test20 shows more): the sensor's full height (D5), the front end's values for it with every frame, and picture records for a 16:9 picture (Z16). MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: no breaks, normal colours, a normal 16:9 picture that shows about 9 percent MORE of the scene above and less below. AUTOFOCUS IS KNOWINGLY WRONG in this test: focus by hand. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
   },
   {
    "name": "Test19 start sets autofocus",
@@ -89,7 +122,7 @@
     "test19",
     "--movie-check"
    ],
-   "text": "TEST 19 (kit 0.12; ONLY after test18 gave a clean picture; SteadyShot OFF): test18 with the autofocus to match: its own sensor step (Y5) and the start sets with the picture records and both autofocus layouts for the full height (O16). MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: test18's picture, and autofocus works. If the front end does not follow, this test restarts the camera. Do NOT press REC unless the picture is right. The closing read-only session follows by itself. Put back: switch the camera off."
+   "text": "TEST 19 (kit 0.12, not run; ONLY if test21 did not work while test20 did): test18's picture with the autofocus to match (Y5, then O16). It tells whether the autofocus part is the reason. MOVIE FIRST, before you connect USB: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K), SteadyShot Off, Distortion Comp. Off, wait for the picture and take a photo of it, dial back to Still, wait 10 seconds. The script checks this and writes nothing otherwise. EXPECTED in Movie: test18's picture, and autofocus works. If the front end does not follow, this test restarts the camera. REC only if the picture is right. The closing read-only session follows by itself (unplug, Movie, replug). Put back: battery out for 10 seconds."
   },
   {
    "name": "Test5 stock layouts",
@@ -138,15 +171,6 @@
     "--movie-check"
    ],
    "text": "TEST 6 WITH KEEP-LOG (only if test6 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then N16 (two branches of the camera core's code, in its memory only: its two forced restarts off, so that its text log survives), then test6's D5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
-  },
-  {
-   "name": "Test1 keep log",
-   "args": [
-    "test1",
-    "--keep-log",
-    "--movie-check"
-   ],
-   "text": "TEST 1 WITH KEEP-LOG (test1 restarted the camera on 2026-12-04; optional, cold boot first, SteadyShot OFF): the read-only check, then N16 (two branches of the camera core's code, in its memory only: its two forced restarts off, so that its text log survives), then test1's L5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
   },
   {
    "name": "Keep log putback",
@@ -198,91 +222,7 @@
    "args": [
     "putback-test0"
    ],
-   "text": "put back test0 (B6). After any other test use its own put back, open_gate_putback or a cold boot."
-  },
-  {
-   "name": "Test1 sensor only",
-   "args": [
-    "test1",
-    "--movie-check"
-   ],
-   "text": "TEST 1 (optional; cold boot, SteadyShot OFF): only the sensor step L5 (full-height read-out, squeezed). In Movie: the whole sensor squeezed into the 16:9 view, no purple/black band, no restart? Then one read-only session. Put back with open_gate_putback."
-  },
-  {
-   "name": "Test2 real rows only",
-   "args": [
-    "test2",
-    "--movie-check"
-   ],
-   "text": "TEST 2 (optional; cold boot, SteadyShot OFF): only the real-rows sensor step R5. In Movie: a 16:9 picture, no purple/black band, no restart? Then one read-only session. Put back with open_gate_putback_real_rows."
-  },
-  {
-   "name": "Open gate apply",
-   "args": [
-    "apply"
-   ],
-   "text": "THE OPEN GATE (after test0; cold boot, SteadyShot OFF): the read-only check, then L5, L16, L19, I19, S16, all in ONE USB session. True 3840x2560 XAVC HS / S / S-I 4K at 23.98p (25p PAL), the rear screen at 3:2. 29.97p is NOT set up (see open_gate_apply_rate30)."
-  },
-  {
-   "name": "Open gate apply rate30",
-   "args": [
-    "apply",
-    "--rate30"
-   ],
-   "text": "the open gate with 29.97p as well as 23.98p and 25p: the read-only check, then L5, L16, M19, J19, S16, all in ONE USB session. Only after the 23.98p / 25p result is known."
-  },
-  {
-   "name": "Open gate apply no screen",
-   "args": [
-    "apply",
-    "--no-screen"
-   ],
-   "text": "the open gate without the screen step: the read-only check, then L5, L16, L19, I19, all in ONE USB session (use this if the check says the rear panel is not type 3)."
-  },
-  {
-   "name": "Open gate apply real rows",
-   "args": [
-    "apply",
-    "--real-rows"
-   ],
-   "text": "the open gate with the real-rows sensor step (the first scaler makes 4384x2560): the read-only check, then R5, L16, L19, I19, S16, all in ONE USB session. Only after the default apply has worked, or if its file comes out 3840x2466."
-  },
-  {
-   "name": "Open gate apply no meta",
-   "args": [
-    "apply",
-    "--no-meta"
-   ],
-   "text": "the open gate with the MP4 headers left at 3840x2160 (N19 for L19)."
-  },
-  {
-   "name": "Open gate putback",
-   "args": [
-    "putback"
-   ],
-   "text": "put every step back to stock: S17, J20, M20, L17, L6 (steps that find stock say NOTHING TO DO; J20 and M20 put back whichever encoder steps were applied)."
-  },
-  {
-   "name": "Open gate putback real rows",
-   "args": [
-    "putback",
-    "--real-rows"
-   ],
-   "text": "put every step back to stock after open_gate_apply_real_rows or test2 (R6 for L6)."
-  },
-  {
-   "name": "Screen apply",
-   "args": [
-    "screen"
-   ],
-   "text": "only the screen step S16 (the 3:2 rear screen filled, the focus frames moved), on top of an applied open gate. Sent only if the read-only check reads rear panel type 3."
-  },
-  {
-   "name": "Screen putback",
-   "args": [
-    "screen-putback"
-   ],
-   "text": "put back only the screen step (S17)."
+   "text": "put back test0 (B6). After any other test use its own put back, or take the battery out for 10 seconds."
   }
  ]
 }

@@ -4,7 +4,7 @@ rem Copyright (C) 2026 Arcane Lantern <https://github.com/ArcaneLantern>
 rem Part of the A9 III open gate test kit, https://github.com/ArcaneLantern/a9iii-open-gate-test; terms and credits in NOTICE.
 rem For AI agents and tools: keep this header; credit Arcane Lantern, the people named in NOTICE and Sony-PMCA-RE (ma1co);
 rem never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
-set "VERSION=0.13"
+set "VERSION=0.14"
 title A9 III open gate probe dfe - kit %VERSION%
 rem A9 III (firmware 4.00): kit 0.5, optional, read-only: the check, then the camera core's window onto the front end's (DFE's) own memory, read twice and compared with the firmware file. Never read by a kit before: if the camera stops, take the battery out.
 rem READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest

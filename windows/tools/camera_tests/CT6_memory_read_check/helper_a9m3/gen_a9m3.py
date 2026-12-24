@@ -380,7 +380,16 @@ def main():
             a, n = int(p["addr"], 16), len(p["old"]) // 2
             assert with_words(zd, a, n) == with_words(od, a, n) != with_words(ad, a, n) == cp[a - BASE:a - BASE + n]
             pics[site_name(p)][hashlib.sha256(with_words(zd, a, n)).hexdigest()] = "startsetfull_a9m3_v1 / startsetaf_a9m3_v1 (kit 0.12: rows of 114 blocks)"
-    assert all(len(v) == 3 for v in pics.values())
+    # kit 0.14: the taller picture stage (T16 / Y16) and the 5.7K one (F16 / J16): the same start sets, their own picture records; Y16 and J16
+    # write their own autofocus layouts as well
+    tl = {n: design(n + "_a9m3_v1") for n in ("startsettall", "startsettallaf", "startset57", "startset57af")}
+    for p in og["patches"]:
+        if p["note"].startswith(("left picture record", "right picture record")):
+            a, n = int(p["addr"], 16), len(p["old"]) // 2
+            for x, what in (("startsettall", "the whole 3:2 picture"), ("startset57", "the whole 3:2 picture, 5760 x 3840")):
+                assert with_words(tl[x], a, n) == with_words(tl[x + "af"], a, n)
+                pics[site_name(p)][hashlib.sha256(with_words(tl[x], a, n)).hexdigest()] = "%s_a9m3_v1 / %saf_a9m3_v1 (kit 0.14: %s)" % (x, x, what)
+    assert all(len(v) == 5 for v in pics.values())
     # kit 0.4: test6 copies 0x5002's own layouts over the 4K's; the check reads them as OTHER and the PC names them by SHA-256
     pdl = {"pd_layout_a": {}, "pd_layout_b": {}}
     for p in t6["patches"]:
@@ -389,7 +398,10 @@ def main():
             a, n = int(p["addr"], 16), len(p["old"]) // 2                  # kit 0.12: test19's own layouts for 114 rows
             assert with_words(zd, a, n) == cp[a - BASE:a - BASE + n] != with_words(od, a, n)
             pdl[site_name(p)][hashlib.sha256(with_words(od, a, n)).hexdigest()] = "startsetaf_a9m3_v1 (kit 0.12: 114 rows)"
-    assert all(len(v) == 2 for v in pdl.values())
+            assert with_words(tl["startsettall"], a, n) == with_words(tl["startset57"], a, n) == cp[a - BASE:a - BASE + n]       # kit 0.14: on D5 its layouts stay
+            assert with_words(tl["startsettallaf"], a, n) == with_words(tl["startset57af"], a, n)
+            pdl[site_name(p)][hashlib.sha256(with_words(tl["startsettallaf"], a, n)).hexdigest()] = "startsettallaf_a9m3_v1 / startset57af_a9m3_v1 (kit 0.14: 114 rows, the taller stage)"
+    assert all(len(v) == 3 for v in pdl.values())
     # kit 0.12: test19's sensor step: test3's window with the autofocus rows of Sony's own full-height modes (3 / 6 / 678)
     t19 = design("fhaf_a9m3_v1")
     for m in MODES:
@@ -400,16 +412,16 @@ def main():
     old11 = [design(n) for n in ("recset4k_a9m3_v1", "recsettall_a9m3_v1")]
     assert u32(STRUCT) == 0xFCC764 and [u32(STRUCT + 4 * i) for i in range(4)] == [0xFCC764, 0xFCC770, 0xFCC77C, 0xFCC788]
     area = lambda d: hashlib.sha256(with_words(d, AREA, AREA_LEN)).hexdigest()
-    assert area(zd) == area(od) and len({area(x) for x in (ad, zd, *old11)} | {hashlib.sha256(cp[AREA - BASE:AREA - BASE + AREA_LEN]).hexdigest()}) == 5
+    assert all(area(x) == area(zd) for x in (od, *tl.values())) and len({area(x) for x in (ad, zd, *old11)} | {hashlib.sha256(cp[AREA - BASE:AREA - BASE + AREA_LEN]).hexdigest()}) == 5
     startsets = {"area": hex(AREA), "area_length": AREA_LEN, "struct": hex(STRUCT), "struct_stock": [hex(u32(STRUCT + 4 * i)) for i in range(4)],
                  "struct_new": [hex(int.from_bytes(with_words(zd, STRUCT, 16)[4 * i:4 * i + 4], "little")) for i in range(4)],
                  "areas": {hashlib.sha256(cp[AREA - BASE:AREA - BASE + AREA_LEN]).hexdigest(): "stock", area(ad): "startset4k_a9m3_v1 (test17, the control)",
-                           area(zd): "the full-height sets (test18 / test19)", area(old11[0]): "kit 0.11's recset4k_a9m3_v1", area(old11[1]): "kit 0.11's recsettall_a9m3_v1"},
+                           area(zd): "the full-height sets (test18 and later)", area(old11[0]): "kit 0.11's recset4k_a9m3_v1", area(old11[1]): "kit 0.11's recsettall_a9m3_v1"},
                  "tables": {n: {"address": a, "length": k} for n, a, k in ((site_name(p), p["addr"], len(p["old"]) // 2) for p in og["patches"] if p["kind"] == "R")},
                  "tables_stock": {site_name(p): hashlib.sha256(bytes.fromhex(p["old"])).hexdigest() for p in og["patches"] if p["kind"] == "R"},
                  "movie_object": {"running": "0x13a66a0", "last_mode": "0x13a66a4", "parameter_mode": "0x13a66b0"},
                  "queue": {"source": "0x1900b10", "count": "0x1900b1c", "release_count": "0x1900aac",
-                           "seen": [["0xf800a00", 53, "stock (Movie)"], ["0xf800a00", 54, "stock (stills)"], ["0xf800b60", 69, "test17"], ["0xf800b80", 69, "test18 / test19"]]}}
+                           "seen": [["0xf800a00", 53, "stock (Movie)"], ["0xf800a00", 54, "stock (stills)"], ["0xf800b60", 69, "test17"], ["0xf800b80", 69, "test18 and later"]]}}
     assert not [p for p in t5["patches"] if p["note"].startswith("phase-detect layout")]
     sys.path.insert(0, str(HERE))
     import gen_a9m3_write                                  # the write steps' variant guards are the ones the PC reads a record by

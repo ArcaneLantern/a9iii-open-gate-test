@@ -7,7 +7,7 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # A9 III (firmware 4.00): READ-ONLY (kit 0.7). It reads the front end's window register, the window, the camera's own copy lists and the list the front end fetched last. Nothing is written.
 # READ-ONLY: nothing in the camera's memory or settings is changed. Extra options are passed on, e.g.  --dry-run  --selftest
-VERSION="0.13"
+VERSION="0.14"
 printf '\033]0;%s\007' "A9 III open gate probe register - kit $VERSION"
 echo "==== A9 III open gate probe register, kit $VERSION: a9m3_run.py regs; regs a7cc27a3 ===="
 echo "A9 III open gate test kit $VERSION (build 524ba4ccc379b2f59d399da57d8410af) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"

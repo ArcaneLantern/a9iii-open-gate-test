@@ -54,6 +54,8 @@ expected_ulog() (the same rules in Python) gives for the model's window, byte fo
 build has no log part.
 And the other way round, the check libraries of the other kits run on a stock A9 III: each must say NOT READY (an A9 III owner might run one
 of those kits, the A7R V's above all, whose files the A9 III's resemble; their apply scripts start only after a READY check).
+Kit 0.14: the finished states of test20, test21, open_gate_4k and open_gate_5.7k (with and without --manual-focus), and a camera that kept only the
+recording part of an earlier run; for each, what a9m3_apply.py's own gate (check_ready) says to a new run.
 """
 import json
 import re
@@ -74,6 +76,7 @@ CP_RANGE = (0xC0000, 0x2800000)                 # the widest of the kits' read r
 RECS, REC = 0x26F7AE0, 0x170
 PANEL_REAR, PANEL_EVF = 0x1BE9A94, 0x1BE9BC4
 V2, V1, V3, SI1, SI2 = ("ogfile2560_hs_s_a9m3_v2", "ogfile2560_hs_s_a9m3_v1", "ogfile2560_hs_s_a9m3_v3", "ogfilesi2560_a9m3_v1", "ogfilesi2560_a9m3_v2")
+E57 = "ogfile57r300m1_a9m3_v4"
 
 
 def ex(build, rel):
@@ -338,11 +341,15 @@ def model(build="a9m3_400", parts=(), reserve=True, exists=False, enc=(V2,), sys
         for p in og["patches"]:
             a, new = int(p["addr"], 16), bytes.fromhex(p["new"])
             cp[a - BASE:a - BASE + len(new)] = new
-    if words:                                       # kit 0.12: a start-set design's words, over the sensor step it goes on
-        for s in design(words)["sites"]:
-            a = int(s["ram_address"], 16)
-            assert cp[a - BASE:a - BASE + 4] == bytes.fromhex(s["old"]), (words, s["ram_address"])
-            cp[a - BASE:a - BASE + 4] = bytes.fromhex(s["new"])
+    for name in (words,) if isinstance(words, str) else words or ():      # kit 0.12: a start-set design's words, over the sensor step it goes on; kit 0.14:
+        for s in design(name)["sites"]:                                   # several designs, one after the other, and words outside the image (start-up code fills those)
+            a, old, new = int(s["ram_address"], 16), bytes.fromhex(s["old"]), bytes.fromhex(s["new"])
+            if a + 4 <= BASE + len(cp):
+                assert cp[a - BASE:a - BASE + 4] == old, (name, s["ram_address"])
+                cp[a - BASE:a - BASE + 4] = new
+            else:
+                assert ram.get(a, old)[:4] == old, (name, s["ram_address"])
+                ram[a] = new + ram.get(a, new)[4:]
     if "enc" in parts:
         for name in enc:
             for p in design(name)["patches"]:
@@ -453,6 +460,18 @@ FOREIGN_BUILDS = (("a7r5", "a7r5_400"), ("a7cr", "a7cr_201"), ("a1", "a1_400"), 
                   ("fx2", "fx2_101"), ("a7c2", "a7c2_201"), ("a6700", "a6700_200"))
 
 
+STATES = {"test17": "stock", "test18": "test18 (D5 + Z16", "test19-sensor": "the sensor step alone (Y5", "test19": "test19 (Y5 + O16", "test20": "test20 (D5 + T16", "test20-pal": "test20 (D5 + T16",
+          "test21": "test21 (Y5 + Y16", "4k-manual": "test20 (D5 + T16", "4k": "test21 (Y5 + Y16", "5.7k-manual": "open_gate_5.7k with manual focus (D5 + F16", "5.7k": "open_gate_5.7k (Y5 + J16"}
+_LEFT, _BATTERY = "still holds the recording part of an earlier run", "take the battery out for ten seconds and start again"
+# case: (what the plan has, may the run start, a piece of the text)
+GATES = {"stock": (("startset", True, "READY"), ("startset screen recording", True, "rear panel type 3")),
+         "stock-pal": (("startset", True, "READY"), ("startset screen recording", False, "set to PAL")),
+         "panel-4x3": (("startset", True, "READY"), ("startset screen recording", False, "4:3")),
+         "test17": (("startset", True, "READY"),),            # the start sets are no site of the check: the state probe names them and stops there
+         **{k: (("startset", False, "the camera holds " + STATES[k].split(" (")[0]), ("startset screen recording", False, _BATTERY)) for k in ("test18", "test19-sensor", "test19", "test20", "test20-pal", "test21")},
+         **{k: (("startset", False, _LEFT), ("startset screen recording", False, _LEFT)) for k in ("4k-manual", "4k", "5.7k-manual", "5.7k", "left-4k", "left-4k-no-meta", "left-5.7k")}}
+
+
 def jobs(n):
     """The same cases split over n processes (kit 0.12: one process needs many minutes); every line is printed, every part must pass."""
     import subprocess
@@ -473,7 +492,8 @@ def main():
     turn = iter(range(10 ** 6))
     mine = lambda: next(turn) % of == part          # part k of n takes every n-th case
     sys.path.insert(0, str(HERE.parent))
-    import a9m3_run as P                            # kit 0.12: the PC's reading of the start-set states
+    import a9m3_apply as A                          # kit 0.14: its gate before a run
+    P = A.a9m3_run                                  # kit 0.12: the PC's reading of the start-set states
     ok = True
     n_cases = 0
     screen_n = sum(1 for s in FACTS["cp_sites"] if s["name"].startswith("screen"))
@@ -504,6 +524,17 @@ def main():
                  ("test18", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1", "words": "startsetfull_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
                  ("test19-sensor", {"parts": ("sensor",), "sensor": "fhaf_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
                  ("test19", {"parts": ("sensor",), "sensor": "fhaf_a9m3_v1", "words": "startsetaf_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 # kit 0.14: the whole picture, the 3840 x 2560 file and the 5760 x 3840 file; and the recording part left alone on the main processor
+                 ("test20", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1", "words": "startsettall_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 ("test20-pal", {"parts": ("sensor",), "sensor": "fhpd_a9m3_v1", "words": "startsettall_a9m3_v1", "system": "pal"}, ("VERDICT NOT READY", "TARGET")),
+                 ("test21", {"parts": ("sensor",), "sensor": "fhaf_a9m3_v1", "words": "startsettallaf_a9m3_v1"}, ("VERDICT NOT READY", "TARGET")),
+                 ("4k-manual", {"parts": ALL, "sensor": "fhpd_a9m3_v1", "words": "startsettall_a9m3_v1", "enc": (V2, SI1)}, ("VERDICT NOT READY", "TARGET")),
+                 ("4k", {"parts": ALL, "sensor": "fhaf_a9m3_v1", "words": "startsettallaf_a9m3_v1", "enc": (V2, SI1)}, ("VERDICT NOT READY", "TARGET")),
+                 ("5.7k-manual", {"parts": ("sensor", "screen", "enc"), "sensor": "fhpd_a9m3_v1", "words": ("startset57_a9m3_v1", "og57cp_a9m3_v1"), "enc": (E57,)}, ("VERDICT NOT READY", "TARGET")),
+                 ("5.7k", {"parts": ("sensor", "screen", "enc"), "sensor": "fhaf_a9m3_v1", "words": ("startset57af_a9m3_v1", "og57cp_a9m3_v1"), "enc": (E57,)}, ("VERDICT NOT READY", "TARGET")),
+                 ("left-4k", {"parts": ("enc",), "enc": (V2, SI1)}, ("VERDICT READY", "TARGET")),
+                 ("left-4k-no-meta", {"parts": ("enc",), "enc": (V1,)}, ("VERDICT READY", "TARGET")),
+                 ("left-5.7k", {"parts": ("enc",), "enc": (E57,)}, ("VERDICT NOT READY",)),
                  ("tester-live", {"live": True}, ("VERDICT READY", "STOCK")),
                  ("tester-live-applied", {"live": True, "parts": ALL}, ("VERDICT READY", "TARGET"))]
         cases += [(name, {"build": build}, ("VERDICT NOT READY", "DIFFERS from the 4.00 update")) for name, build in FOREIGN_BUILDS]
@@ -558,15 +589,20 @@ def main():
                         problems.append("test6: TARGET %s, OTHER %s" % (tg, ot))
                     if "places not as the 4.00 update or not read: 3\n" not in text:
                         problems.append("test6: not exactly the three phase-detect sites counted")
-                if case in ("test17", "test18", "test19-sensor", "test19"):        # kit 0.12: which sites, and what the PC calls the state
+                if case in STATES:                         # kit 0.12: which sites, and what the PC calls the state
                     ot = sorted(ln.split()[1] for ln in lines(text, TABLES + ("site record_",)) if ln.endswith("  OTHER"))
                     both = ["pd_layout_a", "pd_layout_b", "pdaf", "record_left", "record_right"]
                     if ot != {"test17": [], "test19-sensor": ["pdaf"]}.get(case, both):
                         problems.append("%s: OTHER %s" % (case, ot))
                     P.WHICH = which
                     state = P.check_result(r.writes[E.RESULT])["s3"]["sensor_state"]
-                    if not state.startswith({"test17": "stock", "test18": "test18 (D5 + Z16", "test19-sensor": "test19's sensor step alone (Y5", "test19": "test19 (Y5 + O16"}[case]):
+                    if not state.startswith(STATES[case]):
                         problems.append("%s: the PC reads it as %s" % (case, state))
+                for flags, good, piece in GATES.get(case, ()) if which == "check" else ():      # kit 0.14: what the apply script does with this reading
+                    P.WHICH = which
+                    got = A.check_ready(P.check_result(r.writes[E.RESULT]), **dict.fromkeys(flags.split(), True))
+                    if got[0] != good or piece not in got[1]:
+                        problems.append("check_ready(%s): %s" % (flags, got))
                 if case in ("stock-pal", "applied-pal", "test0-pal"):
                     recs = lines(text, "site stored_record_")
                     if len(recs) != 2 or not all(ln.endswith("OTHER (not counted: filled at run time)") for ln in recs):

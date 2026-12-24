@@ -34,6 +34,9 @@
 # sets, which the camera core sends with every frame (startset4k_a9m3_v1 = the control with the 4K list's own values, startsetfull_a9m3_v1 = the
 # values for 114 blocks and the two picture records, after D5; startsetaf_a9m3_v1 = the same and the two autofocus layouts, after Y5). Level 16
 # only, as C16 / X16, which kit 0.12 withdraws (their record set is the RELEASE at the end of Movie).
+# Kit 0.14: T16 / Y16 = Z16 / O16 with the picture records, table D rows, fit ratio and window for the WHOLE 3:2 picture (startsettall_a9m3_v1 after
+# D5, startsettallaf_a9m3_v1 after Y5); F16 / J16 = the same with a 5824x3840 first scaler (startset57_a9m3_v1, startset57af_a9m3_v1); P16 = the
+# 5760x3840 output planes (og57cp_a9m3_v1); K19 / K20 = the 5.7K encoder side (ogfile57r300m1_a9m3_v4).
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"
 SEN="$H/../../../work/extracted/a9m3_400/0700_part_image/dev/nflasha15/lib/libsencore.so"
@@ -83,5 +86,15 @@ done
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startset4k_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_A16.so"
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetfull_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_Z16.so"
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetaf_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_O16.so"
+# Kit 0.14: the whole 3:2 picture and the 5.7K state (build/build_startset_a9m3.py, build/build_og57cp_a9m3.py, build/build_og57.py). Emulated by
+# emu_a9m3_write.py, emu_a9m3_startset.py (the libraries) and work/a9m3_tallstage/emu_kit014.py (their result run by the camera core's own code).
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsettall_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_T16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsettallaf_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_Y16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startset57_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_F16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startset57af_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_J16.so"
+"${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_og57cp_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_P16.so"
+for L in 19 20; do
+  "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_ogfile57r300m1_a9m3_v4.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_a9m3_K$L.so"
+done
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 N16 N17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16 Y5 Y6 A16 Z16 O16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 N16 N17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16 Y5 Y6 A16 Z16 O16 T16 Y16 F16 J16 P16 K19 K20; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

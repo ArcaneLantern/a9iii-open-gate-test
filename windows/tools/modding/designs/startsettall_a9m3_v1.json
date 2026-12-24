@@ -1,0 +1,5774 @@
+{
+ "build": "a9m3_400",
+ "kind": "ram_words",
+ "design": "startsettall_a9m3_v1",
+ "build_id": "448435afcee766baa249e09a07d2ed59",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "about": "A9 III 4.00, Movie (mode code 0x6f): the camera core places 12 + 16 extra front-end records itself with EVERY frame, in Movie's two start sets ([2] 'sgc pre process', [3] 'sgc post process'), in front of the six stock start records of each. Area = the dead start-up image copy of list 0x0f8266e0 (drive modes 0xb21 / 0xbc1): two descriptors at 0xff2780 / 0xff2790 and the records, 0x520 bytes; switch = struct 0xfcc0c0 words 3 and 2, written last. Set [1] (the release) stays stock. Nothing in the front end's memory, window or bank register is written by the kit. RAM only: the power switch undoes it. Full-frame 4K 23.98p only: the step refuses unless that is what Movie last ran. The extra records carry the front end's values for 114 blocks, as in startsetfull_a9m3_v1, but the picture stage takes ALL rows: a window of 3,996 rows from record row 56, crop 6018 x 3972, first scaler 4384 x 2466 (stock size), so the whole 3:2 picture is squeezed into the 16:9 file; the front end's output frame (table D) and the fit ratio (table A) of 0x820 / 0x8c0 follow, in the image and in the RAM copies the start-up code makes of them. Goes on the sensor step fhpd_a9m3_v1, checked in place. Lens distortion compensation must be off.",
+ "generated_by": "build/build_startset_a9m3.py",
+ "goes_on": "fhpd_a9m3_v1",
+ "status": "built from the firmware file and emulated; never run on a camera",
+ "order": "sites in this order: the area, the tables, then the two switch words LAST (readcheck.c pass 2 writes in list order); an undo takes the switch words first (WORDS_UNDO_REVERSE)",
+ "records": {
+  "set2": {
+   "extra": 12,
+   "stock": 6,
+   "buffer": "0xff27a0",
+   "bytes": 576,
+   "descriptor": "0xff2780"
+  },
+  "set3": {
+   "extra": 16,
+   "stock": 6,
+   "buffer": "0xff29e0",
+   "bytes": 704,
+   "descriptor": "0xff2790"
+  },
+  "area": [
+   "0xff2780",
+   "0xff2ca0"
+  ],
+  "registers": [
+   {
+    "reg": "80.0:11",
+    "stock_4k": "00052ecb",
+    "value": "0005d96f"
+   },
+   {
+    "reg": "80.0:15",
+    "stock_4k": "0005ab3f",
+    "value": "00066c7f"
+   },
+   {
+    "reg": "a0.0:c4",
+    "stock_4k": "0071005f",
+    "value": "00710071"
+   },
+   {
+    "reg": "a1.0:88",
+    "stock_4k": "01490062",
+    "value": "01490074"
+   },
+   {
+    "reg": "a1.0:c8",
+    "stock_4k": "01490d89",
+    "value": "01491011"
+   },
+   {
+    "reg": "a1.1:88",
+    "stock_4k": "00c006c4",
+    "value": "00e406c4"
+   },
+   {
+    "reg": "a1.1:89",
+    "stock_4k": "000000c0",
+    "value": "000000e4"
+   },
+   {
+    "reg": "a1.1:8d",
+    "stock_4k": "00bf06c2",
+    "value": "00e306c2"
+   },
+   {
+    "reg": "a1.1:91",
+    "stock_4k": "00bf06c2",
+    "value": "00e306c2"
+   },
+   {
+    "reg": "a1.1:99",
+    "stock_4k": "000002d0",
+    "value": "00000340"
+   },
+   {
+    "reg": "a1.2:08",
+    "stock_4k": "00c006c4",
+    "value": "00e406c4"
+   },
+   {
+    "reg": "a1.2:09",
+    "stock_4k": "000000c0",
+    "value": "000000e4"
+   },
+   {
+    "reg": "a1.2:0d",
+    "stock_4k": "00bf06c2",
+    "value": "00e306c2"
+   },
+   {
+    "reg": "a1.2:11",
+    "stock_4k": "00bf06c2",
+    "value": "00e306c2"
+   },
+   {
+    "reg": "a1.2:19",
+    "stock_4k": "000002d0",
+    "value": "00000340"
+   },
+   {
+    "reg": "a1.2:88",
+    "stock_4k": "030006c3",
+    "value": "039006c3"
+   },
+   {
+    "reg": "a1.2:89",
+    "stock_4k": "00000300",
+    "value": "00000390"
+   },
+   {
+    "reg": "a1.2:8d",
+    "stock_4k": "02ff06c2",
+    "value": "038f06c2"
+   },
+   {
+    "reg": "a1.2:91",
+    "stock_4k": "02ff06c2",
+    "value": "038f06c2"
+   },
+   {
+    "reg": "a1.3:08",
+    "stock_4k": "030006c3",
+    "value": "039006c3"
+   },
+   {
+    "reg": "a1.3:09",
+    "stock_4k": "00000300",
+    "value": "00000390"
+   },
+   {
+    "reg": "a1.3:0d",
+    "stock_4k": "02ff06c2",
+    "value": "038f06c2"
+   },
+   {
+    "reg": "a1.3:11",
+    "stock_4k": "02ff06c2",
+    "value": "038f06c2"
+   },
+   {
+    "reg": "a2.0:88",
+    "stock_4k": "0029005f",
+    "value": "00290071"
+   },
+   {
+    "reg": "a2.0:8c",
+    "stock_4k": "0fbf0000",
+    "value": "12b30000"
+   },
+   {
+    "reg": "a2.0:8f",
+    "stock_4k": "0fbf0000",
+    "value": "12b30000"
+   },
+   {
+    "reg": "a2.0:a9",
+    "stock_4k": "00000fc0",
+    "value": "000012b4"
+   },
+   {
+    "reg": "a2.0:ad",
+    "stock_4k": "00010400",
+    "value": "00020800"
+   },
+   {
+    "reg": "a2.0:ae",
+    "stock_4k": "0bff0d7f",
+    "value": "0bff1007"
+   },
+   {
+    "reg": "a2.0:af",
+    "stock_4k": "17ff0d7e",
+    "value": "17ff1006"
+   },
+   {
+    "reg": "a2.0:b0",
+    "stock_4k": "0bff0d7f",
+    "value": "0bff1007"
+   },
+   {
+    "reg": "a2.1:88",
+    "stock_4k": "01c80061",
+    "value": "01c80073"
+   },
+   {
+    "reg": "a2.1:8b",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "a2.1:8d",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "a2.1:8f",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "a2.1:98",
+    "stock_4k": "01c40061",
+    "value": "01c40073"
+   },
+   {
+    "reg": "a2.1:99",
+    "stock_4k": "01bf0061",
+    "value": "01bf0073"
+   },
+   {
+    "reg": "a2.1:9a",
+    "stock_4k": "01bb0061",
+    "value": "01bb0073"
+   },
+   {
+    "reg": "a2.2:88",
+    "stock_4k": "03920d86",
+    "value": "0392100e"
+   },
+   {
+    "reg": "a2.2:8b",
+    "stock_4k": "02ff0d7f",
+    "value": "02ff1007"
+   },
+   {
+    "reg": "a2.2:8d",
+    "stock_4k": "02ff0d7f",
+    "value": "02ff1007"
+   },
+   {
+    "reg": "a2.2:8f",
+    "stock_4k": "02fc0d7f",
+    "value": "02fc1007"
+   },
+   {
+    "reg": "a2.2:98",
+    "stock_4k": "038f0d86",
+    "value": "038f100e"
+   },
+   {
+    "reg": "a2.2:99",
+    "stock_4k": "038a0d86",
+    "value": "038a100e"
+   },
+   {
+    "reg": "a2.2:9a",
+    "stock_4k": "03560d80",
+    "value": "03561008"
+   },
+   {
+    "reg": "a2.2:9b",
+    "stock_4k": "03400d7f",
+    "value": "03401007"
+   },
+   {
+    "reg": "a2.2:ad",
+    "stock_4k": "02fc0d7f",
+    "value": "02fc1007"
+   },
+   {
+    "reg": "a2.2:c1",
+    "stock_4k": "00000144",
+    "value": "00000000"
+   },
+   {
+    "reg": "a2.2:c4",
+    "stock_4k": "0d7f0000",
+    "value": "10070000"
+   },
+   {
+    "reg": "a2.2:cb",
+    "stock_4k": "03010d7f",
+    "value": "03011007"
+   },
+   {
+    "reg": "a3.0:08",
+    "stock_4k": "03db0de0",
+    "value": "03db107a"
+   },
+   {
+    "reg": "a3.0:0b",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "a3.0:0c",
+    "stock_4k": "00000060",
+    "value": "00000072"
+   },
+   {
+    "reg": "a3.0:0d",
+    "stock_4k": "02ff0ddf",
+    "value": "02ff1079"
+   },
+   {
+    "reg": "a3.0:0f",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "a3.0:10",
+    "stock_4k": "00000060",
+    "value": "00000072"
+   },
+   {
+    "reg": "a3.0:11",
+    "stock_4k": "02ff0ddf",
+    "value": "02ff1079"
+   },
+   {
+    "reg": "a3.0:88",
+    "stock_4k": "015c0ddf",
+    "value": "015c1079"
+   },
+   {
+    "reg": "a3.0:8b",
+    "stock_4k": "0069005f",
+    "value": "00690071"
+   },
+   {
+    "reg": "a3.0:8c",
+    "stock_4k": "000a0060",
+    "value": "000a0072"
+   },
+   {
+    "reg": "a3.0:8d",
+    "stock_4k": "00690ddf",
+    "value": "00691079"
+   },
+   {
+    "reg": "a3.0:8f",
+    "stock_4k": "0039005f",
+    "value": "00390071"
+   },
+   {
+    "reg": "a3.0:90",
+    "stock_4k": "000a0060",
+    "value": "000a0072"
+   },
+   {
+    "reg": "a3.0:91",
+    "stock_4k": "00690ddf",
+    "value": "00691079"
+   },
+   {
+    "reg": "a3.0:98",
+    "stock_4k": "0dde005e",
+    "value": "10780070"
+   },
+   {
+    "reg": "a5.0:83",
+    "stock_4k": "0d7f0024",
+    "value": "10050026"
+   },
+   {
+    "reg": "a5.0:85",
+    "stock_4k": "0d7f0024",
+    "value": "10050026"
+   },
+   {
+    "reg": "a5.0:89",
+    "stock_4k": "0d7f0024",
+    "value": "10050026"
+   },
+   {
+    "reg": "a5.0:8b",
+    "stock_4k": "0d7f0024",
+    "value": "10050026"
+   },
+   {
+    "reg": "a5.0:8d",
+    "stock_4k": "0d5f0044",
+    "value": "0fe50046"
+   },
+   {
+    "reg": "a6.1:05",
+    "stock_4k": "005f0002",
+    "value": "00710002"
+   },
+   {
+    "reg": "a8.0:82",
+    "stock_4k": "0d801800",
+    "value": "10081800"
+   },
+   {
+    "reg": "a8.1:d1",
+    "stock_4k": "0d5a0001",
+    "value": "0fe20001"
+   },
+   {
+    "reg": "a8.2:02",
+    "stock_4k": "0d801800",
+    "value": "10081800"
+   },
+   {
+    "reg": "a8.2:05",
+    "stock_4k": "0d801800",
+    "value": "10081800"
+   },
+   {
+    "reg": "ab.0:46",
+    "stock_4k": "017f005f",
+    "value": "017f0071"
+   },
+   {
+    "reg": "ab.0:c6",
+    "stock_4k": "02ff0c5f",
+    "value": "02ff0eb1"
+   },
+   {
+    "reg": "ab.1:c5",
+    "stock_4k": "00096b4f",
+    "value": "000b2f8f"
+   },
+   {
+    "reg": "ae.0:88",
+    "stock_4k": "per frame",
+    "value": "00071800"
+   },
+   {
+    "reg": "ae.0:8b",
+    "stock_4k": "0000002f",
+    "value": "00000038"
+   },
+   {
+    "reg": "ae.0:8c",
+    "stock_4k": "per frame",
+    "value": "fffac000"
+   },
+   {
+    "reg": "ae.0:98",
+    "stock_4k": "00000000",
+    "value": "00000004"
+   },
+   {
+    "reg": "ae.0:a3",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "ae.0:ab",
+    "stock_4k": "0000005e",
+    "value": "00000070"
+   },
+   {
+    "reg": "ae.0:bb",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "ae.0:bc",
+    "stock_4k": "febf9000",
+    "value": "fe82d000"
+   },
+   {
+    "reg": "ae.0:d3",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "ae.0:d4",
+    "stock_4k": "febf9000",
+    "value": "fe82d000"
+   },
+   {
+    "reg": "ae.0:ea",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "ae.0:eb",
+    "stock_4k": "000000bf",
+    "value": "000000e3"
+   },
+   {
+    "reg": "ae.0:ec",
+    "stock_4k": "febf9c00",
+    "value": "fe82dc00"
+   },
+   {
+    "reg": "ae.0:f3",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "ae.0:fd",
+    "stock_4k": "febf9000",
+    "value": "fe82d000"
+   },
+   {
+    "reg": "af.0:e6",
+    "stock_4k": "per frame",
+    "value": "00000004"
+   },
+   {
+    "reg": "af.0:e8",
+    "stock_4k": "per frame",
+    "value": "00070000"
+   },
+   {
+    "reg": "af.0:eb",
+    "stock_4k": "0000005f",
+    "value": "00000071"
+   },
+   {
+    "reg": "af.1:2b",
+    "stock_4k": "00000d7f",
+    "value": "00001007"
+   }
+  ]
+ },
+ "row_count_check": {
+  "sensor": 114,
+  "front": 114,
+  "last": 4217,
+  "pic": 4217,
+  "af": 1595,
+  "if": [
+   0,
+   1
+  ],
+  "same": null
+ },
+ "frame_and_ratio": {
+  "0x820": {
+   "table_d": [
+    26,
+    30,
+    12,
+    3972,
+    12,
+    48
+   ],
+   "ratio": "27/32",
+   "param_a_bytes_4_7": "01011b20"
+  },
+  "0x8c0": {
+   "table_d": [
+    26,
+    30,
+    12,
+    3972,
+    12,
+    48
+   ],
+   "ratio": "27/32",
+   "param_a_bytes_4_7": "01011b20"
+  }
+ },
+ "sites": [
+  {
+   "ram_address": "0xff2780",
+   "old": "02030405",
+   "new": "a027ff00",
+   "note": "descriptor of set [2]'"
+  },
+  {
+   "ram_address": "0xff2784",
+   "old": "0c0d3f80",
+   "new": "40020000",
+   "note": "descriptor of set [2]'"
+  },
+  {
+   "ram_address": "0xff2788",
+   "old": "00000000",
+   "new": "12000000",
+   "note": "descriptor of set [2]'"
+  },
+  {
+   "ram_address": "0xff278c",
+   "old": "feffff00",
+   "new": "00000000",
+   "note": "descriptor of set [2]'"
+  },
+  {
+   "ram_address": "0xff2790",
+   "old": "00000000",
+   "new": "e029ff00",
+   "note": "descriptor of set [3]'"
+  },
+  {
+   "ram_address": "0xff2794",
+   "old": "fcffff00",
+   "new": "c0020000",
+   "note": "descriptor of set [3]'"
+  },
+  {
+   "ram_address": "0xff2798",
+   "old": "00000000",
+   "new": "16000000",
+   "note": "descriptor of set [3]'"
+  },
+  {
+   "ram_address": "0xff279c",
+   "old": "02000000",
+   "new": "00000000",
+   "note": "descriptor of set [3]'"
+  },
+  {
+   "ram_address": "0xff27a0",
+   "old": "0e111215",
+   "new": "11150000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27a4",
+   "old": "161b3f80",
+   "new": "00000380",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27a8",
+   "old": "00000000",
+   "new": "6fd90500",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27ac",
+   "old": "e3d30300",
+   "new": "7f6c0600",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27b4",
+   "old": "972a0400",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27c0",
+   "old": "08091011",
+   "new": "888b8c98",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27c4",
+   "old": "12883fa1",
+   "new": "a3ab3fae",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27c8",
+   "old": "370e7b00",
+   "new": "00180700",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27cc",
+   "old": "7b000000",
+   "new": "38000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27d0",
+   "old": "02040000",
+   "new": "00c0faff",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27d4",
+   "old": "00000000",
+   "new": "04000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27d8",
+   "old": "02000600",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27dc",
+   "old": "44004901",
+   "new": "70000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27e0",
+   "old": "89909192",
+   "new": "bbbcd3d4",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27e4",
+   "old": "c8c93fa1",
+   "new": "eaeb3fae",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27e8",
+   "old": "49010000",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27ec",
+   "old": "03040000",
+   "new": "00d082fe",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27f0",
+   "old": "00000c00",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27f4",
+   "old": "63006c00",
+   "new": "00d082fe",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27f8",
+   "old": "51094901",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff27fc",
+   "old": "49010000",
+   "new": "e3000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2800",
+   "old": "d0d1d200",
+   "new": "ecf3fd00",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2804",
+   "old": "000007a1",
+   "new": "000007ae",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2808",
+   "old": "03040000",
+   "new": "00dc82fe",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff280c",
+   "old": "00000c00",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2810",
+   "old": "63006c00",
+   "new": "00d082fe",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2820",
+   "old": "80820000",
+   "new": "88898d91",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2824",
+   "old": "000043a0",
+   "new": "99005fa1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2828",
+   "old": "01010000",
+   "new": "c406e400",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff282c",
+   "old": "01000000",
+   "new": "e4000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2830",
+   "old": "00000000",
+   "new": "c206e300",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2834",
+   "old": "00000000",
+   "new": "c206e300",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2838",
+   "old": "00000000",
+   "new": "40030000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2840",
+   "old": "0004060a",
+   "new": "08090d11",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2844",
+   "old": "40463fab",
+   "new": "1988bfa1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2848",
+   "old": "01000000",
+   "new": "c406e400",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff284c",
+   "old": "01000000",
+   "new": "e4000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2850",
+   "old": "01000000",
+   "new": "c206e300",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2854",
+   "old": "11000000",
+   "new": "c206e300",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2858",
+   "old": "00010000",
+   "new": "40030000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff285c",
+   "old": "41007f01",
+   "new": "c3069003",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2860",
+   "old": "474a4b4c",
+   "new": "898d9100",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2864",
+   "old": "4dc03fab",
+   "new": "000087a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2868",
+   "old": "7f010000",
+   "new": "90030000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff286c",
+   "old": "0008000c",
+   "new": "c2068f03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2870",
+   "old": "00100014",
+   "new": "c2068f03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2874",
+   "old": "00040008",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2878",
+   "old": "000c0010",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff287c",
+   "old": "00010000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2880",
+   "old": "c6c7cacb",
+   "new": "08090d11",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2884",
+   "old": "cccd3fab",
+   "new": "0000cfa1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2888",
+   "old": "81080f02",
+   "new": "c3069003",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff288c",
+   "old": "0f020000",
+   "new": "90030000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2890",
+   "old": "0008000c",
+   "new": "c2068f03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2894",
+   "old": "00100014",
+   "new": "c2068f03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2898",
+   "old": "00040008",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff289c",
+   "old": "000c0010",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28a0",
+   "old": "c0c5c8c9",
+   "new": "c4000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28a4",
+   "old": "cacb7fab",
+   "new": "000001a0",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28a8",
+   "old": "00010000",
+   "new": "71007100",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28ac",
+   "old": "4f7b0400",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28b0",
+   "old": "00020004",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28b4",
+   "old": "00080010",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28b8",
+   "old": "00040008",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28bc",
+   "old": "000c0010",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28c0",
+   "old": "f0000000",
+   "new": "888c8fa9",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28c4",
+   "old": "000041ab",
+   "new": "adae3fa2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28c8",
+   "old": "02000000",
+   "new": "71002900",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28cc",
+   "old": "00000000",
+   "new": "0000b312",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28d0",
+   "old": "00000000",
+   "new": "0000b312",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28d4",
+   "old": "00000000",
+   "new": "b4120000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28d8",
+   "old": "00000000",
+   "new": "00080200",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28dc",
+   "old": "00000000",
+   "new": "0710ff0b",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28e0",
+   "old": "01000000",
+   "new": "afb00000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28e4",
+   "old": "000001ab",
+   "new": "000003a2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28e8",
+   "old": "01000000",
+   "new": "0610ff17",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff28ec",
+   "old": "00000000",
+   "new": "0710ff0b",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2900",
+   "old": "e5e9eaeb",
+   "new": "8385898b",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2904",
+   "old": "eced3faf",
+   "new": "8d001fa5",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2908",
+   "old": "00001800",
+   "new": "26000510",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff290c",
+   "old": "000c0000",
+   "new": "26000510",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2910",
+   "old": "00000000",
+   "new": "26000510",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2914",
+   "old": "41000000",
+   "new": "26000510",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2918",
+   "old": "00000000",
+   "new": "4600e50f",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2920",
+   "old": "eeeff0f1",
+   "new": "80000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2924",
+   "old": "00000faf",
+   "new": "000001ae",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2928",
+   "old": "00000000",
+   "new": "03000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2940",
+   "old": "25292a2b",
+   "new": "84000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2944",
+   "old": "2c2d7faf",
+   "new": "000001a2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2948",
+   "old": "00001800",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff294c",
+   "old": "80100000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2950",
+   "old": "04000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2954",
+   "old": "47090000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2960",
+   "old": "2e2f3031",
+   "new": "84000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2964",
+   "old": "32337faf",
+   "new": "000081a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2968",
+   "old": "00000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2978",
+   "old": "40080000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2980",
+   "old": "3c3d3e3f",
+   "new": "04000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2984",
+   "old": "00004faf",
+   "new": "0000c1a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2988",
+   "old": "00000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2990",
+   "old": "40080000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29a0",
+   "old": "85898a8b",
+   "new": "84000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29a4",
+   "old": "8d8e3fae",
+   "new": "000041a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29a8",
+   "old": "00003050",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29ac",
+   "old": "000c0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29b4",
+   "old": "20000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29b8",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29c0",
+   "old": "8f909192",
+   "new": "04000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29c4",
+   "old": "939c3fae",
+   "new": "000081a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29c8",
+   "old": "00000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29dc",
+   "old": "000c0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29e0",
+   "old": "9d9e9fa1",
+   "new": "88c80000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29e4",
+   "old": "a2a33fae",
+   "new": "000003a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29e8",
+   "old": "00000000",
+   "new": "74004901",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29ec",
+   "old": "00000000",
+   "new": "11104901",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29f4",
+   "old": "c0000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff29fc",
+   "old": "41000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a00",
+   "old": "a4a5a6a7",
+   "new": "46c60000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a04",
+   "old": "a8a93fae",
+   "new": "000003ab",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a08",
+   "old": "00000000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a0c",
+   "old": "00000000",
+   "new": "b10eff02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a20",
+   "old": "aaabb4b6",
+   "new": "c5000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a24",
+   "old": "b7b93fae",
+   "new": "000041ab",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a28",
+   "old": "80100000",
+   "new": "8f2f0b00",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a2c",
+   "old": "40000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a38",
+   "old": "80410200",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a3c",
+   "old": "80100000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a40",
+   "old": "babbbcbd",
+   "new": "e6e8eb00",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a44",
+   "old": "bebf3fae",
+   "new": "000007af",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a48",
+   "old": "00000000",
+   "new": "04000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a4c",
+   "old": "41000000",
+   "new": "00000700",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a50",
+   "old": "004f69ff",
+   "new": "71000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a54",
+   "old": "0a000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a60",
+   "old": "c0c1c2c3",
+   "new": "2b000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a64",
+   "old": "cccd3fae",
+   "new": "000041af",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a68",
+   "old": "00000000",
+   "new": "07100000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a78",
+   "old": "80410200",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a80",
+   "old": "cecfd1d2",
+   "new": "888b8d8f",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a84",
+   "old": "d3d43fae",
+   "new": "9899bfa2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a88",
+   "old": "00000000",
+   "new": "0e109203",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a8c",
+   "old": "00000000",
+   "new": "0710ff02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a90",
+   "old": "80100000",
+   "new": "0710ff02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a94",
+   "old": "00000000",
+   "new": "0710fc02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a98",
+   "old": "41000000",
+   "new": "0e108f03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2a9c",
+   "old": "004f69ff",
+   "new": "0e108a03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2aa0",
+   "old": "d5d6d7d8",
+   "new": "9a9badc1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2aa4",
+   "old": "d9da3fae",
+   "new": "c4cbbfa2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2aa8",
+   "old": "0b000000",
+   "new": "08105603",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2aac",
+   "old": "00000000",
+   "new": "07104003",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ab0",
+   "old": "00000000",
+   "new": "0710fc02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ab8",
+   "old": "00000000",
+   "new": "00000710",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2abc",
+   "old": "00000000",
+   "new": "07100103",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ac0",
+   "old": "dbe4e5e6",
+   "new": "d1000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ac4",
+   "old": "e7e93fae",
+   "new": "000041a8",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ac8",
+   "old": "00000000",
+   "new": "0100e20f",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2acc",
+   "old": "80410200",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2adc",
+   "old": "80100000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ae0",
+   "old": "eaebeced",
+   "new": "02050000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ae4",
+   "old": "eeef3fae",
+   "new": "000083a8",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ae8",
+   "old": "41000000",
+   "new": "00180810",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2aec",
+   "old": "83000000",
+   "new": "00180810",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2af0",
+   "old": "405769ff",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2af4",
+   "old": "05000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b00",
+   "old": "f0f1f2f3",
+   "new": "888b8d8f",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b04",
+   "old": "fcfd3fae",
+   "new": "98997fa2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b08",
+   "old": "00000000",
+   "new": "7300c801",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b0c",
+   "old": "00000000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b10",
+   "old": "40080000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b14",
+   "old": "41000000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b18",
+   "old": "80410200",
+   "new": "7300c401",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b1c",
+   "old": "004f69ff",
+   "new": "7300bf01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b20",
+   "old": "feff0000",
+   "new": "9a000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b24",
+   "old": "000003ae",
+   "new": "000041a2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b28",
+   "old": "00000000",
+   "new": "7300bb01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b2c",
+   "old": "c0490200",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b40",
+   "old": "01020304",
+   "new": "080b0c0d",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b44",
+   "old": "05067fae",
+   "new": "0f103fa3",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b48",
+   "old": "c0000000",
+   "new": "7a10db03",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b4c",
+   "old": "00000000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b50",
+   "old": "00000000",
+   "new": "72000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b54",
+   "old": "00000000",
+   "new": "7910ff02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b58",
+   "old": "00000000",
+   "new": "71007f01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b5c",
+   "old": "00000000",
+   "new": "72000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b60",
+   "old": "0708090a",
+   "new": "11888b8c",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b64",
+   "old": "0b147fae",
+   "new": "8d8f3fa3",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b68",
+   "old": "00000000",
+   "new": "7910ff02",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b6c",
+   "old": "00000000",
+   "new": "79105c01",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b70",
+   "old": "00000000",
+   "new": "71006900",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b74",
+   "old": "00000000",
+   "new": "72000a00",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b78",
+   "old": "00000000",
+   "new": "79106900",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b7c",
+   "old": "00000000",
+   "new": "71003900",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b80",
+   "old": "15161700",
+   "new": "90919800",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b84",
+   "old": "000047ae",
+   "new": "000007a3",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b88",
+   "old": "00000000",
+   "new": "72000a00",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b8c",
+   "old": "00000000",
+   "new": "79106900",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2b90",
+   "old": "00000000",
+   "new": "70007810",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ba0",
+   "old": "c1000000",
+   "new": "05000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ba4",
+   "old": "000001a4",
+   "new": "000041a6",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2ba8",
+   "old": "0900fe7f",
+   "new": "02007100",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bc0",
+   "old": "40410000",
+   "new": "82000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bc4",
+   "old": "000043a4",
+   "new": "000001a8",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bc8",
+   "old": "01070100",
+   "new": "00180810",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bcc",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2be0",
+   "old": "88898c8d",
+   "new": "84040000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2be4",
+   "old": "8e8f7fa1",
+   "new": "000003a3",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2be8",
+   "old": "c4068400",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bec",
+   "old": "84000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bf0",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bf4",
+   "old": "c2068300",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bf8",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2bfc",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c00",
+   "old": "90919293",
+   "new": "84000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c04",
+   "old": "94997fa1",
+   "new": "000041a2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c08",
+   "old": "03000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c0c",
+   "old": "c2068300",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c10",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c14",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c18",
+   "old": "01000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c1c",
+   "old": "f0010000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c20",
+   "old": "9a000000",
+   "new": "84000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c24",
+   "old": "000041a1",
+   "new": "000081a2",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c28",
+   "old": "0100c206",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c40",
+   "old": "88898c8d",
+   "new": "e0000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c44",
+   "old": "8e8fbfa1",
+   "new": "000001af",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c48",
+   "old": "c3061002",
+   "new": "03000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c4c",
+   "old": "10020000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c50",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c54",
+   "old": "c2060f02",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c58",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c5c",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c60",
+   "old": "90919293",
+   "new": "20000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c64",
+   "old": "9495bfa1",
+   "new": "000041af",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c6c",
+   "old": "c2060f02",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c70",
+   "old": "fe3ffe3f",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c74",
+   "old": "fe3f0000",
+   "new": "00000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c80",
+   "old": "98990000",
+   "new": "84c40000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c84",
+   "old": "000083a1",
+   "new": "000003a1",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c88",
+   "old": "1a000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xff2c8c",
+   "old": "00000000",
+   "new": "01000000",
+   "note": "records"
+  },
+  {
+   "ram_address": "0xdfbde4",
+   "old": "380d700d",
+   "new": "380dd40f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbde8",
+   "old": "50002c00",
+   "new": "50003800",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbdec",
+   "old": "e80c440d",
+   "new": "e80c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbdf4",
+   "old": "dc0c2c0d",
+   "new": "dc0c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe08",
+   "old": "c80b440d",
+   "new": "c80b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe10",
+   "old": "c80b440d",
+   "new": "c80b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe18",
+   "old": "bc0b2c0d",
+   "new": "bc0b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe2c",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe34",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe3c",
+   "old": "b40b2c0d",
+   "new": "b40b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe44",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe4c",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe54",
+   "old": "b40b2c0d",
+   "new": "b40b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe68",
+   "old": "100c700d",
+   "new": "100cd40f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe6c",
+   "old": "50002c00",
+   "new": "50003800",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe70",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe78",
+   "old": "b40b2c0d",
+   "new": "b40b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe8c",
+   "old": "e00c440d",
+   "new": "e00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe94",
+   "old": "e00c440d",
+   "new": "e00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbe9c",
+   "old": "d40c2c0d",
+   "new": "d40c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbea4",
+   "old": "e00c440d",
+   "new": "e00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbeac",
+   "old": "e00c440d",
+   "new": "e00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbeb4",
+   "old": "d40c2c0d",
+   "new": "d40c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbebc",
+   "old": "c00c440d",
+   "new": "c00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbec4",
+   "old": "c00c440d",
+   "new": "c00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbecc",
+   "old": "b40c2c0d",
+   "new": "b40c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbedc",
+   "old": "c00c440d",
+   "new": "c00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbee4",
+   "old": "c00c440d",
+   "new": "c00c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbeec",
+   "old": "b40c2c0d",
+   "new": "b40c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbef4",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbefc",
+   "old": "c00b440d",
+   "new": "c00b9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf04",
+   "old": "b40b2c0d",
+   "new": "b40b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf0c",
+   "old": "400c440d",
+   "new": "400c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf14",
+   "old": "400c440d",
+   "new": "400c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf1c",
+   "old": "340c2c0d",
+   "new": "340c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf28",
+   "old": "240c440d",
+   "new": "240c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf30",
+   "old": "140c440d",
+   "new": "140c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf38",
+   "old": "080c2c0d",
+   "new": "080c840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf40",
+   "old": "040c440d",
+   "new": "040c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf48",
+   "old": "040c440d",
+   "new": "040c9c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf50",
+   "old": "f80b2c0d",
+   "new": "f80b840f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf58",
+   "old": "bc08b209",
+   "new": "bc08ae09",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf60",
+   "old": "bc08b209",
+   "new": "bc08ae09",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbf64",
+   "old": "08000800",
+   "new": "08000600",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbfbc",
+   "old": "f00b6000",
+   "new": "f00b7200",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbfc4",
+   "old": "f00b5e00",
+   "new": "f00b7000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbfcc",
+   "old": "e80b5e00",
+   "new": "e80b7000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbfe8",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbff0",
+   "old": "2f000200",
+   "new": "38000200",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfbff8",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc000",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc008",
+   "old": "2f000200",
+   "new": "38000200",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc010",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc018",
+   "old": "700d5000",
+   "new": "d40f5000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc070",
+   "old": "60000000",
+   "new": "72000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc080",
+   "old": "df0d0000",
+   "new": "79100000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc094",
+   "old": "02009000",
+   "new": "0200ae00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0e0",
+   "old": "d40d0703",
+   "new": "4a100703",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0ec",
+   "old": "d30dff02",
+   "new": "4910ff02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0f0",
+   "old": "64000000",
+   "new": "76000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0f4",
+   "old": "8f00ff02",
+   "new": "ad00ff02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0f8",
+   "old": "90000000",
+   "new": "ae000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc0fc",
+   "old": "d30dff02",
+   "new": "4910ff02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc100",
+   "old": "64000100",
+   "new": "76000100",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc10c",
+   "old": "0100d30d",
+   "new": "01004910",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc164",
+   "old": "6f0d5903",
+   "new": "d30f5903",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc16c",
+   "old": "2b004d03",
+   "new": "37004d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc170",
+   "old": "2c000000",
+   "new": "38000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc174",
+   "old": "6f0d4d03",
+   "new": "d30f4d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc17c",
+   "old": "6f0d4d03",
+   "new": "d30f4d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc180",
+   "old": "6f0d4f03",
+   "new": "d30f4f03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1dc",
+   "old": "760d7503",
+   "new": "da0f7503",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1e4",
+   "old": "6f0d4d03",
+   "new": "d30f4d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1e8",
+   "old": "2c001400",
+   "new": "38001400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1ec",
+   "old": "6f0d4d03",
+   "new": "d30f4d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1f0",
+   "old": "2c001400",
+   "new": "38001400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1f4",
+   "old": "6f0d0303",
+   "new": "d30f0303",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1f8",
+   "old": "2c001400",
+   "new": "38001400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc1fc",
+   "old": "6f0d4b03",
+   "new": "d30f4b03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc200",
+   "old": "2c001400",
+   "new": "38001400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc204",
+   "old": "6f0d0303",
+   "new": "d30f0303",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc20c",
+   "old": "760d4f03",
+   "new": "da0f4f03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc210",
+   "old": "760d3f03",
+   "new": "da0f3f03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc214",
+   "old": "710d0803",
+   "new": "d50f0803",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc218",
+   "old": "710dfe02",
+   "new": "d50ffe02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc21c",
+   "old": "710d8202",
+   "new": "d50f8202",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc220",
+   "old": "710d7d02",
+   "new": "d50f7d02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc224",
+   "old": "2c001400",
+   "new": "38001400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc228",
+   "old": "6f0d4d03",
+   "new": "d30f4d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc22c",
+   "old": "760d0000",
+   "new": "da0f0000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc230",
+   "old": "760d0400",
+   "new": "da0f0400",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc26c",
+   "old": "0300400d",
+   "new": "0300980f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc278",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc27c",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc288",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc28c",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc298",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc29c",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2a0",
+   "old": "440d3803",
+   "new": "9c0f3803",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2a8",
+   "old": "430d3703",
+   "new": "9b0f3703",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2b0",
+   "old": "430d3703",
+   "new": "9b0f3703",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2b8",
+   "old": "440d7006",
+   "new": "9c0f7006",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2c0",
+   "old": "430d6f06",
+   "new": "9b0f6f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2c8",
+   "old": "430d6f06",
+   "new": "9b0f6f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2d8",
+   "old": "440de00c",
+   "new": "9c0fe00c",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc2dc",
+   "old": "440de00c",
+   "new": "9c0fe00c",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc330",
+   "old": "530d6f06",
+   "new": "ab0f6f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc338",
+   "old": "430d6f06",
+   "new": "9b0f6f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc340",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc344",
+   "old": "460d0000",
+   "new": "9e0f0000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc348",
+   "old": "450d5706",
+   "new": "9d0f5706",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc34c",
+   "old": "450d3406",
+   "new": "9d0f3406",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc350",
+   "old": "530d5706",
+   "new": "ab0f5706",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc360",
+   "old": "0000360d",
+   "new": "00008e0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc370",
+   "old": "5103e605",
+   "new": "e703e605",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc374",
+   "old": "5103e605",
+   "new": "e703e605",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc40c",
+   "old": "440d5f06",
+   "new": "9c0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc414",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc41c",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc424",
+   "old": "430ddf05",
+   "new": "9b0fdf05",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc42c",
+   "old": "430d1f06",
+   "new": "9b0f1f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc430",
+   "old": "440d5d06",
+   "new": "9c0f5d06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc438",
+   "old": "440d5a06",
+   "new": "9c0f5a06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc440",
+   "old": "440d5706",
+   "new": "9c0f5706",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc448",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc478",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc494",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc49c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4a8",
+   "old": "510d2f06",
+   "new": "a90f2f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4b0",
+   "old": "430d2f06",
+   "new": "9b0f2f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4b8",
+   "old": "430d1906",
+   "new": "9b0f1906",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4bc",
+   "old": "480d2b06",
+   "new": "a00f2b06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4c0",
+   "old": "450de305",
+   "new": "9d0fe305",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4c4",
+   "old": "440dd605",
+   "new": "9c0fd605",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4e8",
+   "old": "0600440d",
+   "new": "06009c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc4f8",
+   "old": "0100440d",
+   "new": "01009c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc504",
+   "old": "4a0d1106",
+   "new": "a20f1106",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc50c",
+   "old": "430d1106",
+   "new": "9b0f1106",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc514",
+   "old": "430d0906",
+   "new": "9b0f0906",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc518",
+   "old": "440dd405",
+   "new": "9c0fd405",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc51c",
+   "old": "460de205",
+   "new": "9e0fe205",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc530",
+   "old": "0400440d",
+   "new": "04009c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc53c",
+   "old": "0200440d",
+   "new": "02009c0f",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc55c",
+   "old": "440d040c",
+   "new": "9c0f040c",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc560",
+   "old": "b209bc08",
+   "new": "ae09bc08",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc564",
+   "old": "e115f715",
+   "new": "c519f715",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc56c",
+   "old": "37130000",
+   "new": "6f2c0000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc570",
+   "old": "b7096304",
+   "new": "b3096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc578",
+   "old": "b1096304",
+   "new": "ad096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc57c",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc580",
+   "old": "a9096304",
+   "new": "a7096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc584",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc588",
+   "old": "a9095904",
+   "new": "a7095904",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc594",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc598",
+   "old": "a9095904",
+   "new": "a7095904",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5ac",
+   "old": "b6091d03",
+   "new": "b2091d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5b4",
+   "old": "b609f202",
+   "new": "b209f202",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5b8",
+   "old": "b609ca02",
+   "new": "b209ca02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5bc",
+   "old": "b409b902",
+   "new": "b009b902",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5d0",
+   "old": "b7090000",
+   "new": "b3090000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc5f8",
+   "old": "0000b009",
+   "new": "0000ac09",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc614",
+   "old": "08000800",
+   "new": "08000600",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc618",
+   "old": "a708a909",
+   "new": "a708a709",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc624",
+   "old": "b7096304",
+   "new": "b3096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc62c",
+   "old": "b1096304",
+   "new": "ad096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc630",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc634",
+   "old": "a9096304",
+   "new": "a7096304",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc638",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc63c",
+   "old": "a9095904",
+   "new": "a7095904",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc648",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc64c",
+   "old": "a9095904",
+   "new": "a7095904",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc660",
+   "old": "b6091d03",
+   "new": "b2091d03",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc668",
+   "old": "b609f202",
+   "new": "b209f202",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc66c",
+   "old": "b609ca02",
+   "new": "b209ca02",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc670",
+   "old": "b409b902",
+   "new": "b009b902",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc684",
+   "old": "b7090000",
+   "new": "b3090000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc6ac",
+   "old": "0000b009",
+   "new": "0000ac09",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc6c8",
+   "old": "08000800",
+   "new": "08000600",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc6cc",
+   "old": "a708a909",
+   "new": "a708a709",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc73c",
+   "old": "01014a01",
+   "new": "01010c00",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7bc",
+   "old": "4e0d5f06",
+   "new": "a60f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7c4",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7cc",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7d4",
+   "old": "430ddf05",
+   "new": "9b0fdf05",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7dc",
+   "old": "430d1f06",
+   "new": "9b0f1f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7e0",
+   "old": "4e0d5d06",
+   "new": "a60f5d06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7e8",
+   "old": "4e0d5606",
+   "new": "a60f5606",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7f0",
+   "old": "440d3006",
+   "new": "9c0f3006",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc7f8",
+   "old": "4d0d5f06",
+   "new": "a50f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc828",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc844",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc84c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc85c",
+   "old": "4e0d5f06",
+   "new": "a60f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc864",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc86c",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc874",
+   "old": "430ddf05",
+   "new": "9b0fdf05",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc87c",
+   "old": "430d1f06",
+   "new": "9b0f1f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc880",
+   "old": "4e0d5d06",
+   "new": "a60f5d06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc888",
+   "old": "4e0d5a06",
+   "new": "a60f5a06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc890",
+   "old": "440d3406",
+   "new": "9c0f3406",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc898",
+   "old": "4d0d5f06",
+   "new": "a50f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc8c8",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc8e4",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc8ec",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc8fc",
+   "old": "600d5f06",
+   "new": "b80f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc904",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc90c",
+   "old": "430d5f06",
+   "new": "9b0f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc914",
+   "old": "430ddf05",
+   "new": "9b0fdf05",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc91c",
+   "old": "430d1f06",
+   "new": "9b0f1f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc920",
+   "old": "600d5d06",
+   "new": "b80f5d06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc924",
+   "old": "550d0000",
+   "new": "ad0f0000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc928",
+   "old": "600d5906",
+   "new": "b80f5906",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc930",
+   "old": "440db205",
+   "new": "9c0fb205",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc938",
+   "old": "5f0d5f06",
+   "new": "b70f5f06",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc968",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc984",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc98c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfbde0: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc99c",
+   "old": "d00d700d",
+   "new": "d00dd40f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9a0",
+   "old": "580a2c00",
+   "new": "580a3800",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9a4",
+   "old": "920d440d",
+   "new": "920d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9ac",
+   "old": "860d2c0d",
+   "new": "860d840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9c0",
+   "old": "580c440d",
+   "new": "580c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9c8",
+   "old": "320c440d",
+   "new": "320c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9d0",
+   "old": "260c2c0d",
+   "new": "260c840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9e4",
+   "old": "e00b440d",
+   "new": "e00b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9ec",
+   "old": "da0b440d",
+   "new": "da0b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9f4",
+   "old": "ce0b2c0d",
+   "new": "ce0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfc9fc",
+   "old": "000c440d",
+   "new": "000c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca04",
+   "old": "da0b440d",
+   "new": "da0b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca0c",
+   "old": "ce0b2c0d",
+   "new": "ce0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca20",
+   "old": "180c700d",
+   "new": "180cd40f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca24",
+   "old": "200a2c00",
+   "new": "200a3800",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca28",
+   "old": "da0b440d",
+   "new": "da0b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca30",
+   "old": "ce0b2c0d",
+   "new": "ce0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca44",
+   "old": "600d440d",
+   "new": "600d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca4c",
+   "old": "3a0d440d",
+   "new": "3a0d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca54",
+   "old": "2e0d2c0d",
+   "new": "2e0d840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca5c",
+   "old": "600d440d",
+   "new": "600d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca64",
+   "old": "3a0d440d",
+   "new": "3a0d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca6c",
+   "old": "2e0d2c0d",
+   "new": "2e0d840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca74",
+   "old": "400d440d",
+   "new": "400d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca7c",
+   "old": "1a0d440d",
+   "new": "1a0d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca84",
+   "old": "0e0d2c0d",
+   "new": "0e0d840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca94",
+   "old": "400d440d",
+   "new": "400d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfca9c",
+   "old": "1a0d440d",
+   "new": "1a0d9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcaa4",
+   "old": "0e0d2c0d",
+   "new": "0e0d840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcaac",
+   "old": "000c440d",
+   "new": "000c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcab4",
+   "old": "da0b440d",
+   "new": "da0b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcabc",
+   "old": "ce0b2c0d",
+   "new": "ce0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcac4",
+   "old": "400c440d",
+   "new": "400c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcacc",
+   "old": "1a0c440d",
+   "new": "1a0c9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcad4",
+   "old": "0e0c2c0d",
+   "new": "0e0c840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcae0",
+   "old": "f80b440d",
+   "new": "f80b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcae8",
+   "old": "e80b440d",
+   "new": "e80b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcaf0",
+   "old": "dc0b2c0d",
+   "new": "dc0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcaf8",
+   "old": "d80b440d",
+   "new": "d80b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb00",
+   "old": "d80b440d",
+   "new": "d80b9c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb08",
+   "old": "cc0b2c0d",
+   "new": "cc0b840f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb10",
+   "old": "9c08b209",
+   "new": "9c08ae09",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb18",
+   "old": "9c08b209",
+   "new": "9c08ae09",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb1c",
+   "old": "94080800",
+   "new": "94080600",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb74",
+   "old": "f00b6000",
+   "new": "f00b7200",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb7c",
+   "old": "f00b5e00",
+   "new": "f00b7000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcb84",
+   "old": "e80b5e00",
+   "new": "e80b7000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcba0",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcba8",
+   "old": "2f000200",
+   "new": "38000200",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcbb0",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcbb8",
+   "old": "2f000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcbc0",
+   "old": "2f000200",
+   "new": "38000200",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcbc8",
+   "old": "2f002600",
+   "new": "38002600",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcbd0",
+   "old": "700d580a",
+   "new": "d40f580a",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcc28",
+   "old": "60000000",
+   "new": "72000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcc38",
+   "old": "df0d0000",
+   "new": "79100000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcc4c",
+   "old": "02009000",
+   "new": "0200ae00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcc98",
+   "old": "d40d0703",
+   "new": "4a100703",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcca4",
+   "old": "d30dff02",
+   "new": "4910ff02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcca8",
+   "old": "64000000",
+   "new": "76000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfccac",
+   "old": "8f00ff02",
+   "new": "ad00ff02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfccb0",
+   "old": "90000000",
+   "new": "ae000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfccb4",
+   "old": "d30dff02",
+   "new": "4910ff02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfccb8",
+   "old": "64000100",
+   "new": "76000100",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfccc4",
+   "old": "0100d30d",
+   "new": "01004910",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd1c",
+   "old": "6f0d7f03",
+   "new": "d30f7f03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd24",
+   "old": "2b007303",
+   "new": "37007303",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd28",
+   "old": "2c000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd2c",
+   "old": "6f0d7303",
+   "new": "d30f7303",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd34",
+   "old": "6f0d7303",
+   "new": "d30f7303",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd38",
+   "old": "6f0d7503",
+   "new": "d30f7503",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd94",
+   "old": "760d9b03",
+   "new": "da0f9b03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcd9c",
+   "old": "6f0d7303",
+   "new": "d30f7303",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcda0",
+   "old": "2c000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcda4",
+   "old": "6f0d6d03",
+   "new": "d30f6d03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcda8",
+   "old": "2c006e00",
+   "new": "38006e00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdac",
+   "old": "6f0d6d03",
+   "new": "d30f6d03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdb0",
+   "old": "2c001600",
+   "new": "38001600",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdb4",
+   "old": "6f0d6d03",
+   "new": "d30f6d03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdb8",
+   "old": "2c006e00",
+   "new": "38006e00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdbc",
+   "old": "6f0d6503",
+   "new": "d30f6503",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdc4",
+   "old": "760d7503",
+   "new": "da0f7503",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdc8",
+   "old": "760d6503",
+   "new": "da0f6503",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdcc",
+   "old": "710d2e03",
+   "new": "d50f2e03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdd0",
+   "old": "710d2403",
+   "new": "d50f2403",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdd4",
+   "old": "710da802",
+   "new": "d50fa802",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcdd8",
+   "old": "710da302",
+   "new": "d50fa302",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcddc",
+   "old": "2c000000",
+   "new": "38000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcde0",
+   "old": "6f0d6d03",
+   "new": "d30f6d03",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcde4",
+   "old": "760d0000",
+   "new": "da0f0000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcde8",
+   "old": "760d0400",
+   "new": "da0f0400",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce24",
+   "old": "0300400d",
+   "new": "0300980f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce30",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce34",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce40",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce44",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce50",
+   "old": "16000000",
+   "new": "1c000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce54",
+   "old": "b8060000",
+   "new": "ea070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce58",
+   "old": "440d5803",
+   "new": "9c0f5803",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce60",
+   "old": "430d5703",
+   "new": "9b0f5703",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce68",
+   "old": "430d5703",
+   "new": "9b0f5703",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce70",
+   "old": "440db006",
+   "new": "9c0fb006",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce78",
+   "old": "430daf06",
+   "new": "9b0faf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce80",
+   "old": "430daf06",
+   "new": "9b0faf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce90",
+   "old": "440d600d",
+   "new": "9c0f600d",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfce94",
+   "old": "440d600d",
+   "new": "9c0f600d",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcee8",
+   "old": "530daf06",
+   "new": "ab0faf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcef0",
+   "old": "430daf06",
+   "new": "9b0faf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcef8",
+   "old": "430daf06",
+   "new": "9b0faf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcefc",
+   "old": "460d0000",
+   "new": "9e0f0000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf00",
+   "old": "450d9706",
+   "new": "9d0f9706",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf04",
+   "old": "450d7406",
+   "new": "9d0f7406",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf08",
+   "old": "530d9706",
+   "new": "ab0f9706",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf18",
+   "old": "0000360d",
+   "new": "00008e0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf28",
+   "old": "5103e605",
+   "new": "e703e605",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcf2c",
+   "old": "5103e605",
+   "new": "e703e605",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfc4",
+   "old": "440d9f06",
+   "new": "9c0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfcc",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfd4",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfdc",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfe4",
+   "old": "430dbf06",
+   "new": "9b0fbf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcfe8",
+   "old": "440d9d06",
+   "new": "9c0f9d06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcff0",
+   "old": "440d9a06",
+   "new": "9c0f9a06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfcff8",
+   "old": "440d9706",
+   "new": "9c0f9706",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd000",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd030",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd04c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd054",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd060",
+   "old": "510d1f06",
+   "new": "a90f1f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd068",
+   "old": "430d1f06",
+   "new": "9b0f1f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd070",
+   "old": "430d1406",
+   "new": "9b0f1406",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd074",
+   "old": "480d1b06",
+   "new": "a00f1b06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd078",
+   "old": "450dd305",
+   "new": "9d0fd305",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd07c",
+   "old": "440dc605",
+   "new": "9c0fc605",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0a0",
+   "old": "0600440d",
+   "new": "06009c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0b0",
+   "old": "0100440d",
+   "new": "01009c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0bc",
+   "old": "4a0dfb05",
+   "new": "a20ffb05",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0c4",
+   "old": "430dfb05",
+   "new": "9b0ffb05",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0cc",
+   "old": "430df305",
+   "new": "9b0ff305",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0d0",
+   "old": "440dbe05",
+   "new": "9c0fbe05",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0d4",
+   "old": "460dcc05",
+   "new": "9e0fcc05",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0e8",
+   "old": "0400440d",
+   "new": "04009c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd0f4",
+   "old": "0200440d",
+   "new": "02009c0f",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd114",
+   "old": "440dd80b",
+   "new": "9c0fd80b",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd118",
+   "old": "b2099c08",
+   "new": "ae099c08",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd11c",
+   "old": "e115f715",
+   "new": "c519f715",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd124",
+   "old": "37130000",
+   "new": "6f2c0000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd128",
+   "old": "b7095304",
+   "new": "b3095304",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd130",
+   "old": "b1095304",
+   "new": "ad095304",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd134",
+   "old": "08000000",
+   "new": "06000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd138",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd13c",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd140",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd14c",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd150",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd164",
+   "old": "b609fd02",
+   "new": "b209fd02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd16c",
+   "old": "b609d202",
+   "new": "b209d202",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd170",
+   "old": "b609aa02",
+   "new": "b209aa02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd174",
+   "old": "b4099902",
+   "new": "b0099902",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd188",
+   "old": "b7090000",
+   "new": "b3090000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1b0",
+   "old": "0000b009",
+   "new": "0000ac09",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1cc",
+   "old": "a8080800",
+   "new": "a8080600",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1d0",
+   "old": "2711a909",
+   "new": "2711a709",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1dc",
+   "old": "b7095304",
+   "new": "b3095304",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1e4",
+   "old": "b1095304",
+   "new": "ad095304",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1e8",
+   "old": "08000000",
+   "new": "06000000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1ec",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1f0",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd1f4",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd200",
+   "old": "08000a00",
+   "new": "06000a00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd204",
+   "old": "a9094904",
+   "new": "a7094904",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd218",
+   "old": "b609fd02",
+   "new": "b209fd02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd220",
+   "old": "b609d202",
+   "new": "b209d202",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd224",
+   "old": "b609aa02",
+   "new": "b209aa02",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd228",
+   "old": "b4099902",
+   "new": "b0099902",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd23c",
+   "old": "b7090000",
+   "new": "b3090000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd264",
+   "old": "0000b009",
+   "new": "0000ac09",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd280",
+   "old": "a8080800",
+   "new": "a8080600",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd284",
+   "old": "2711a909",
+   "new": "2711a709",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd2f4",
+   "old": "01014a01",
+   "new": "01010c00",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd374",
+   "old": "4e0d9f06",
+   "new": "a60f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd37c",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd384",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd38c",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd394",
+   "old": "430dbf06",
+   "new": "9b0fbf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd398",
+   "old": "4e0d9d06",
+   "new": "a60f9d06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd3a0",
+   "old": "4e0d9606",
+   "new": "a60f9606",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd3a8",
+   "old": "440d7006",
+   "new": "9c0f7006",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd3b0",
+   "old": "4d0d9f06",
+   "new": "a50f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd3e0",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd3fc",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd404",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd414",
+   "old": "4e0d9f06",
+   "new": "a60f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd41c",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd424",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd42c",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd434",
+   "old": "430dbf06",
+   "new": "9b0fbf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd438",
+   "old": "4e0d9d06",
+   "new": "a60f9d06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd440",
+   "old": "4e0d9a06",
+   "new": "a60f9a06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd448",
+   "old": "440d7406",
+   "new": "9c0f7406",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd450",
+   "old": "4d0d9f06",
+   "new": "a50f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd480",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd49c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4a4",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4b4",
+   "old": "600d9f06",
+   "new": "b80f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4bc",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4c4",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4cc",
+   "old": "430d9f06",
+   "new": "9b0f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4d4",
+   "old": "430dbf06",
+   "new": "9b0fbf06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4d8",
+   "old": "600d9d06",
+   "new": "b80f9d06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4dc",
+   "old": "550d0000",
+   "new": "ad0f0000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4e0",
+   "old": "600d9906",
+   "new": "b80f9906",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4e8",
+   "old": "440df205",
+   "new": "9c0ff205",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd4f0",
+   "old": "5f0d9f06",
+   "new": "b70f9f06",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd520",
+   "old": "a8060000",
+   "new": "d4070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd53c",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xdfd544",
+   "old": "a2060000",
+   "new": "ce070000",
+   "note": "picture record 0xdfc998: rows of 114 blocks, window of 3,996 rows"
+  },
+  {
+   "ram_address": "0xfce204",
+   "old": "01010101",
+   "new": "0101201b",
+   "note": "table A row 18 (the fit ratio)"
+  },
+  {
+   "ram_address": "0xfce228",
+   "old": "01010101",
+   "new": "0101201b",
+   "note": "table A row 19 (the fit ratio)"
+  },
+  {
+   "ram_address": "0x11647a8",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "note": "table D row 18 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x11647ac",
+   "old": "0c002c0d",
+   "new": "0c00840f",
+   "note": "table D row 18 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x11647b0",
+   "old": "0c000c00",
+   "new": "0c003000",
+   "note": "table D row 18 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x11647d0",
+   "old": "12000c00",
+   "new": "1e000c00",
+   "note": "table D row 19 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x11647d4",
+   "old": "2c0d0c00",
+   "new": "840f0c00",
+   "note": "table D row 19 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x11647d8",
+   "old": "0c000000",
+   "new": "30000000",
+   "note": "table D row 19 (the front end's output frame)"
+  },
+  {
+   "ram_address": "0x26f4ae8",
+   "old": "01010101",
+   "new": "01011b20",
+   "note": "RAM copy: param A of index 18, the fit ratio"
+  },
+  {
+   "ram_address": "0x26f4b0c",
+   "old": "01010101",
+   "new": "01011b20",
+   "note": "RAM copy: param A of index 19, the fit ratio"
+  },
+  {
+   "ram_address": "0x26f5b04",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "note": "RAM copy: param B of index 18, table D's copy"
+  },
+  {
+   "ram_address": "0x26f5b08",
+   "old": "0c002c0d",
+   "new": "0c00840f",
+   "note": "RAM copy: param B of index 18, table D's copy"
+  },
+  {
+   "ram_address": "0x26f5b0c",
+   "old": "0c000c00",
+   "new": "0c003000",
+   "note": "RAM copy: param B of index 18, table D's copy"
+  },
+  {
+   "ram_address": "0x26f5b90",
+   "old": "1a001200",
+   "new": "1a001e00",
+   "note": "RAM copy: param B of index 19, table D's copy"
+  },
+  {
+   "ram_address": "0x26f5b94",
+   "old": "0c002c0d",
+   "new": "0c00840f",
+   "note": "RAM copy: param B of index 19, table D's copy"
+  },
+  {
+   "ram_address": "0x26f5b98",
+   "old": "0c000c00",
+   "new": "0c003000",
+   "note": "RAM copy: param B of index 19, table D's copy"
+  },
+  {
+   "ram_address": "0x26f73a4",
+   "old": "7a05740f",
+   "new": "88053412",
+   "note": "RAM copy: timing row of index 19 (0x130248)"
+  },
+  {
+   "ram_address": "0x26f73a8",
+   "old": "7a05740f",
+   "new": "88053412",
+   "note": "RAM copy: timing row of index 19 (0x130248)"
+  },
+  {
+   "ram_address": "0xfcc0cc",
+   "old": "88c7fc00",
+   "new": "9027ff00",
+   "note": "SWITCH, last but one: struct 0xfcc0c0 word 3 (code 0x6f set [3]) 0xfcc788 -> 0xff2790"
+  },
+  {
+   "ram_address": "0xfcc0c8",
+   "old": "7cc7fc00",
+   "new": "8027ff00",
+   "note": "SWITCH, written last: struct 0xfcc0c0 word 2 (code 0x6f set [2]) 0xfcc77c -> 0xff2780"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x13a66a0",
+   "bytes": "00000000",
+   "note": "Movie object +0x0c, the running mode: 0 = Movie is not running",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0x13a66a4",
+   "bytes": "c0080000",
+   "note": "Movie object +0x10, the mode Movie last ran: full-frame 4K 23.98p",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0x13a66b0",
+   "bytes": "c0080000",
+   "note": "Movie object +0x1c, the last parameter block's mode: full-frame 4K 23.98p",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0xd7e720",
+   "bytes": "b0c0fc00c0c0fc00",
+   "note": "mode-code struct table: codes 0x6e, 0x6f"
+  },
+  {
+   "ram_address": "0xfcc0c0",
+   "bytes": "64c7fc0070c7fc00",
+   "note": "code 0x6f struct words 0, 1 (sets [0], [1]; [1] is the release and stays stock)"
+  },
+  {
+   "ram_address": "0xfcc77c",
+   "bytes": "34ccfc00c000000006000000f4ccfc00",
+   "note": "code 0x6f stock descriptors of sets [2] and [3]"
+  },
+  {
+   "ram_address": "0xfcc78c",
+   "bytes": "c000000006000000",
+   "note": "code 0x6f stock descriptors of sets [2] and [3]"
+  },
+  {
+   "ram_address": "0xfccc34",
+   "bytes": "80000000000001ae0300000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc44",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc54",
+   "bytes": "84000000000001a20100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc64",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc74",
+   "bytes": "84000000000081a10100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc84",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccc94",
+   "bytes": "040000000000c1a10100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccca4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfcccb4",
+   "bytes": "84000000000041a10100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfcccc4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfcccd4",
+   "bytes": "04000000000081a10100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccce4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfcccf4",
+   "bytes": "84040000000003a30100000001000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd04",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd14",
+   "bytes": "84000000000041a20100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd24",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd34",
+   "bytes": "84000000000081a20100000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd44",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd54",
+   "bytes": "e0000000000001af0300000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd64",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd74",
+   "bytes": "20000000000041af0300000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd84",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccd94",
+   "bytes": "84c40000000003a10100000001000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0xfccda4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "code 0x6f stock records of sets [2] and [3] (copied behind the values)"
+  },
+  {
+   "ram_address": "0x323800",
+   "bytes": "c6f126f590e86c0004f1340149f6c020",
+   "note": "set mode: bl 0x8ea250; ldm r0,{r2,r3,r5,r6}; add r1,r4,#0x34; ..; stm r1!,{r2,r3,r5,r6} (the mode code's four descriptors)"
+  },
+  {
+   "ram_address": "0x323810",
+   "bytes": "c0f24b106cc1",
+   "note": "set mode: bl 0x8ea250; ldm r0,{r2,r3,r5,r6}; add r1,r4,#0x34; ..; stm r1!,{r2,r3,r5,r6} (the mode code's four descriptors)"
+  },
+  {
+   "ram_address": "0x8da2cc",
+   "bytes": "e16be26d0123d1e90001fff766fb",
+   "note": "frame code: ldr r1,[r4,#0x3c]; ldr r2,[r4,#0x5c]; movs r3,#1; ldrd r0,r1,[r1]; bl 0x8d99a6 (stage set [2])"
+  },
+  {
+   "ram_address": "0x8da2e6",
+   "bytes": "e16b8968",
+   "note": "frame code: ldr r1,[r4,#0x3c]; ldr r1,[r1,#8] (records of set [2] for the queue entry)"
+  },
+  {
+   "ram_address": "0x8da310",
+   "bytes": "216c40ea0506886878b3",
+   "note": "frame code: ldr r1,[r4,#0x40]; orr; ldr r0,[r1,#8]; cbz (set [3], skipped only when it has no records)"
+  },
+  {
+   "ram_address": "0x8da31a",
+   "bytes": "e26dd1e9000102230225fff73ffb",
+   "note": "frame code: ldr r2,[r4,#0x5c]; ldrd r0,r1,[r1]; movs r3,#2; movs r5,#2; bl 0x8d99a6 (stage set [3])"
+  },
+  {
+   "ram_address": "0x8da332",
+   "bytes": "216c8968",
+   "note": "frame code: ldr r1,[r4,#0x40]; ldr r1,[r1,#8] (records of set [3] for the queue entry)"
+  },
+  {
+   "ram_address": "0x322b56",
+   "bytes": "42f2a852a31939f802201afa83f39342",
+   "note": "staging: the half's staged total + bytes must stay below the staging size [+0x25a8]"
+  },
+  {
+   "ram_address": "0xe15710",
+   "bytes": "00000000000c720008000200f00b7000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe15710 +0x0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0xe157b0",
+   "bytes": "03000300e40000001200000018000000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe15710 +0xa0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0xe157c0",
+   "bytes": "000000003b060000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe15710 +0xa0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0xe159c0",
+   "bytes": "00000000f00b700000000000f00b7000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe159c0 +0x0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0xe15a60",
+   "bytes": "03000300e40000001200000018000000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe159c0 +0xa0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0xe15a70",
+   "bytes": "000000003b060000",
+   "note": "sensor step fhpd_a9m3_v1 in place: layout 0xe159c0 +0xa0",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1017dc0",
+   "bytes": "200800000000070089021000c0080000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1017dd0",
+   "bytes": "0000070089021000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1082f04",
+   "bytes": "01000000ec01b4020600900030061400",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1082f14",
+   "bytes": "010000000807a0010000020004000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1082f24",
+   "bytes": "01000000ec01b4020600900030061400",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1082f34",
+   "bytes": "010000000807a0010000020004000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117a168",
+   "bytes": "000008001c001800821718001a001000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117a178",
+   "bytes": "000004001a000c001e009c0f1e000600",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117a188",
+   "bytes": "000000000000000008001c0018008217",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117a198",
+   "bytes": "18001a001000000004001a000c001e00",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117a1a8",
+   "bytes": "9c0f1e000600000000000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117aa76",
+   "bytes": "0000040006000000e80b000006000800",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117aa86",
+   "bytes": "00000300040000000000e00000000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117aa96",
+   "bytes": "0000000000000000040006000000e80b",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117aaa6",
+   "bytes": "00000600080000000300040000000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117aab6",
+   "bytes": "e00000000000000000000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117b1d4",
+   "bytes": "00000101ffff24002a0015003b000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x117b1e4",
+   "bytes": "0101ffff24002a0015003b00",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x13aecd4",
+   "bytes": "0700000007000000",
+   "note": "sensor step fhpd_a9m3_v1 in place",
+   "source": "design fhpd_a9m3_v1"
+  },
+  {
+   "ram_address": "0x13ad05c",
+   "bytes": "80808080",
+   "note": "register matrix row 20, column 7: 0x80 (test7's cell is stock)"
+  },
+  {
+   "ram_address": "0xff2760",
+   "bytes": "59000000000081a8f07f000000000000",
+   "note": "the 32 bytes before the borrowed list image"
+  },
+  {
+   "ram_address": "0xff2770",
+   "bytes": "00000000000000000000000000000000",
+   "note": "the 32 bytes before the borrowed list image"
+  },
+  {
+   "ram_address": "0xff27b0",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff27b8",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2814",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff283c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff28f0",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff291c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff292c",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff293c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2958",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff296c",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff297c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff298c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2994",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29b0",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29bc",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29cc",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29f0",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff29f8",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a10",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a30",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a58",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a6c",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2a7c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2ab4",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2ad0",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2af8",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b30",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2b94",
+   "bytes": "000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bac",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bbc",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2bd0",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c2c",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c3c",
+   "bytes": "00000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c68",
+   "bytes": "03000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c78",
+   "bytes": "0000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2c90",
+   "bytes": "00000000000000000000000000000000",
+   "note": "a word of the area that already holds the new bytes"
+  },
+  {
+   "ram_address": "0xff2ca0",
+   "bytes": "01808100000047a40900fe7f01070100",
+   "note": "the borrowed list image after the area (untouched)"
+  },
+  {
+   "ram_address": "0xff2cb0",
+   "bytes": "01000000000000000000000000000000",
+   "note": "the borrowed list image after the area (untouched)"
+  },
+  {
+   "ram_address": "0x1164794",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "table D row 18 beside the sites"
+  },
+  {
+   "ram_address": "0x11647a4",
+   "bytes": "00000400",
+   "note": "table D row 18 beside the sites"
+  },
+  {
+   "ram_address": "0x11647b4",
+   "bytes": "000000000000",
+   "note": "table D row 18 beside the sites"
+  },
+  {
+   "ram_address": "0xfce208",
+   "bytes": "01000101010000000101300074011500",
+   "note": "table A row 18 beside the sites"
+  },
+  {
+   "ram_address": "0xfce218",
+   "bytes": "a3010000981200009812000001000000",
+   "note": "table A row 18 beside the sites"
+  },
+  {
+   "ram_address": "0x11647ba",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "table D row 19 beside the sites"
+  },
+  {
+   "ram_address": "0x11647ca",
+   "bytes": "000004001a00",
+   "note": "table D row 19 beside the sites"
+  },
+  {
+   "ram_address": "0x11647dc",
+   "bytes": "00000000",
+   "note": "table D row 19 beside the sites"
+  },
+  {
+   "ram_address": "0xfce22c",
+   "bytes": "01000101010000000101300074011500",
+   "note": "table A row 19 beside the sites"
+  },
+  {
+   "ram_address": "0xfce23c",
+   "bytes": "a3010000981200009812000001000000",
+   "note": "table A row 19 beside the sites"
+  },
+  {
+   "ram_address": "0x26f5ac8",
+   "bytes": "20080000",
+   "note": "param B of index 18: the mode id",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5af0",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "param B of index 18: table D's copy, H fields [0..9]",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b00",
+   "bytes": "00000400",
+   "note": "param B of index 18: table D's copy, H fields [0..9]",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b10",
+   "bytes": "0000000000000000",
+   "note": "param B of index 18: table D's copy [16..18] and the next row's start",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f4af4",
+   "bytes": "01000c",
+   "note": "param A of index 18: fields beside the ratio",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f4afc",
+   "bytes": "02000000",
+   "note": "param A of index 18: fields beside the ratio",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b54",
+   "bytes": "c0080000",
+   "note": "param B of index 19: the mode id",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b7c",
+   "bytes": "0000080028000c0082170c0026001000",
+   "note": "param B of index 19: table D's copy, H fields [0..9]",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b8c",
+   "bytes": "00000400",
+   "note": "param B of index 19: table D's copy, H fields [0..9]",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f5b9c",
+   "bytes": "0000000000000000",
+   "note": "param B of index 19: table D's copy [16..18] and the next row's start",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f4b18",
+   "bytes": "01000c",
+   "note": "param A of index 19: fields beside the ratio",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f4b20",
+   "bytes": "02000000",
+   "note": "param A of index 19: fields beside the ratio",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26f73ac",
+   "bytes": "010130007401ffff",
+   "note": "timing row of index 19: [5..8]",
+   "source": "start-up code"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   [
+    "0xff2780",
+    "0xff2c90"
+   ],
+   [
+    "0xdfbde0",
+    "0xdfc998"
+   ],
+   [
+    "0xdfc998",
+    "0xdfd550"
+   ],
+   [
+    "0xfce204",
+    "0xfce24c"
+   ],
+   [
+    "0x1164794",
+    "0x11647e0"
+   ],
+   [
+    "0x26f4ae4",
+    "0x26f4b2c"
+   ],
+   [
+    "0x26f5ac8",
+    "0x26f5be0"
+   ],
+   [
+    "0x26f73a0",
+    "0x26f73b4"
+   ]
+  ],
+  "SWITCH": [
+   "0xfcc0c8",
+   "0xfcc0d0"
+  ],
+  "guard_only": [
+   [
+    "0x322b56",
+    "0x322b66"
+   ],
+   [
+    "0x323800",
+    "0x323810"
+   ],
+   [
+    "0x323810",
+    "0x323816"
+   ],
+   [
+    "0x8da2cc",
+    "0x8da2da"
+   ],
+   [
+    "0x8da2e6",
+    "0x8da2ea"
+   ],
+   [
+    "0x8da310",
+    "0x8da31a"
+   ],
+   [
+    "0x8da31a",
+    "0x8da328"
+   ],
+   [
+    "0x8da332",
+    "0x8da336"
+   ],
+   [
+    "0xd7e720",
+    "0xd7e728"
+   ],
+   [
+    "0xe15710",
+    "0xe15720"
+   ],
+   [
+    "0xe157b0",
+    "0xe157c0"
+   ],
+   [
+    "0xe157c0",
+    "0xe157c8"
+   ],
+   [
+    "0xe159c0",
+    "0xe159d0"
+   ],
+   [
+    "0xe15a60",
+    "0xe15a70"
+   ],
+   [
+    "0xe15a70",
+    "0xe15a78"
+   ],
+   [
+    "0xfcc0c0",
+    "0xfcc0c8"
+   ],
+   [
+    "0xfcc77c",
+    "0xfcc78c"
+   ],
+   [
+    "0xfcc78c",
+    "0xfcc794"
+   ],
+   [
+    "0xfccc34",
+    "0xfccc44"
+   ],
+   [
+    "0xfccc44",
+    "0xfccc54"
+   ],
+   [
+    "0xfccc54",
+    "0xfccc64"
+   ],
+   [
+    "0xfccc64",
+    "0xfccc74"
+   ],
+   [
+    "0xfccc74",
+    "0xfccc84"
+   ],
+   [
+    "0xfccc84",
+    "0xfccc94"
+   ],
+   [
+    "0xfccc94",
+    "0xfccca4"
+   ],
+   [
+    "0xfccca4",
+    "0xfcccb4"
+   ],
+   [
+    "0xfcccb4",
+    "0xfcccc4"
+   ],
+   [
+    "0xfcccc4",
+    "0xfcccd4"
+   ],
+   [
+    "0xfcccd4",
+    "0xfccce4"
+   ],
+   [
+    "0xfccce4",
+    "0xfcccf4"
+   ],
+   [
+    "0xfcccf4",
+    "0xfccd04"
+   ],
+   [
+    "0xfccd04",
+    "0xfccd14"
+   ],
+   [
+    "0xfccd14",
+    "0xfccd24"
+   ],
+   [
+    "0xfccd24",
+    "0xfccd34"
+   ],
+   [
+    "0xfccd34",
+    "0xfccd44"
+   ],
+   [
+    "0xfccd44",
+    "0xfccd54"
+   ],
+   [
+    "0xfccd54",
+    "0xfccd64"
+   ],
+   [
+    "0xfccd64",
+    "0xfccd74"
+   ],
+   [
+    "0xfccd74",
+    "0xfccd84"
+   ],
+   [
+    "0xfccd84",
+    "0xfccd94"
+   ],
+   [
+    "0xfccd94",
+    "0xfccda4"
+   ],
+   [
+    "0xfccda4",
+    "0xfccdb4"
+   ],
+   [
+    "0xff2760",
+    "0xff2770"
+   ],
+   [
+    "0xff2770",
+    "0xff2780"
+   ],
+   [
+    "0xff2c90",
+    "0xff2ca0"
+   ],
+   [
+    "0xff2ca0",
+    "0xff2cb0"
+   ],
+   [
+    "0xff2cb0",
+    "0xff2cc0"
+   ],
+   [
+    "0x1017dc0",
+    "0x1017dd0"
+   ],
+   [
+    "0x1017dd0",
+    "0x1017dd8"
+   ],
+   [
+    "0x1082f04",
+    "0x1082f14"
+   ],
+   [
+    "0x1082f14",
+    "0x1082f24"
+   ],
+   [
+    "0x1082f24",
+    "0x1082f34"
+   ],
+   [
+    "0x1082f34",
+    "0x1082f44"
+   ],
+   [
+    "0x117a168",
+    "0x117a178"
+   ],
+   [
+    "0x117a178",
+    "0x117a188"
+   ],
+   [
+    "0x117a188",
+    "0x117a198"
+   ],
+   [
+    "0x117a198",
+    "0x117a1a8"
+   ],
+   [
+    "0x117a1a8",
+    "0x117a1b4"
+   ],
+   [
+    "0x117aa76",
+    "0x117aa86"
+   ],
+   [
+    "0x117aa86",
+    "0x117aa96"
+   ],
+   [
+    "0x117aa96",
+    "0x117aaa6"
+   ],
+   [
+    "0x117aaa6",
+    "0x117aab6"
+   ],
+   [
+    "0x117aab6",
+    "0x117aac2"
+   ],
+   [
+    "0x117b1d4",
+    "0x117b1e4"
+   ],
+   [
+    "0x117b1e4",
+    "0x117b1f0"
+   ],
+   [
+    "0x13a66a0",
+    "0x13a66a4"
+   ],
+   [
+    "0x13a66a4",
+    "0x13a66a8"
+   ],
+   [
+    "0x13a66b0",
+    "0x13a66b4"
+   ],
+   [
+    "0x13ad05c",
+    "0x13ad060"
+   ],
+   [
+    "0x13aecd4",
+    "0x13aecdc"
+   ]
+  ]
+ },
+ "not_shown": [
+  "what the front end's hardware does with the values, the sensor link and real timing",
+  "anything on a camera"
+ ]
+}

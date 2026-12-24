@@ -1,0 +1,293 @@
+{
+ "build": "a9m3_400",
+ "kind": "ram_words",
+ "design": "og57cp_a9m3_v1",
+ "build_id": "bc74931d30b3669e53950c70196b0676",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "about": "A9 III 4.00: 5760 x 3840 output planes from the camera core for the full-frame 4K movie format: two limits of the memory table (six units of id 0x43f beside the live view), one instruction of the split rule (four scaler units), the plane id and, last, the output size. RAM only: the power switch undoes it. Goes after the 5.7K start-set step; the 5760 x 3840 encoder step belongs to it. The saved unit-count byte is not touched.",
+ "generated_by": "build/build_og57cp_a9m3.py",
+ "goes_on": "startset57_a9m3_v1 or startset57af_a9m3_v1",
+ "status": "built from the firmware file and emulated; never run on a camera",
+ "order": "sites in this order, the output size last; an undo takes them in reverse (WORDS_UNDO_REVERSE)",
+ "split_rule": {
+  "step": "og57cp_a9m3_v1",
+  "inputs": 2400,
+  "answers_that_change": 56,
+  "of_them_no_split_record": 0,
+  "changes": {
+   "3 -> 4": 56
+  },
+  "new_fatals_with_the_instruction": 0,
+  "new_fatals_with_the_byte_at_3": 510,
+  "size_class_3_entry": "0x1b02e6c"
+ },
+ "saved_byte_not_written": "0x1b03058",
+ "sites": [
+  {
+   "ram_address": "0x24bf6b0",
+   "old": "02000000",
+   "new": "01000000",
+   "note": "memory layout 0x40: at most 1 block(s) at a time, was 2"
+  },
+  {
+   "ram_address": "0x24bf7a0",
+   "old": "01000000",
+   "new": "02000000",
+   "note": "memory layout 0x43: at most 2 block(s) at a time, was 1"
+  },
+  {
+   "ram_address": "0x5131ec",
+   "old": "0421032c",
+   "new": "0421a442",
+   "note": "split rule 0x51319c: cmp r4, #3 -> cmp r4, r4: a movie of size class 2 or 3 runs on four scaler units"
+  },
+  {
+   "ram_address": "0x1b02e70",
+   "old": "d9020000",
+   "new": "3f040000",
+   "note": "movie size table, 4K output row: the planes' memory id"
+  },
+  {
+   "ram_address": "0x1b02e6c",
+   "old": "000f7008",
+   "new": "8016000f",
+   "note": "movie size table, 4K output row: 3840 x 2160 -> 5760 x 3840, written last"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x13a66a0",
+   "bytes": "00000000",
+   "note": "Movie object: running mode 0 = Movie is not running",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0x13a66a4",
+   "bytes": "c0080000",
+   "note": "Movie object: the mode Movie last ran, full-frame 4K 23.98p",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0x13a66b0",
+   "bytes": "c0080000",
+   "note": "Movie object: the last parameter block's mode, full-frame 4K 23.98p",
+   "source": "movie object"
+  },
+  {
+   "ram_address": "0x24bf6a4",
+   "bytes": "00000000ab02000040000000",
+   "note": "memory layout 0x40: its record (id, block key 0x2ab)",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x24bf6b4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "memory layout 0x40: the limits of the other scenes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x2699c08",
+   "bytes": "8005000000002a03",
+   "note": "a unit of layout 0x40: key 0x580, 53084160 bytes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x2699c1c",
+   "bytes": "8005000000002a03",
+   "note": "a unit of layout 0x40: key 0x580, 53084160 bytes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x24bf794",
+   "bytes": "000000003900000043000000",
+   "note": "memory layout 0x43: its record (id, block key 0x39)",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x24bf7a4",
+   "bytes": "00000000000000000000000000000000",
+   "note": "memory layout 0x43: the limits of the other scenes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x2699fc8",
+   "bytes": "8005000000002a03",
+   "note": "a unit of layout 0x43: key 0x580, 53084160 bytes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x2699fdc",
+   "bytes": "8005000000002a03",
+   "note": "a unit of layout 0x43: key 0x580, 53084160 bytes",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26d17d8",
+   "bytes": "3f040000d8376d02",
+   "note": "memory id 0x43f: its row",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x26d37d8",
+   "bytes": "80050000ffffffff",
+   "note": "memory id 0x43f: its key list",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x5131dc",
+   "bytes": "0121062d08bf022106e00221002818bf",
+   "note": "split rule 0x51319c around the instruction"
+  },
+  {
+   "ram_address": "0x5131f0",
+   "bytes": "18bf022143f24802c0f2b012127c013a",
+   "note": "split rule 0x51319c around the instruction"
+  },
+  {
+   "ram_address": "0x513200",
+   "bytes": "d3b2022b03d851b215a252f821100128",
+   "note": "split rule 0x51319c around the instruction"
+  },
+  {
+   "ram_address": "0xdfc560",
+   "bytes": "140f800b8d108810f41f000044190000",
+   "note": "the 5.7K left picture record (startset57 / startset57af) is in place",
+   "source": "design startset57_a9m3_v1"
+  },
+  {
+   "ram_address": "0xdfcae0",
+   "bytes": "080c9c0fb20b0000f80b9c0fb20b0c00",
+   "note": "the 5.7K right picture record (startset57 / startset57af) is in place",
+   "source": "design startset57_a9m3_v1"
+  },
+  {
+   "ram_address": "0xfcc0c8",
+   "bytes": "8027ff009027ff00",
+   "note": "the start sets are switched on",
+   "source": "design startset57_a9m3_v1"
+  },
+  {
+   "ram_address": "0x1b02e64",
+   "bytes": "000f70083e040000",
+   "note": "movie size table: the row before",
+   "source": "start-up code"
+  },
+  {
+   "ram_address": "0x1b02e74",
+   "bytes": "000838043e040000",
+   "note": "movie size table: the row after",
+   "source": "start-up code"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   [
+    "0x24bf6b0",
+    "0x24bf6b4"
+   ],
+   [
+    "0x24bf7a0",
+    "0x24bf7a4"
+   ],
+   [
+    "0x5131ec",
+    "0x5131f0"
+   ],
+   [
+    "0x1b02e6c",
+    "0x1b02e74"
+   ]
+  ],
+  "guard_only": [
+   [
+    "0x13a66a0",
+    "0x13a66a4"
+   ],
+   [
+    "0x13a66a4",
+    "0x13a66a8"
+   ],
+   [
+    "0x13a66b0",
+    "0x13a66b4"
+   ],
+   [
+    "0x24bf6a4",
+    "0x24bf6b0"
+   ],
+   [
+    "0x24bf6b4",
+    "0x24bf6c4"
+   ],
+   [
+    "0x2699c08",
+    "0x2699c10"
+   ],
+   [
+    "0x2699c1c",
+    "0x2699c24"
+   ],
+   [
+    "0x24bf794",
+    "0x24bf7a0"
+   ],
+   [
+    "0x24bf7a4",
+    "0x24bf7b4"
+   ],
+   [
+    "0x2699fc8",
+    "0x2699fd0"
+   ],
+   [
+    "0x2699fdc",
+    "0x2699fe4"
+   ],
+   [
+    "0x26d17d8",
+    "0x26d17e0"
+   ],
+   [
+    "0x26d37d8",
+    "0x26d37e0"
+   ],
+   [
+    "0x5131dc",
+    "0x5131ec"
+   ],
+   [
+    "0x5131f0",
+    "0x513200"
+   ],
+   [
+    "0x513200",
+    "0x513210"
+   ],
+   [
+    "0xdfc560",
+    "0xdfc570"
+   ],
+   [
+    "0xdfcae0",
+    "0xdfcaf0"
+   ],
+   [
+    "0xfcc0c8",
+    "0xfcc0d0"
+   ],
+   [
+    "0x1b02e64",
+    "0x1b02e6c"
+   ],
+   [
+    "0x1b02e74",
+    "0x1b02e7c"
+   ]
+  ]
+ },
+ "not_shown": [
+  "ids 0x1b9, 0x2ef, 0x425 and 0x45d (and the big 0x1df / 0x615) no longer open beside the planes; what opens them in Movie is not known",
+  "the spare 4K picture (saved item 0x300AF, bit 0 of byte 0x1b77c7a): were it switched on, only five planes would open",
+  "anything on a camera"
+ ]
+}

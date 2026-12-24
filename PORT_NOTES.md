@@ -1,6 +1,99 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-24 (kit 0.13: keep-log without the byte that the camera saves, section Kit 0.13, built and emulated, NOT run; kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12, built and emulated, NOT run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-24 (**kit 0.14: the picture stage opened to the whole 3:2 read-out (T16, Y16), the 3840 x 2560 file on it, and a 5760 x 3840 file (F16 / J16, P16, K19), section Kit 0.14, built and emulated, NOT run**; kit 0.13: keep-log without the byte that the camera saves, section Kit 0.13, built and emulated, NOT run; kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12: test17 and test18 RAN 2026-12-24, stock picture and a clean full-height picture, test19 not run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.14 (2026-12-24)
+
+**Kit 0.12 ran on 2026-12-24** (test17, test18): both steps DONE, no restart. test17: the stock picture, last second-stage transfer 0x0f800b60
+/ 69 records. test18: "top 16:9 part from open gate 3:2", normal colours, no banding, 0x0f800b80 / 69 records. So sets that go out with every
+frame reach the front end, 114 blocks arrive whole, and the purple came from the front end being set up for 96 blocks (until then inferred).
+Tables written after a visit to Movie are used at the next entry. The dumps also read rear panel type 3 and viewfinder type 2, and the resize
+flags that would limit the output size at 1 / 1 (not limited).
+
+**What was missing for 3:2 is only the cut**, in three places that have to agree. Everything else of test18 stays as it is.
+
+| Place | Stock, test18 | Kit 0.14 |
+|---|---|---|
+| picture records 0xdfbde0 / 0xdfc998: the window in front-end rows (counted after the 4 dummy rows) | 3,396 rows from row 44, crop 12, 12, 6018 x 3372 | 3,996 rows from row 56, crop 12, 12, 6018 x 3972 |
+| the first scaler in them | 6018 x 3372 -> 4384 x 2466 | 6018 x 3972 -> 4384 x 2466 (T16, Y16) or 5824 x 3840 (F16, J16) |
+| the front end's output frame, table D rows 18 / 19 (0x11647a8, 0x11647ce), fields [10..15] | 26, 18, 12, 3372, 12, 12 | 26, 30, 12, 3972, 12, 48 |
+| the fit ratio, table A rows 18 / 19 (0xfce204, 0xfce228), bytes [2] / [3] | 1, 1 | 32, 27 (T16, Y16), 51, 43 (F16, J16) |
+
+The core copies tables A and D into RAM only at start-up (0x3321d4), so the steps write those copies too (0x26f4ae8, 0x26f4b0c, 0x26f5b04..,
+0x26f5b90.., 0x26f73a4..); 0x331f88 swaps the two ratio bytes on the way. The window ends at front-end row 4055, because row 4056 is partly
+overwritten in every second frame: 24 of the 3,996 active rows are left out at the bottom.
+
+**27/32** is the A7 IV's ratio: the resize calculation then believes that the squeezed first-scaler picture is a 3:2 one and takes all of it, so a
+3840 x 2160 output is the whole picture squeezed, and a 3840 x 2560 output is the whole picture in its right shape (5,958.6 of the 6,018 columns).
+**43/51** does the same for a first scaler that already makes 3:2 (5824 x 3840 -> 5760 x 3840).
+
+**The steps.** Each start-set step has the values of Z16 / O16, and the picture stage on top; the two switch words of struct 0xfcc0c0 are the last
+two sites, as before.
+
+| Run | Steps | New design | Words | Guards |
+|---|---|---|---|---|
+| test20 | D5, T16 | `startsettall_a9m3_v1` | 701 | 128 |
+| test21 | Y5, Y16 | `startsettallaf_a9m3_v1`: T16's words and the 58 layout fields (their window start follows: +0xca = 174 / 172) | 759 | 122 |
+| 4k | Y5, Y16, L16, L19, I19, S16 | none: `outsz2560`, `ogfile2560_hs_s` v2, `ogfilesi2560` v1 and `lcdfill` of kit 0.1, now on a sensor and picture stage that agree | | |
+| 5.7k | Y5, J16, P16, K19, S16 | `startset57af_a9m3_v1` (J16), `og57cp_a9m3_v1` (P16), `ogfile57r300m1_a9m3_v4` (K19) | 840, 5, 310 | 122, 21 |
+| 4k / 5.7k `--manual-focus` | D5 for Y5, T16 for Y16, F16 for J16 | `startset57_a9m3_v1` (F16) | 782 | 128 |
+
+**5760 x 3840** follows the A7 IV's working state (`og57cp`, `ogfile57r300m1`), in the form this body needs:
+
+- P16, five words in camera-core RAM, the size last. The six output planes take memory id 0x43f (units of 53,084,160 bytes), which this body has and
+  Sony's own 8192 x 4320 and 7680 x 4320 rows of the same size table name; the A7 IV had to add it. Two layout limits change so that six planes
+  open beside the live view's buffers in any order (0x24bf6b0: 2 -> 1, 0x24bf7a0: 1 -> 2). One instruction of the split rule 0x51319c (0x5131ee
+  `cmp r4, #3` -> `cmp r4, r4`) gives a movie of size class 3 four scaler units. The movie size table's 4K row (0x1b02e6c): 3840 x 2160, id 0x2d9
+  -> 5760 x 3840, id 0x43f. The unit-count byte that the first A7 IV steps used (0x1b03058) is in a block the camera saves, so it is **not**
+  written. P16's guards want F16's or J16's picture records and the two switch words in place: on any other state it writes nothing.
+- K19: 296 av-cam sites and 14 libmpr sites (the A7 IV's design at this body's addresses): both encoder cores, unit-type row 3 in an order that
+  holds the picture ({0x477, 0x486, 0x474, 0x47a}), raster and level in the descriptors and profiles of XAVC HS 4K and XAVC S 4K at 23.98p and
+  25p, the 100M (and higher) profiles at 300 / 340 Mbps with the figures of Sony's own dormant 5760 x 3240 profiles, I and P pictures only (M = 1)
+  with the HEVC edit list at 0, and the MP4 headers at 5760 x 3840. K20 puts it back (for the record; no run sends it).
+
+**Order inside a run:** sensor step, start sets, output size, encoder, screen. If a later step stops the run, the picture side and the file do not
+match: the script asks for a battery pull and for no visit to Movie. av-cam and libmpr live on the main processor, whose memory may outlast the
+power switch: so a start-set run now also refuses a camera whose read-only check finds av-cam sites at a design's value, and the way back is a
+battery pull. The gates of kit 0.12 stay (last Movie mode 0x8c0, Movie not running). 4k and 5.7k also want the NTSC timing in the stored record
+(the encoder descriptors cover 23.98p and 25p; PAL's 24.00p has none).
+
+| Step | Library | Bytes | SHA-256 |
+|---|---|---|---|
+| T16 | `libJit_a9m3_T16.so` | 27,880 | `2a5ae75ad98e3e40d8fb6b290d31cd0a814581d3661d2ced1098500af179655a` |
+| Y16 | `libJit_a9m3_Y16.so` | 28,440 | `f62867ebde2df296b42929e24ae243b2eb8c434eaddcd48572f7b7aed7d211e1` |
+| F16 | `libJit_a9m3_F16.so` | 28,856 | `2963530b2eb5b33545df93fafbb507fca420f427ccb418be58ee5b7467579bba` |
+| J16 | `libJit_a9m3_J16.so` | 29,416 | `8e18cf567d40290fb4a6946889698049022404847a22352de5df885e2d7f295a` |
+| P16 | `libJit_a9m3_P16.so` | 16,952 | `92a0d2d8c72ec3e6048915d8b5547149d7ac763a9deb93f0bd9ef53da60f4cb4` |
+| K19 | `libJit_a9m3_K19.so` | 35,256 | `3f8aaccfb447209a820d4762b620538d14fe2151e1ae15d17f1e36db7a48e36a` |
+| K20 | `libJit_a9m3_K20.so` | 35,272 | `24f87388110bf5f0f4e9361ba3cb02e08af03a337143445387be46a90116e7ea` |
+
+**Withdrawn:** `apply`, `putback`, `screen`, `screen-putback`, `test1`, `test2`, `--real-rows`, `--rate30`: built on L5 / R5, whose 114-row layouts are
+wrong (section Kit 0.12) and whose picture stage waits for rows a 96-block front end never sends. The libraries stay for the record.
+
+**Checked offline:**
+
+- the four start-set designs from the bytes in their files (`emu_design014.py`): the core's own start-up fill run on the design's tables gives
+  exactly the RAM bytes the design writes, in NTSC and PAL; the resize calculation takes every row for 3840 x 2160, 3840 x 2560 and 5760 x 3840;
+  sensor, front end, picture stage and autofocus count 114 blocks up to raster row 4217 (`agree.py`: the firmware's own writers of the shared input
+  interface take the new records and layouts);
+- the kit's libraries on a model of the camera's memory (`emu_a9m3_tall.py`, `emu_a9m3_startset.py`): each run in order, every guard, a write lost at
+  every place, repeats, wrong states refused; then the core's own code on what each run leaves (`emu_kit014.py`, 79 checks in NTSC and 79 in PAL):
+  every run sends the front end exactly what test18 sent it, in the same order, and the same release when Movie ends;
+- `og57cp`: the firmware's own memory allocator opens the six planes and the two large record buffers in every order tried beside what an A7 IV holds
+  open in Movie (`emu_dmm_og57_a9m3.py`); the split rule over all 2,400 inputs (56 answers change, all 3 -> 4, no new fatal);
+- the encoder side: the stock functions of av-cam.bin and libmpr.so on the changed tables (`run_og57_emu_a9m3.py`, 18 checks) and the MP4 headers for
+  every request;
+- the whole apply script as a tester runs it, every library really run on the model (`emu_live014.py`, 21 cases): all the runs with their PROOF line,
+  sets that the core did not send, and the runs that must stop: PAL for 4k, no Movie visit, 25p / 30p, a run on top of another, a recording part
+  left over, a lost write in Y16, P16, K19 and S16;
+- the read-only check and dump know every new state (106 cases); all self-tests and dry runs on Windows and Linux; the 57 write libraries rebuilt
+  from the published source, byte for byte the same; the phone app's own self-test and dry run on an Android emulator (no camera).
+
+**Not known:** what the hardware does. In particular: the timing (at 23.98p the read-out runs 3.58 ms into the next sensor frame; Sony's own 29.97p
+runs 4.26 ms; the smallest lead before a row is overwritten is 18 ms); autofocus at full height; whether the core fetches P16's changed instruction
+at once; the memory an A9 III really holds open in Movie (an HDMI cable adds buffers: leave it out with 5.7k); four scaler units at this size on this
+body; heat and card speed at 300 Mbps. Lens distortion compensation would sit about 330 rows off centre with the full-height window, so it has to be
+off. The display delay (0x4f0d80) reads a row that is 0.69 ms early at full height, in test18 as well.
 
 ## Kit 0.13 (2026-12-24)
 
@@ -126,7 +219,7 @@ The builders and these emulations are in the kit for review. They need the firmw
 conclusion by elimination (test0 changed only the column map and one geometry row, and was purple already).
 
 **After test18:** the picture stage over the whole height (front-end table D and its RAM copies, the window ending at front-end row 4055 at
-most), then the fit ratio 27/32: the full 3:2 picture.
+most), then the fit ratio 27/32: the full 3:2 picture. (Kit 0.14, above.)
 
 ## Kit 0.11 (2026-12-17)
 
@@ -576,7 +669,7 @@ differ in the window rows and a few rows that follow the height.
 | Step | Design | What it changes |
 |---|---|---|
 | L5 / L6 | `ogsq_a9m3_v1` | the register-matrix column map: 0x820 / 0x8c0 column 9 -> 7 (0x5002's full-height set-up; the matrices themselves are not changed, and 0x2820 / 0x28c0 keep column 9); the read-out rows = 0x5002's; the stream-0 window's vertical fields = 0x5002's (3372 -> 3996 rows); phase detect 570 -> 678 rows; LC; the geometry band row 334 -> 16; the two phase-detect layouts at 114 / 112 blocks; the two picture records (first stage 6042 x 4020, squeezed by the first scaler into the stock 4384 x 2466 front end); the two stored drive-parameter records with the vertical sampling ratio 27/32, in the NTSC or the PAL variant the camera holds (10 sites, 7,652 bytes) |
-| R5 / R6 | `ogh2560_a9m3_v1` | the same; the first scaler makes a 4384 x 2560 picture (only the two picture records differ) |
+| R5 / R6 | `ogh2560_a9m3_v1` | the same; the first scaler makes a 4384 x 2560 picture (only the two picture records differ). L5 and R5 are WITHDRAWN (kit 0.14) |
 | B5 / B6 | `fhband_a9m3_v1` | diagnostic (test0): only the column map and the read-out rows (2 sites, 72 bytes); seven stored-record bytes |
 | F5 / F6 | `fhtab_a9m3_v1` | diagnostic (test3, kit 0.3): L5's six table sites and its stored records, stock picture records and layouts |
 | Q5 / Q6 | `ogsqt_a9m3_v1` | diagnostic (test4, kit 0.3): L5 plus the timing rows' second pair in 0x5002's form (12 sites) |
@@ -586,13 +679,17 @@ differ in the window rows and a few rows that follow the height.
 | N16 / N17 | `keeplog_a9m3_v2` | optional, for the tests (`--keep-log`, kit 0.13): the same effect as K16 with two branches of the camera core's code, no saved byte |
 | K16 / K17 | `keeplog_a9m3_v1` | K16 withdrawn in kit 0.13, K17 kept for a camera that saved the byte; the option of kits 0.4 to 0.12: debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced exceptions skipped so that a refused mode does not restart the camera and its text log survives for the dump (battery out afterwards) |
 | L19, N19 | `ogfile2560_hs_s_a9m3_v2` / `_v1` | 101 av-cam sites + 4 libmpr rows (XAVC HS 4K and XAVC S 4K encode at 2560 rows, 23.98p and 25p), v2 also the two MP4 header heights |
-| M19 / M20 | `ogfile2560_hs_s_a9m3_v3` | v2 plus 29.97p (149 av-cam sites); `--rate30`. M20 is the put back of v1, v2 and v3 (their sites are v3's, with the same bytes) |
+| M19 / M20 | `ogfile2560_hs_s_a9m3_v3` | v2 plus 29.97p (149 av-cam sites); `--rate30`, WITHDRAWN (kit 0.14). M20 is the put back of v1, v2 and v3 (their sites are v3's, with the same bytes) |
 | I19 | `ogfilesi2560_a9m3_v1` | XAVC S-I 4K: 16 av-cam sites + 1 libmpr row |
-| J19 / J20 | `ogfilesi2560_a9m3_v2` | the same plus 29.97p (24 sites); `--rate30`. J20 is the put back of either |
-| Y5 / Y6 | `fhaf_a9m3_v1` | test19's sensor step (kit 0.12): test3 with the stream-1 autofocus rows of 114 blocks (3 / 6 / 678) |
+| J19 / J20 | `ogfilesi2560_a9m3_v2` | the same plus 29.97p (24 sites); `--rate30`, WITHDRAWN (kit 0.14). J20 is the put back of either |
+| Y5 / Y6 | `fhaf_a9m3_v1` | the sensor step of test19, test21, 4k and 5.7k (kit 0.12): test3 with the stream-1 autofocus rows of 114 blocks (3 / 6 / 678) |
 | A16 | `startset4k_a9m3_v1` | test17 (kit 0.12): Movie's two start sets longer, with the stock 4K values. No put back step: switch the camera off |
 | Z16 | `startsetfull_a9m3_v1` | test18, on D5: the start sets with the 97 full-height values, and 20 fields in each picture record |
 | O16 | `startsetaf_a9m3_v1` | test19, on Y5: as Z16, and 29 fields in each autofocus layout |
+| T16 / Y16 | `startsettall_a9m3_v1` / `startsettallaf_a9m3_v1` | test20 on D5 / test21 and 4k on Y5 (kit 0.14): Z16's / O16's words, and the picture stage at the whole 3:2 picture, squeezed into 4384 x 2466 |
+| F16 / J16 | `startset57_a9m3_v1` / `startset57af_a9m3_v1` | 5.7k on D5 / on Y5 (kit 0.14): the same with a 5824 x 3840 first scaler |
+| P16 | `og57cp_a9m3_v1` | 5.7k, after F16 / J16: two memory limits, one instruction of the split rule, the output size 5760 x 3840 (5 words) |
+| K19 / K20 | `ogfile57r300m1_a9m3_v4` | 5.7k: the encoder side at 5760 x 3840 and 300 Mbps, 23.98p and 25p (296 av-cam and 14 libmpr sites) |
 | S16 / S17 | `lcdfill_a9m3_v1` | the 3:2 rear panel: fit word of a 16:9 picture 3 -> 0 (fill) and the three focus-frame rectangles (7 words; the A7 IV's `lcdfill_v2`). Sent only to rear panel type 3 |
 
 No raw-write-buffer step (the stock unit, 24,676,096 bytes, holds 4,058 rows of the 6,080-byte line; the open-gate stage needs 4,020), no
@@ -625,8 +722,9 @@ L6 on test5's, see "Kit 0.4").
 
 ## Not known until an A9 III runs it
 
-(Written for kits 0.2 to 0.4. Kit 0.12's study answers items 1, 2 and 4 offline: see its section. Item 8 was answered by kit 0.5: every
-power-on, the power switch too, restores the stock state.)
+(Written for kits 0.2 to 0.4. Kit 0.12's study answers items 1, 2 and 4 offline, and its run on 2026-12-24 item 1 on a camera: see those
+sections. Item 7 is answered: the dumps read 3 and 2. Item 5 belongs to the withdrawn design. Item 8 was answered by kit 0.5: every power-on, the
+power switch too, restores the camera core's stock state; the main processor's side, which only 4k and 5.7k change, needs a battery pull to be sure.)
 
 1. **Answered in part (2026-12-04):** the camera core runs column 7 under a 4K movie mode with the stock tables (test0 survived Movie).
    Whether the picture moved up was not reported. With L5 a camera-core stage refused its parameters (pc 0x51118a, see "Kit 0.3").
