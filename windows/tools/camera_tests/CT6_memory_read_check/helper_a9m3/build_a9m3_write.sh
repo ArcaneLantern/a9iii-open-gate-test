@@ -53,6 +53,8 @@ for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_outsz2560_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_L$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_lcdfill_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_S$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_keeplog_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_K$L.so"
+  # kit 0.13: keep-log without the saved byte (K16 is no longer sent; K17 clears a byte that a camera kept)
+  "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_keeplog_a9m3_v2.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_N$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_dfelist_a9m3_v2.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_E$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_dfecore_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_G$L.so"
 done
@@ -82,4 +84,4 @@ done
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetfull_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_Z16.so"
 "${CC[@]}" -DLEVEL=16 '-DWORDS_H="expected_words_startsetaf_a9m3_v1.h"' readcheck.c "$SEN" -o "$H/libJit_a9m3_O16.so"
 cd "$H"
-for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16 Y5 Y6 A16 Z16 O16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done
+for N in L5 L6 R5 R6 B5 B6 F5 F6 Q5 Q6 P5 P6 D5 D6 H5 H6 T5 T6 L16 L17 S16 S17 K16 K17 N16 N17 E16 E17 G16 G17 L19 L20 N19 I19 I20 M19 M20 J19 J20 W16 W18 V18 U18 C16 X16 Y5 Y6 A16 Z16 O16; do echo "$(sha256sum libJit_a9m3_$N.so | cut -d' ' -f1) $(stat -c %s libJit_a9m3_$N.so) $N"; done

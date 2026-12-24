@@ -1,11 +1,11 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.12)",
- "version": "0.12",
+ "title": "A9 III open gate (kit 0.13)",
+ "version": "0.13",
  "subtitle": "Firmware 4.00 · memory only: every power-on (power switch or battery) returns the camera to stock",
  "kit_name": "A9 III open gate test kit",
- "kit_version": "0.12",
+ "kit_version": "0.13",
  "kit_build": "524ba4ccc379b2f59d399da57d8410af",
  "contributors": "Maximapple, leogenot (macOS layer), gsaintmartin (Linux layer); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
@@ -128,7 +128,7 @@
     "--keep-log",
     "--movie-check"
    ],
-   "text": "TEST 5 WITH KEEP-LOG (only if test5 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test5's P5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+   "text": "TEST 5 WITH KEEP-LOG (only if test5 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then N16 (two branches of the camera core's code, in its memory only: its two forced restarts off, so that its text log survives), then test5's P5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
   },
   {
    "name": "Test6 keep log",
@@ -137,7 +137,7 @@
     "--keep-log",
     "--movie-check"
    ],
-   "text": "TEST 6 WITH KEEP-LOG (only if test6 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test6's D5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+   "text": "TEST 6 WITH KEEP-LOG (only if test6 restarted the camera; cold boot first, SteadyShot OFF): the read-only check, then N16 (two branches of the camera core's code, in its memory only: its two forced restarts off, so that its text log survives), then test6's D5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
   },
   {
    "name": "Test1 keep log",
@@ -146,14 +146,14 @@
     "--keep-log",
     "--movie-check"
    ],
-   "text": "TEST 1 WITH KEEP-LOG (test1 restarted the camera on 2026-12-04; optional, cold boot first, SteadyShot OFF): the read-only check, then K16 (one byte of the camera core's memory: its two forced restarts off, so that its text log survives), then test1's L5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
+   "text": "TEST 1 WITH KEEP-LOG (test1 restarted the camera on 2026-12-04; optional, cold boot first, SteadyShot OFF): the read-only check, then N16 (two branches of the camera core's code, in its memory only: its two forced restarts off, so that its text log survives), then test1's L5. If the camera core refuses the mode the camera does NOT restart: expect a frozen, glitching or black view in Movie. Leave it as it is, replug for the closing dump (it reads the log), then TAKE THE BATTERY OUT for 10 seconds: the camera does not recover by itself."
   },
   {
    "name": "Keep log putback",
    "args": [
     "keeplog-putback"
    ],
-   "text": "put back keep-log (K17): the camera core's forced restarts on again. A battery pull does the same, and is what a keep-log run asks for anyway."
+   "text": "put back keep-log (N17): the camera core's forced restarts on again. Then K17, for a camera that ran a keep-log test of kits 0.4 to 0.12: those set a byte that the camera SAVES at a normal switch-off, so a battery pull may not undo it. If K17 says DONE, follow the saving steps it prints. Emulated only."
   },
   {
    "name": "Test3 tables only",

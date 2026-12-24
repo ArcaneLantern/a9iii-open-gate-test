@@ -1,0 +1,90 @@
+{
+ "design": "keeplog_a9m3_v2",
+ "build_id": "483761b7a9a82b4ea18f6de807097fd4",
+ "build": "a9m3_400",
+ "title": "Keep the log without the saved debug byte: the two branches past the camera core's forced restarts are always taken (diagnostics only)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, RAM only",
+ "artifact_sha256": "5da0e9124aa927f2b2fc7b47fb362522cd617fd647a4ccd45e34a5784ac675fe",
+ "generated_by": "build/build_saved_area_free.py",
+ "ported_from": "keeplog_a9m3_v1",
+ "status": "built; emulated only",
+ "sites": [
+  {
+   "ram_address": "0x51116c",
+   "old": "b1150dd4",
+   "new": "b1150de0",
+   "note": "S-Ele Refresh 0x51116e: bmi 0x51118c -> b 0x51118c"
+  },
+  {
+   "ram_address": "0x4f68f8",
+   "old": "09d413a0",
+   "new": "09e013a0",
+   "note": "WatchDogTimer 0x4f68f8: bmi 0x4f690e -> b 0x4f690e"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x51112c",
+   "bytes": "43f24800c0f2b01090f8ee0010f0020f",
+   "note": "S-Ele Refresh reads the debug byte 0x1b03136 and tests bit 1"
+  },
+  {
+   "ram_address": "0x511164",
+   "bytes": "49f6a0254006c0f2",
+   "note": "S-Ele Refresh: bit 6 into the sign (lsls #0x19)"
+  },
+  {
+   "ram_address": "0x511170",
+   "bytes": "28680b280ad32ca0cef233f149f6a421",
+   "note": "S-Ele Refresh: the >= 11 refreshes test"
+  },
+  {
+   "ram_address": "0x511182",
+   "bytes": "c0f2b111286008600060",
+   "note": "the forced exception: str r0,[r0] at 0x51118a"
+  },
+  {
+   "ram_address": "0x51118c",
+   "bytes": "00200026baf29af1",
+   "note": "where the branch goes: the refresh itself"
+  },
+  {
+   "ram_address": "0x4f68ea",
+   "bytes": "43f24800c0f2b01090f8ee004006",
+   "note": "WatchDogTimer reads the same byte: bit 6 into the sign"
+  },
+  {
+   "ram_address": "0x4f68fc",
+   "bytes": "e8f271f50a2054f17ee80020006004b0",
+   "note": "WatchDogTimer: the forced exception str r0,[r0] at 0x4f6908"
+  },
+  {
+   "ram_address": "0x4f690e",
+   "bytes": "07a0e8f267f50020002100220023cde9",
+   "note": "where the branch goes: the log-only path"
+  }
+ ],
+ "word_regions": {
+  "SITES": [
+   [
+    "0x51116c",
+    "0x511170"
+   ],
+   [
+    "0x4f68f8",
+    "0x4f68fc"
+   ]
+  ],
+  "guard_only": [
+   [
+    "0x511104",
+    "0x511228"
+   ],
+   [
+    "0x4f68e4",
+    "0x4f692c"
+   ]
+  ]
+ }
+}

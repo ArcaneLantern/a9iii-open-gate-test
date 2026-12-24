@@ -20,10 +20,10 @@
   python a9m3_apply.py apply    [--no-screen] [--no-meta] [--no-si] [--real-rows] [--rate30] [--dry-run]
   python a9m3_apply.py putback  [--no-screen] [--no-si] [--real-rows] [--dry-run]
   python a9m3_apply.py screen | screen-putback  [--dry-run]
-  python a9m3_apply.py keeplog-putback  [--dry-run]                              (K17: the keep-log step put back)
+  python a9m3_apply.py keeplog-putback  [--dry-run]                              (N17: the keep-log step put back; K17: the one of kits before 0.13)
   every one also takes --selftest (each step's self-test, nothing sent), --replug and --movie-check (below); test17 to test19 take neither
   --replug nor --keep-log: their Movie-mode check is part of the one session
-  a test or apply also takes --keep-log (K16 first); a put back takes --keep-log too (K17 last). See KEEP THE LOG below.
+  a test or apply also takes --keep-log (N16 first); a put back takes --keep-log too (N17, K17 last). See KEEP THE LOG below.
 
 WHAT HAS RUN ON AN A9 III: test0, test1, test3 to test8, test12, test15, test16 and the read-only probes; what each showed is told below. The
 open gate itself (apply) and kit 0.12's test17 to test19 have NOT: built from the 4.00 firmware files and checked in emulation only.
@@ -203,15 +203,18 @@ and its part notes):
            whichever encoder steps were applied (I19 or J19; L19, N19 or M19). A cold boot (battery out for 10 seconds) also undoes everything.
   screen / screen-putback   only the screen step or its put back.
 
-KEEP THE LOG (--keep-log, kit 0.4 option; keeplog_a9m3_v1, modding/A9M3_PORT.md section 13). When the camera core refuses a mode it
+KEEP THE LOG (--keep-log, kit 0.4 option; since kit 0.13 keeplog_a9m3_v2). When the camera core refuses a mode it
 forces a restart (S-Ele Refresh at pc 0x51118a; also its watchdog), and a restart wipes the camera core's text log, the lines that say
-which set-up stage refused and why. K16 writes ONE byte of the camera core's memory, debug byte 0x1b03136 0x00 -> 0x40, which makes the
-firmware skip both of its forced exceptions; it is sent right after the read-only check, before the test's own step. Then a refused mode
+which set-up stage refused and why. N16 changes TWO BRANCHES of the camera core's code, in its memory only, so that it always takes the way
+past its forced exceptions; it is sent right after the read-only check, before the test's own step. Then a refused mode
 does NOT restart the camera: the camera core keeps retrying (expect a frozen, glitching or black view in Movie), and the closing dump in
 the same power-on reads the log. THE CAMERA DOES NOT RECOVER BY ITSELF while it is on: after the closing session take the battery out for
 10 seconds (the power switch is not enough). Run a test without it first; if that test restarts the camera, run it again after a cold
-boot with --keep-log (the launchers test1_keep_log, test5_keep_log, test6_keep_log; not test4: see WITHDRAWN). keeplog-putback (K17) writes the byte
-back to 0x00; a battery pull does the same.
+boot with --keep-log (the launchers test1_keep_log, test5_keep_log, test6_keep_log; not test4: see WITHDRAWN). keeplog-putback (N17) puts the
+branches back; a battery pull does the same.
+Kits 0.4 to 0.12 did it another way (K16, keeplog_a9m3_v1): they set the debug byte 0x1b03136 to 0x40, and that byte lies in a block that the
+camera saves at a normal switch-off and loads at each start (item 0x30072). So keeplog-putback also ends with K17, which writes that byte back
+to 0x00 if it is 0x40. K16 is no longer sent. (On the one A9 III that ran it, on 2026-12-06 and 2026-12-09, every later dump read 0x00.)
 
 The closing session (--movie-check: apply, screen and the tests): the script asks for Movie and an unplug and replug and runs the read-only
 dump itself, which reads whether the camera restarted (kernel log, coprocessor log), what the two stored records program (the window),
@@ -243,7 +246,7 @@ import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.12"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.13"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", "L6"), "screen": ("S16",), "screen-putback": ("S17",),
          # the diagnostics (README.md): the column map and read-out alone, the squeezed sensor step alone, the real-rows sensor step alone
          "test0": ("B5",), "putback-test0": ("B6",), "test1": ("L5",), "test2": ("R5",),
@@ -251,8 +254,9 @@ STEPS = {"apply": ("L5", "L16", "L19", "I19"), "putback": ("J20", "M20", "L17", 
          "test3": ("F5",), "putback-test3": ("F6",), "test4": ("Q5",), "putback-test4": ("Q6",),
          # kit 0.4: L5 with the 4K's own layouts (ogsqspd_a9m3_v1); test3 with 0x5002's own phase-detect set-up (fhpd_a9m3_v1)
          "test5": ("P5",), "putback-test5": ("P6",), "test6": ("D5",), "putback-test6": ("D6",),
-         # kit 0.4 option: keep the camera core's log (keeplog_a9m3_v1: the two forced exceptions skipped); --keep-log puts K16 first
-         "keeplog-putback": ("K17",),
+         # kit 0.4 option: keep the camera core's log (the two forced exceptions skipped); --keep-log puts N16 first (kit 0.13: keeplog_a9m3_v2,
+         # no saved byte). The put back also ends with K17, for a camera that kept the byte of kits 0.4 to 0.12 (K16, keeplog_a9m3_v1)
+         "keeplog-putback": ("N17", "K17"),
          # kit 0.5: test7 = test6 plus sensor register 0x35's form (fhpd35_a9m3_v1); test8 = test6 then the 4K DFE list at full height
          # (dfelist_a9m3_v1); test9 = the tall stage (ogstage_a9m3_v1), the DFE list and DFECore table D (dfecore_a9m3_v1)
          "test7": ("H5",), "putback-test7": ("H6",), "test8": ("D5", "E16"), "putback-test8": ("E17", "D6"),
@@ -288,6 +292,15 @@ _REGISTER = "the front end's bank register 0xe3000470, and after kit 0.8's test1
 WITHDRAWN = {**{k: "kit 0.9: it writes " + _REGISTER for k in WINDOW + COPY}, "putback-test12": "kit 0.9: it goes with test12, which writes " + _REGISTER,
              **{k: "kit 0.12: it changes the record set the camera core sends when Movie ENDS, so its values never reach a running picture (kit 0.11, "
                    "2026-12-21); %s takes its place" % new for k, new in (("test15", "test17"), ("test16", "test18"))}}
+KEEP_LOG_SAVE_LINES = [                          # kit 0.13: after K17, for a byte that the camera had kept
+    "The saved keep-log byte of kits 0.4 to 0.12 (K17): if that step said NOTHING TO DO, it was at the camera's own value and you are finished.",
+    "If it said DONE, the camera still has to save the new value:",
+    "  1. Unplug USB. Set Movie and leave the live view running for about 20 seconds.",
+    "  2. Open the MENU, change any one setting and change it back. Then take one still photo.",
+    "  3. Switch the camera off with the POWER SWITCH and wait 10 seconds.",
+    "  4. To check: take the battery out for 10 seconds, put it back, switch on, and run keep_log_putback. K17 must say NOTHING TO DO.",
+    "     If it says DONE again, the old value had come back: repeat 1 to 4.",
+    "  (On an A7 IV this made another byte of the same block stay cleared; switching off and on alone did not.)"]
 NO_KEEP_LOG = ("test4",)                         # kit 0.9: test4 --keep-log froze the camera and lost USB (2026-12-09): no dump possible
 MOVIE_24P = ("Movie (the Still/Movie/S&Q dial on Movie; File Format XAVC HS 4K or XAVC S 4K at 24p; full frame: APS-C S35 Shooting Off; SteadyShot Off; "
              "Proxy Recording off)")             # kit 0.12: the one setting test17 to test19 are made for
@@ -487,7 +500,7 @@ def movie_session(what, keep_log=False):
         say("right after you set Movie (a few seconds of an odd picture, then black, then a normal picture is what a restart looks like).")
         if keep_log:
             say("Keep-log was on, so this restart did NOT come from the two forced exceptions it skips: the lines above say where it came")
-            say("from. The restart also cleared the keep-log byte.")
+            say("from. The restart also removed the keep-log step.")
         say("!" * 78)
         say(">>> Unplug USB now. Nothing needs putting back: the restart already did that (the dump above shows what the camera holds).")
         return "restarted"
@@ -589,8 +602,8 @@ def plan(a):
         steps = tuple({"L5": "R5", "L6": "R6"}.get(k, k) for k in steps)
     if a.what in WHOLE and not a.no_screen:
         steps = steps + STEPS["screen"] if a.what == "apply" else STEPS["screen-putback"] + steps
-    if getattr(a, "keep_log", False):                 # K16 before the test's own step (right after the read-only check); K17 after a put back
-        steps = ("K16",) + steps if a.what in APPLYING else steps + ("K17",)
+    if getattr(a, "keep_log", False):                 # N16 before the test's own step (right after the read-only check); N17 and K17 after a put back
+        steps = ("N16",) + steps if a.what in APPLYING else steps + STEPS["keeplog-putback"]
     return steps
 
 
@@ -799,8 +812,8 @@ def main():
     ap.add_argument("--no-si", action="store_true", help="with apply or putback: without the XAVC S-I 4K step (I19 or J19 / J20)")
     ap.add_argument("--real-rows", action="store_true", help="with apply or putback: the real-rows sensor step (R5 / R6) instead of L5 / L6")
     ap.add_argument("--rate30", action="store_true", help="with apply: the encoder steps with 29.97p as well (M19 for L19, J19 for I19); the put back is the same either way")
-    ap.add_argument("--keep-log", action="store_true", help="with a test or apply: first K16, which stops the camera core's two forced restarts so that its "
-                                                            "log survives for the closing dump (battery out afterwards); with a put back: K17 last")
+    ap.add_argument("--keep-log", action="store_true", help="with a test or apply: first N16, which stops the camera core's two forced restarts so that its "
+                                                            "log survives for the closing dump (battery out afterwards); with a put back: N17 and K17 last")
     a = ap.parse_args()
     say("A9 III open gate kit %s (firmware %s): a9m3_apply.py %s" % (KIT_VERSION, FIRMWARE, " ".join(sys.argv[1:])))
     if a.what in WITHDRAWN:
@@ -822,7 +835,7 @@ def main():
     if a.no_meta and a.rate30:
         raise SystemExit("--no-meta and --rate30 do not go together (the 29.97p encoder step has the MP4 header heights). Nothing was sent.")
     if a.keep_log and a.what not in APPLYING + PUTBACKS or a.keep_log and a.what == "screen":
-        raise SystemExit("--keep-log goes with a test, apply or a put back (keeplog-putback is K17 alone). Nothing was sent.")
+        raise SystemExit("--keep-log goes with a test, apply or a put back (keeplog-putback is N17 and K17 alone). Nothing was sent.")
     steps = plan(a)
     applying = a.what in APPLYING
     for k in steps:                                  # every library must be the pinned one before anything starts
@@ -947,18 +960,21 @@ def main():
         if a.rate30:
             say("  --rate30: the encoder steps cover 29.97p as well as 23.98p and 25p. Untested like everything else here.")
     elif a.what == "keeplog-putback":
-        say("It puts back the keep-log step (K16): the camera core's forced restarts are on again. A battery pull does the same.")
+        say("It puts back the keep-log step (N17): the camera core's forced restarts are on again. A battery pull does the same.")
     else:
         say("It has to follow an apply or a test of this kit (with the same --real-rows choice; the encoder and screen steps put back whatever was applied).")
     if a.keep_log and applying:
         say()
         say("!" * 78)
-        say("KEEP-LOG (K16): one byte of the camera core's memory (0x1b03136 -> 0x40) switches off its two forced restarts, so that a")
+        say("KEEP-LOG (N16): two branches of the camera core's code, in its memory only, switch off its two forced restarts, so that a")
         say("  refused mode leaves the camera core's log in place for the closing dump. While it is on, a refused mode does NOT restart")
         say("  the camera: expect a frozen, glitching or black view in Movie, perhaps for as long as you stay in Movie. That is expected.")
         say("  THE CAMERA DOES NOT RECOVER BY ITSELF: after the closing session take the battery out for 10 seconds (the power switch is not")
         say("  enough). Never seen on an A9 III: if the camera stops answering, take the battery out, and report what the screen did.")
         say("!" * 78)
+    if "K17" in steps:
+        say("K17, the last step, is for a camera that ran a keep-log test of kits 0.4 to 0.12: those set one byte that the camera SAVES at a normal")
+        say("  switch-off. Taking the battery out may then not undo it. K17 writes the camera's own 0 back, and only if the byte is still set. Emulated only.")
     if a.what not in STARTSETS:
         say("Every power-on (the power switch, a battery pull, a restart) returns the camera to stock (kit 0.5's kernel logs): so KEEP THE")
         say("CAMERA SWITCHED ON from now until the script says it is finished.")
@@ -1184,7 +1200,9 @@ def main():
         say("To return to stock: %s." % ("switch the camera off and on (a battery pull does the same)" if a.what in STARTSETS else
                                           "battery out for 10 seconds%s" % (" (REQUIRED: keep-log is on, the camera does not recover by itself)" if a.keep_log else "")))
     if a.what == "keeplog-putback" or (a.keep_log and not applying):
-        say("Keep-log (K16) is put back: the camera core's forced restarts are on again.")
+        say("Keep-log is put back: the camera core's forced restarts are on again.")
+        for line in KEEP_LOG_SAVE_LINES:
+            say(line)
     say("(A9 III open gate kit %s, a9m3_apply.py %s: finished)" % (KIT_VERSION, a.what))
 
 

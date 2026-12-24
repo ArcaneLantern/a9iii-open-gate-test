@@ -1,6 +1,32 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-23 (kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12, built and emulated, NOT run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-24 (kit 0.13: keep-log without the byte that the camera saves, section Kit 0.13, built and emulated, NOT run; kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12, built and emulated, NOT run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+
+## Kit 0.13 (2026-12-24)
+
+**Keep-log without a saved byte (N16 / N17, `keeplog_a9m3_v2`).** K16 set bit 6 of the debug byte 0x1b03136 = block 0x1b03048 + 0xee. That
+block is one of the 16 RAM areas the image lists for saving (item 0x30072: 15 addresses, one more, then the item ids; found in every
+build of this processor family). At a normal switch-off the camera copies the areas into its own storage, at start-up it loads them
+(shown on an A7 IV and an FX30 with other bytes of the same block; on the A9 III read from the image only). So a byte written there can
+survive a battery pull. Section Kit 0.4 calls the block plain BSS that a battery pull clears: that is only true if the camera was not
+switched off in between. The tester's dumps after both keep-log days (2026-12-06, 2026-12-09) read 0x00.
+
+N16 leaves the byte alone and changes the two branches that test it, one bit pattern each, to the same targets:
+
+| Address | Word | Stock | N16 |
+|---|---|---|---|
+| S-Ele Refresh 0x51116e | 0x51116c | `b1 15 0d d4` (bmi 0x51118c) | `b1 15 0d e0` (b 0x51118c) |
+| WatchDogTimer 0x4f68f8 | 0x4f68f8 | `09 d4 13 a0` (bmi 0x4f690e) | `09 e0 13 a0` (b 0x4f690e) |
+
+Guards: the code before and after both branches, the forced exceptions and both targets (eight ranges, compared with the 4.00 file). Bit 1
+of the byte (skip the refresh altogether) works as before. Checked with Sony's two functions run whole (240 cases: the refresh count, the
+switches they read, the answer of their first calls): the same calls, arguments and writes as with K16's byte, no forced exception in any
+case; stock forces one in 105 of them. These are code words: the emulation cannot show whether the core fetches them fresh or still holds
+the old line in its instruction cache. If it does, the camera restarts as it does without the option.
+
+`keeplog-putback` is N17, then K17 (K17's guards are Sony's two branches, so it has to come second). K17 now also serves a camera that kept
+K16's byte; the script then prints how to make the camera save the 0. K16 is withdrawn: the runner refuses `--go` for it. Design:
+`modding/a9m3/build_saved_area_free.py`. The dump's line about the debug byte says what 0x40 means now.
 
 ## Kit 0.12 (2026-12-23)
 
@@ -462,7 +488,7 @@ stop flags 0x1bd4bce / 0x1bd4bcf, the pause byte 0x1b2eb24, area 3's budget word
 0x1b03136, which stays 0 (stock: the firmware's forced restarts on) unless the keep-log step below ran. The dump library is 49,712
 bytes; the read-only check library is unchanged.
 
-**Keep the log (K16 / K17, `keeplog_a9m3_v1`, optional: `--keep-log`).** A restart wipes the text log, so a test that restarts the
+**Keep the log (K16 / K17, `keeplog_a9m3_v1`, optional: `--keep-log`; since kit 0.13 N16 / N17, see Kit 0.13: the camera saves this byte).** A restart wipes the text log, so a test that restarts the
 camera leaves no `FW:` line to read. The image has exactly two forced exceptions (`str r0,[r0]`), and both test bit 6 of the debug byte
 0x1b03136 (block 0x1b03048 + 0xee) first:
 - S-Ele Refresh 0x511104: `ldrb.w r0,[r0,#0xee]` at 0x511134, `lsls r0,r0,#0x19; bmi 0x51118c` at 0x511168. With the bit set, the
@@ -480,7 +506,7 @@ read from the coprocessor's memory and compared with the 4.00 file, and the bloc
 images on file holds any of the four code ranges. Effects while it is on, read from the code and never seen: a refused mode refreshes
 the sensor again and again instead of restarting (a frozen, glitching or black view), a watchdog time-out is logged instead of
 restarting, and the camera does not recover by itself. It is cleared by a battery pull or any restart; the power switch may only
-suspend the camera and keep it.
+suspend the camera and keep it, or save the byte for every later start (Kit 0.13).
 
 **Checked offline for 0.4:** the generator asserts the 31 offsets and that 41 of the 42 ordered pairs refuse (the one that completes
 is asserted too); 426 emulated write cases (kit 0.3: 283; 13 of them the keep-log step's), among them every sensor step on every other's state in NTSC and PAL and a
@@ -557,7 +583,8 @@ differ in the window rows and a few rows that follow the height.
 | P5 / P6 | `ogsqspd_a9m3_v1` | diagnostic (test5, kit 0.4): L5 with the 4K's own (stock) phase-detect layouts (8 sites) |
 | D5 / D6 | `fhpd_a9m3_v1` | diagnostic (test6, kit 0.4): test3 with 0x5002's phase-detect rows and both layouts (8 sites) |
 | L16 / L17 | `outsz2560_a9m3_v1` | one word of the movie size table (0x1b02e6c): 3840x2160 -> 3840x2560 |
-| K16 / K17 | `keeplog_a9m3_v1` | optional, for the tests (`--keep-log`, kit 0.4): debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced exceptions skipped so that a refused mode does not restart the camera and its text log survives for the dump (battery out afterwards) |
+| N16 / N17 | `keeplog_a9m3_v2` | optional, for the tests (`--keep-log`, kit 0.13): the same effect as K16 with two branches of the camera core's code, no saved byte |
+| K16 / K17 | `keeplog_a9m3_v1` | K16 withdrawn in kit 0.13, K17 kept for a camera that saved the byte; the option of kits 0.4 to 0.12: debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced exceptions skipped so that a refused mode does not restart the camera and its text log survives for the dump (battery out afterwards) |
 | L19, N19 | `ogfile2560_hs_s_a9m3_v2` / `_v1` | 101 av-cam sites + 4 libmpr rows (XAVC HS 4K and XAVC S 4K encode at 2560 rows, 23.98p and 25p), v2 also the two MP4 header heights |
 | M19 / M20 | `ogfile2560_hs_s_a9m3_v3` | v2 plus 29.97p (149 av-cam sites); `--rate30`. M20 is the put back of v1, v2 and v3 (their sites are v3's, with the same bytes) |
 | I19 | `ogfilesi2560_a9m3_v1` | XAVC S-I 4K: 16 av-cam sites + 1 libmpr row |

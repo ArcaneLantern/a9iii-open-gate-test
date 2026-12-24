@@ -145,7 +145,12 @@ WRITE_STEPS = {
     # restarts the camera and the text log survives for the dump. The camera does not recover by itself: battery out afterwards.
     "K16": ("libJit_a9m3_K16.so", "04b5c6c3f51fb176fdfd77aa1c27cb9254f76057c285decccb37959878f8c505",
             "apply keep-the-log keeplog_a9m3_v1 (one word: debug byte 0x1b03136 0x00 -> 0x40, the camera core's two forced restarts skipped)"),
-    "K17": ("libJit_a9m3_K17.so", "a4c3ea5eaf387c5e5ec17f794055570072d3a35a243bd4f33673c2e0eff807c2", "put back keep-the-log keeplog_a9m3_v1 (the forced restarts on again)"),
+    "K17": ("libJit_a9m3_K17.so", "a4c3ea5eaf387c5e5ec17f794055570072d3a35a243bd4f33673c2e0eff807c2", "put back keep-the-log keeplog_a9m3_v1 (the debug byte that the camera saves: 0x40 -> 0x00)"),
+    # N16/N17 (kit 0.13 option --keep-log): keeplog_a9m3_v2 has the same effect without that byte, which lies in a block the camera saves (0x1b03048,
+    # item 0x30072): the two branches that test it (0x51116e, 0x4f68f8: bmi) are always taken (b). K16 is withdrawn; K17 stays for a kept byte.
+    "N16": ("libJit_a9m3_N16.so", "65a5796abb1347a942fc8b90cfff5a5722899a24b3867c3b69f0783ba55d4e7e",
+            "apply keep-the-log keeplog_a9m3_v2 (two words of the camera core's code, in memory only: its two forced restarts skipped; no saved byte)"),
+    "N17": ("libJit_a9m3_N17.so", "85cc3eab0aa0065b3931c4ddec35365bc1f3f78653839a9040c24fe6d2cdcaa8", "put back keep-the-log keeplog_a9m3_v2 (the forced restarts on again)"),
     # Kit 0.5 (work/a9m3_trace/COLOUR_TRACE.md, TEST5_TRACE.md: the DFE between the sensor and the picture records keeps a set-up per
     # drive mode that no earlier design touched).
     # H5/H6 (test7): fhpd35_a9m3_v1 = test6 plus register-matrix row 20, column 7 (sensor register 0x35) 0x80 -> 0x00, the form the 4K DFE
@@ -229,12 +234,13 @@ _REGISTER = "the front end's bank register 0xe3000470, and after kit 0.8's W18 (
 _RELEASE = "it changes the record set the camera core sends when Movie ENDS, so its values never reach a running picture (kit 0.11, 2026-12-21)"
 WITHDRAWN_STEPS = {"W16": "kit 0.9: it writes " + _REGISTER, "W18": "kit 0.9: it writes " + _REGISTER, "V18": "kit 0.9: it writes " + _REGISTER,
                    "U18": "kit 0.9: it goes with W18 / V18, which write " + _REGISTER,
-                   "C16": "kit 0.12: %s; A16 (test17) takes its place" % _RELEASE, "X16": "kit 0.12: %s; Z16 (test18) takes its place" % _RELEASE}
+                   "C16": "kit 0.12: %s; A16 (test17) takes its place" % _RELEASE, "X16": "kit 0.12: %s; Z16 (test18) takes its place" % _RELEASE,
+                   "K16": "kit 0.13: it sets a byte that the camera saves at a normal switch-off, so a battery pull may not undo it; N16 takes its place"}
 # kit 0.11: the build id a library prints (its design's build_id): the level 16 steps on the line after their first, kit 0.12's Y5 / Y6 inside
 # their first line; write_result checks it
 STEP_BUILD = {"C16": "c09876742aa196d38751a8918af65de8", "X16": "c1eb4b6f1722b84fbd57c3d2652ded10",
               "A16": "90ee0077e9f8ed5da5fea15ddeaf15b1", "Z16": "6364d6e9595c387c34049a9c5d935ff1", "O16": "8ee1654abe19388491d5ab0832aab084",
-              "Y5": "cf47281d15efa9b7d67a6a05292d8fb5", "Y6": "cf47281d15efa9b7d67a6a05292d8fb5"}
+              "Y5": "cf47281d15efa9b7d67a6a05292d8fb5", "Y6": "cf47281d15efa9b7d67a6a05292d8fb5", "N16": "483761b7a9a82b4ea18f6de807097fd4", "N17": "483761b7a9a82b4ea18f6de807097fd4"}
 LEVELS.update({k: {"L": 200, "S": 300, "N": 500, "M": 600, "I": 700, "R": 800, "J": 900, "B": 1000, "F": 1100, "Q": 1200, "P": 1300, "D": 1400, "K": 1500, "H": 1600, "E": 1700, "T": 1800, "G": 1900, "W": 2000, "V": 2100, "U": 2200, "C": 2300, "X": 2400, "Y": 2500, "A": 2600, "Z": 2700, "O": 2800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 DESIGN_MODES = ("0x820", "0x8c0")
@@ -473,12 +479,12 @@ def fw_report_lines(fr, limit=None):
 
 
 def log_state_lines(ls):
-    """The report's line about the camera core's text-log state bytes (kit 0.4; only the keep-log step K16 writes one: 0x1b03136 = 0x40)."""
+    """The report's line about the camera core's text-log state bytes (kit 0.4; only the keep-log step of kits 0.4 to 0.12, K16, wrote one: 0x1b03136 = 0x40)."""
     if not ls:
         return []
     return ["camera core text-log state: debug byte 0x1b03136 = %#04x (%s), DebugSW 0x1b0310a = %#04x, freeze flags 0x1bd4bce / 0x1bd4bcf = %d / %d (%s), "
             "pause 0x1b2eb24 = %d, area 3 budget 0x1b1d600 = %d of 40944 bytes"
-            % (ls["debug_byte"], {0: "stock: the forced restarts are on", 0x40: "keep-log K16 applied: the forced restarts are OFF"}.get(ls["debug_byte"], "NOT stock"), ls["debug_sw"], ls["frozen_1"], ls["frozen_2"],
+            % (ls["debug_byte"], {0: "stock; the keep-log step N16 does not use it", 0x40: "set by the keep-log step K16 of kits 0.4 to 0.12: the forced restarts are OFF; run keep_log_putback"}.get(ls["debug_byte"], "NOT stock"), ls["debug_sw"], ls["frozen_1"], ls["frozen_2"],
                "the text log runs" if not (ls["frozen_1"] or ls["frozen_2"]) else "the text log was STOPPED", ls["pause"], ls["channel3_budget"])]
 
 
@@ -1437,7 +1443,7 @@ def selftest(lib):
             check(g["s3"]["build_problem"] and not g["s3"]["ok"] and g["problems"], "a record-set library printing another build id is a problem: the step does not count as done")
             g = write_result(b"readcheck 1 level 5\neuid 0\n== level 5: apply the 6 sites of x (build 0123) and the stored record\nDONE: every site holds the target bytes (apply)\n== done\n")
             check(g["s3"]["build"] == "0123" and not g["s3"]["ok"], "kit 0.12: a sensor library's build id is read from its first line")
-        check(WHICH not in WITHDRAWN_STEPS or WITHDRAWN_STEPS[WHICH].startswith(("kit 0.9: ", "kit 0.12: ")), "a withdrawn step carries its reason")
+        check(WHICH not in WITHDRAWN_STEPS or WITHDRAWN_STEPS[WHICH].startswith(("kit 0.9: ", "kit 0.12: ", "kit 0.13: ")), "a withdrawn step carries its reason")
     elif WHICH == "regs":
         rf = f.get("regs") or {}
         check(r["result"]["header_ok"] and r["result"]["complete"] and rf.get("widths") == {"8": "EXACT", "4": "EXACT"} and rf.get("reg8_stable")
@@ -1544,8 +1550,8 @@ def selftest(lib):
                   "kit 0.4 dump: the camera core's text areas decoded record by record (area 3 from its start; area 1 a wrapped ring, a record split by the wrap)")
             ls = d.get("log_state")
             check(ls == {"debug_byte": 0, "debug_sw": 0, "frozen_1": 0, "frozen_2": 0, "pause": 0, "channel3_budget": 0}
-                  and "debug byte 0x1b03136 = 0x00 (stock: the forced restarts are on)" in log_state_lines(ls)[0]
-                  and "0x1b03136 = 0x40 (keep-log K16 applied: the forced restarts are OFF)" in log_state_lines(dict(ls, debug_byte=0x40))[0]
+                  and "debug byte 0x1b03136 = 0x00 (stock; the keep-log step N16 does not use it)" in log_state_lines(ls)[0]
+                  and "0x1b03136 = 0x40 (set by the keep-log step K16 of kits 0.4 to 0.12: the forced restarts are OFF; run keep_log_putback)" in log_state_lines(dict(ls, debug_byte=0x40))[0]
                   and "0x1b03136 = 0x42 (NOT stock)" in log_state_lines(dict(ls, debug_byte=0x42))[0],
                   "kit 0.4 dump: the text-log state bytes are read from their pages and reported (0x40 = keep-log K16)")
             check(fw.get("rbuf_found") == 4 and fw.get("fw_found") == 21 and len(fw.get("fw_lines", [])) == 21 and len(fw.get("rbuf_headers", [])) == 4

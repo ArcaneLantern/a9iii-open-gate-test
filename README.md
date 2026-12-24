@@ -5,8 +5,38 @@
 probe_register (kit 0.7, 2026-12-08, read-only), test12 (kit 0.8, 2026-12-09: it wrote nothing to the front end, then the camera
 restarted in Movie, see Kit 0.9), probe_state (kit 0.10, 2026-12-16, read-only) and test15 and test16 (kit 0.11, 2026-12-21) have
 run on a camera. Everything else, kit 0.12's test17, test18 and test19 too, was built from the A9 III's own firmware 4.00 files and
-checked in emulation only. It is a test kit for people who accept that. This is kit 0.12; every launcher shows the kit version when
+checked in emulation only. It is a test kit for people who accept that. This is kit 0.13; every launcher shows the kit version when
 it starts.
+
+## Kit 0.13 (2026-12-24): the keep-log option no longer writes a byte that the camera saves
+
+**The tests are kit 0.12's, unchanged: go on with test17, test18, test19 (next section).** Only the `--keep-log` option and its put back
+changed.
+
+**If you ever ran a `_keep_log` launcher (or ticked Keep the log in the app) from kit 0.4 to 0.12, do this once:**
+
+1. Run `keep_log_putback`. Look at its second step, `K17`: if it says NOTHING TO DO, you are finished.
+2. If `K17` says DONE, the camera still has to save the value: unplug USB. Set Movie and leave the live view running for about 20
+   seconds. Open the menu, change any one setting and change it back. Take one still photo. Then switch the camera off **with the power
+   switch** and wait 10 seconds.
+3. To check: take the battery out for 10 seconds, switch on, and run it once more. `K17` must say NOTHING TO DO. If it says DONE again,
+   the old value had come back: repeat step 2.
+
+**Why.** That option set one byte (`0x1b03136`) in a block of settings that the camera saves when it is switched off with the power switch,
+and loads at every start. If that happened, taking the battery out does not undo it, although this kit said it did. The camera core would
+then go on without its two forced restarts: after a fault it could freeze instead of restarting. This was read from the firmware. On the
+one A9 III that ran the option (2026-12-06 and 2026-12-09) the byte read 0, Sony's value, in every later dump, so it was not kept there:
+the kit asked for a battery pull right after those runs, and a battery pull skips the saving.
+
+**What 0.13 does.** The option now changes two branches of the camera core's code instead (step `N16`, in memory only), so that it always
+takes the way past its forced restarts. The byte stays as it is. A battery pull undoes it. `keep_log_putback` puts the branches back
+(`N17`) and then the byte, if it is set (`K17`). The old step `K16` is no longer sent.
+
+The new steps are **emulated only**: Sony's own two functions make the same calls and writes with the new step as with the old one. One
+thing the emulation cannot show: whether the camera core picks up the changed branches at once. If it does not, a refused mode restarts
+the camera as it does without the option.
+
+**The phone app in this kit is still 0.12:** leave its **Keep the log (tests)** box off, and use a computer for the put back.
 
 ## Kit 0.12 (2026-12-23): the full-height values go out with every frame, and the other stages count the same rows
 
@@ -388,15 +418,14 @@ rate, a photo, the clip, and whether it **restarted** (and when: in standby or a
   read-only check program; the dump program changed.
 - **Optional: keep the log** (`--keep-log`; launchers `test5_keep_log`, `test6_keep_log`, `test1_keep_log` (`test4_keep_log` was removed in kit 0.9), and the
   app's **Keep the log (tests)** box). When the camera core refuses a mode it forces a restart, and the restart wipes the log lines
-  that say which stage refused and why. A new step program, **K16**, changes **one byte** of the camera core's memory so that it
+  that say which stage refused and why. A new step program (**K16**; since kit 0.13 **N16**, see Kit 0.13) changes the camera core's memory so that it
   skips its two forced restarts (the one after a refused mode and its watchdog's). It is sent right after the read-only check, before
   the test's own step. Then:
   - a refused mode does **not** restart the camera. Expect a **frozen, glitching or black view** in Movie instead, perhaps for as long
     as you stay in Movie. That is expected: leave the camera as it is, and replug for the closing dump, which reads the log;
   - the camera **does not recover by itself**. After the closing dump, **take the battery out for 10 seconds** (the power switch is
-    not enough: it may only put the camera to sleep and keep the byte). `keep_log_putback` (K17) writes the byte back as well.
-  - Use it **only after the same test without it restarted the camera**, from a cold boot. Nothing else changes: the byte is only
-    read by the two restart paths (and copied into one message).
+    not enough: it may only put the camera to sleep and keep the step). `keep_log_putback` puts the step back as well.
+  - Use it **only after the same test without it restarted the camera**, from a cold boot. Nothing else changes.
   - Like everything here it was checked against the firmware files and in emulation only, never on an A9 III. If the camera stops
     answering, take the battery out and report what the screen did.
 

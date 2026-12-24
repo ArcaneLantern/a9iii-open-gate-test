@@ -254,14 +254,16 @@ def part_pairs():
     before = mem.snapshot()
     r2, t2 = go("Z16", mem, ALLOW["Z16"])
     ok(not r.bad and "DONE" in t and refused(r2, t2, before, mem), "A16, then D5: D5 is applied (test6 with the control's stock values); Z16 on that is refused")
-    # the keep-the-log option (K16) next to each
-    kl = {0x1B03134 + j: (0, n) for j, n in enumerate(bytes.fromhex("00004000"))}
-    for k, (_, on) in STEPS.items():
+    # the keep-the-log option next to each: N16 (kit 0.13), and a byte that K16 (kits 0.4 to 0.12) left
+    b_ = bytes.fromhex
+    for keep, kl in (("K16", {0x1B03134 + j: (0, n) for j, n in enumerate(b_("00004000"))}),
+                     ("N16", {0x51116C + j: x for j, x in enumerate(zip(b_("b1150dd4"), b_("b1150de0")))} | {0x4F68F8 + j: x for j, x in enumerate(zip(b_("09d413a0"), b_("09e013a0")))})):
+      for k, (_, on) in STEPS.items():
         mem = with_sensor(on)
-        r, t = go("K16", mem, kl)
+        r, t = go(keep, mem, kl)
         before = mem.snapshot()
         r2, t2 = go(k, mem, ALLOW[k])
-        ok(not r.bad and "DONE" in t and not r2.bad and "DONE" in t2 and set(changed(before, mem)) <= set(ALLOW[k]), "K16 (keep the log), then %s: both done, only its own words" % k)
+        ok(not r.bad and "DONE" in t and not r2.bad and "DONE" in t2 and set(changed(before, mem)) <= set(ALLOW[k]), "%s (keep the log), then %s: both done, only its own words" % (keep, k))
 
 
 def part_lost():

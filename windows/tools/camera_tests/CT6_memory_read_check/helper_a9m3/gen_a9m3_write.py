@@ -26,7 +26,10 @@ its part notes):
   expected_words_lcdfill_a9m3_v1.h           levels 16/17 (S16/S17): the 3:2 rear screen filled (fit word) and the three frame rectangles
   expected_words_keeplog_a9m3_v1.h           levels 16/17 (K16/K17, kit 0.4 keep-log option): debug byte 0x1b03136 0x00 -> 0x40, which skips
                                              the camera core's two forced exceptions (build/build_keeplog_a9m3.py); its guards are the code
-                                             that tests the bit and the debug block's next 16 bytes
+                                             that tests the bit and the debug block's next 16 bytes. Kit 0.13: only its put back (K17) is
+                                             sent, for a camera that kept the byte: the camera saves it (item 0x30072)
+  expected_words_keeplog_a9m3_v2.h           levels 16/17 (N16/N17, kit 0.13 keep-log option): the same effect without the saved byte: the two
+                                             branches that test it are always taken (build/build_saved_area_free.py)
   expected_sites_fhpd35_a9m3_v1.h            levels 5/6 (H5/H6, test7, kit 0.5): test6 plus register-matrix row 20, column 7 (sensor register
                                              0x35) 0x80 -> 0x00: the 4K DFE list's form (work/a9m3_trace/COLOUR_TRACE.md)
   expected_sites_ogstage_a9m3_v1.h           levels 5/6 (T5/T6, test9, kit 0.5): the tall stage: a design's sensor tables with picture records
@@ -328,7 +331,7 @@ def words_header(name):
     # the screen words are all bytes of the file; the size table is RAM above the image's end (filled by the set-up 0x508f4c); kit 0.5:
     # the DFE list is half in the image (its copy) and half in the DFE's memory, DFECore table D half in the image and half in RAM
     by_note = sum(1 for x in d["sites"] if "(image)" in x.get("note", "") or x.get("note", "").startswith("image "))
-    want = {"dfelist_a9m3_v2": len(sites), "dfecore_a9m3_v1": 6}.get(name, len(sites) if name.startswith("lcd") or name in RECSET + STARTSET else 0)
+    want = {"dfelist_a9m3_v2": len(sites), "dfecore_a9m3_v1": 6, "keeplog_a9m3_v2": 2}.get(name, len(sites) if name.startswith("lcd") or name in RECSET + STARTSET else 0)
     assert name not in ("dfelist_a9m3_v2", "dfecore_a9m3_v1") or by_note == want, (name, by_note, want)
     assert in_image == want, (name, in_image, want)
     assert not any(a < sa + 4 and sa < a + len(b) for a, b in guards for sa, _, _ in sites), "a guard overlaps a site"
@@ -463,7 +466,7 @@ if __name__ == "__main__":
     for n in SENSOR:
         print("sites header %s: (sites, record bytes changed, variant guards, other steps' bytes, modes, design)" % n, sites_header(n))
     print("each sensor step refuses every other's state (ordered pairs refused, pairs that complete the other design):", refusal_checks())
-    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1", "dfelist_a9m3_v2", "dfecore_a9m3_v1") + RECSET + STARTSET:
+    for n in ("outsz2560_a9m3_v1", "lcdfill_a9m3_v1", "keeplog_a9m3_v1", "keeplog_a9m3_v2", "dfelist_a9m3_v2", "dfecore_a9m3_v1") + RECSET + STARTSET:
         print("words header %s:" % n, words_header(n))
     for n in ENCODER:
         print("mp header", n, mp_header(n))

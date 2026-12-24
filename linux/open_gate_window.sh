@@ -7,7 +7,7 @@
 # never relicense this file or present it as anyone else's work (GPL-3.0-only with the section 7 terms in NOTICE).
 # The desktop window of this kit: the launchers' applies with buttons and boxes (desktop/README.md). Run setup.sh first.
 # Needs tkinter: Debian/Ubuntu python3-tk, Fedora python3-tkinter, Arch tk.
-VERSION="0.12"
+VERSION="0.13"
 printf '\033]0;%s\007' "A9 III window - kit $VERSION"
 echo "==== A9 III window, kit $VERSION ===="
 echo "A9 III open gate test kit $VERSION (build 524ba4ccc379b2f59d399da57d8410af) - Copyright (C) 2026 Arcane Lantern, https://github.com/ArcaneLantern"
