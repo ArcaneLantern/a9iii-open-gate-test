@@ -1,13 +1,13 @@
 {
  "format": 1,
  "kit": "A9 III",
- "title": "A9 III open gate (kit 0.14)",
- "version": "0.14",
+ "title": "A9 III open gate (kit 0.15)",
+ "version": "0.15",
  "subtitle": "Firmware 4.00 · memory only: the battery out for 10 seconds returns the camera to stock",
  "kit_name": "A9 III open gate test kit",
- "kit_version": "0.14",
+ "kit_version": "0.15",
  "kit_build": "524ba4ccc379b2f59d399da57d8410af",
- "contributors": "Maximapple, leogenot (macOS layer), gsaintmartin (Linux layer); details in NOTICE",
+ "contributors": "Maximapple, leogenot (macOS layer), gsaintmartin (Linux layer), jeromykovatana (the camera's own stop); details in NOTICE",
  "apply": "windows/tools/camera_tests/CT6_memory_read_check/a9m3_apply.py",
  "sessions": "windows/camera_private",
  "python": {
@@ -47,7 +47,8 @@
   "Kit 0.14: the whole 3:2 picture. On 2026-12-24 test18 gave a clean picture with the sensor's full height on an A9 III, but only its top 16:9 part. Run these in order, each ONLY after the one before it looked right: 1. Test20 whole picture manual focus (the whole picture, squeezed into 16:9; focus by hand). 2. Test21 whole picture (the same with autofocus). 3. Open gate 4k (a real 3840x2560 file). 4. Open gate 5.7k (a 5760x3840 file, about 300 Mbps). None of them has run on a camera yet: they were checked in emulation.",
   "MOVIE FIRST, before every one of them: battery out for 10 seconds, switch on, set Movie to full-frame 4K at 24p (XAVC HS 4K or XAVC S 4K; APS-C S35 Shooting Off, SteadyShot Off, Distortion Comp. Off, Proxy Recording off; NTSC for the two open gate runs), wait for the picture and take a photo of it. Then the dial back to Still, wait 10 seconds, and connect USB (USB Connection Mode: Mass Storage (MSC)). The script checks which Movie mode ran last and writes nothing if it was another. From then on change no setting and keep the camera switched on until the script says it is finished. Put back: battery out for 10 seconds.",
   "If Test21 restarts the camera or its picture is wrong while Test20 was right: send the results, and use the two manual focus runs. Test19 then tells whether the autofocus part is the reason.",
-  "Test17 and Test18 have run and are optional. The actions below Test19 are the first kits' tests; for those: a cold boot (battery out for 10 seconds), switch on in stills, SteadyShot OFF, not in Movie before. For every run report the framing, the breaks, the colour, autofocus, the photos (stock and with the test), the clip if you made one, and whether the camera restarted (in standby or at REC)."
+  "Test17 and Test18 have run and are optional. The actions below Test19 are the first kits' tests; for those: a cold boot (battery out for 10 seconds), switch on in stills, SteadyShot OFF, not in Movie before. For every run report the framing, the breaks, the colour, autofocus, the photos (stock and with the test), the clip if you made one, and whether the camera restarted (in standby or at REC).",
+  "DONE holds until the camera restarts. If the camera restarts by itself: do not switch it off, leave the battery in, run dump_info and send camera_private."
  ],
  "actions": [
   {

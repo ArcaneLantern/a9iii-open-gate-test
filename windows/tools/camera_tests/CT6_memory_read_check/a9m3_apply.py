@@ -39,8 +39,14 @@ NOTHING TO DO. Before the camera, the whole plan runs on the simulated camera.
   --replug       the old way: each step in its own USB session, with an unplug and replug in between (and the newest saved
                  check_readonly must say READY first)
   --movie-check  after 4k, 5.7k or a test: the closing read-only session in Movie (a second connection; see below). Off by default;
-                 the launchers pass it: a camera-core restart can be quick and easy to miss, and that session reads the logs that show one.
+                 the launchers pass it: a camera-core restart can be quick and easy to miss, and that session reads the logs that show one, and
+                 says whether the steps are still in place.
   --dry-run / --selftest also run the whole plan as ONE simulated session (not with --replug).
+
+WHAT DONE IS WORTH (kit 0.15, 2026-12-24; found with zve10ii-open-gate-test issue 17): every place was written, and read back from the camera, in
+that USB session. It holds until the camera restarts: then the steps are gone. A camera that restarts by itself leaves USB and comes back, which
+looks like an unplug from here if it is away for GONE seconds or more. So the texts say to run dump_info before the camera is switched off or the
+battery comes out: its last lines tell the two apart. The sentences stand in what_it_says.py.
 
 The A9 III port (begun 2026-11-30 from the A7R V kit's scripts, on the A9 III's own designs) of the open-gate state that works on the A7 IV,
 A7S III and FX3: a true 3840x2560 or 5760x3840 file of the whole 3:2 sensor, shown at 3:2 on the rear screen. How it is built since kit 0.14
@@ -267,9 +273,10 @@ sys.path.insert(0, str(HERE.parent / "CT1_usb_first_contact"))
 sys.path.insert(0, str(HERE))
 import ct1_common as c  # noqa: E402
 import a9m3_run  # noqa: E402
+import what_it_says  # noqa: E402
 
 FIRMWARE = a9m3_run.FIRMWARE
-KIT_VERSION = "0.14"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
+KIT_VERSION = "0.15"                         # shown by every launcher and by this script's first line (publish/publish_a9iii.py checks it is its own)
 STEPS = {  # kit 0.14: the open gate (S16, the screen step, is added by plan()). The sensor step, the start sets with the whole 3:2 picture stage, the
          # output size, the encoder side. No put back: battery out for ten seconds
          "4k": ("Y5", "Y16", "L16", "L19", "I19"), "5.7k": ("Y5", "J16", "P16", "K19"),
@@ -436,18 +443,76 @@ def wait_for_drive(first, timeout=600):
     return True
 
 
-def wait_for_replug(timeout=900):
-    """Wait until the camera has been unplugged and shows up as a USB drive again. False on timeout."""
-    end = time.time() + timeout
-    while usb_state() != "other":                    # still plugged in, as a drive or in service mode
-        if time.time() > end:
-            return False
-        time.sleep(1)
-    while usb_state() != "drive":
-        if time.time() > end:
-            return False
-        time.sleep(2)
-    return True
+GONE = 8                                          # seconds in a row without the camera on USB that count as an unplug
+AWAY = ("(A camera that restarts by itself leaves USB and comes back too. If that takes %d seconds or more, this goes on before you have unplugged "
+        "anything, and the dump says so.)" % GONE)
+
+
+def wait_for_replug(timeout=900, state=None, clock=time):
+    """Wait until the cable was out (no camera on USB for GONE seconds in a row) and the camera shows up as a USB drive again. False on
+    timeout. When a session ends, the camera leaves USB by itself and is back as a drive within 1 to 3 seconds: that is not a replug. A camera that
+    restarts by itself leaves USB and comes back too; when that takes longer it looks like a replug, and the dump tells the two apart."""
+    state = state or usb_state
+    end, since, out = clock.time() + timeout, None, False
+    while clock.time() <= end:
+        seen = state()
+        if seen == "other":
+            since = clock.time() if since is None else since
+            out = out or clock.time() - since >= GONE
+        elif seen == "drive" and out:
+            return True
+        elif since is not None and not out:
+            since = None
+            say("(The camera is back on USB after a moment. After a session it does that by itself, and a camera that restarts does it too: the closing check will")
+            say(" say so. Still waiting: unplug the cable and leave it out while you look.)")
+        clock.sleep(1)
+    return False
+
+
+class FakeBus:
+    """A clock and a USB bus that play a list of (seconds, state): the offline check of wait_for_replug()."""
+
+    def __init__(self, *script):
+        self.now, self.script = 0.0, script
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def state(self):
+        end = 0
+        for seconds, seen in self.script:
+            end += seconds
+            if self.now < end:
+                return seen
+        return self.script[-1][1]
+
+
+def replug_selftest():
+    global say
+    keep, said = say, []
+    say = lambda text="": said.append(text)
+    cases = []
+    try:
+        own = ((2, "service"), (3, "other"))                  # the end of a session: testers' A1, A1 II and A9 III were away for 0.8 to 3.1 s
+        bus = FakeBus(*own, (999, "drive"))
+        cases.append((not wait_for_replug(60, bus.state, bus) and len(said) == 2, "the camera's own re-connect after a session is not taken for a replug"))
+        bus = FakeBus(*own, (10, "drive"), (20, "other"), (999, "drive"))
+        cases.append((wait_for_replug(60, bus.state, bus) and bus.now >= 35, "a real unplug and replug after it is"))
+        bus = FakeBus((1, "service"), (30, "other"), (999, "drive"))
+        cases.append((wait_for_replug(60, bus.state, bus) and bus.now >= 31, "a cable pulled at once counts too"))
+        bus = FakeBus((5, "drive"), (4, "other"), (10, "drive"), (15, "other"), (999, "drive"))
+        cases.append((wait_for_replug(60, bus.state, bus) and bus.now >= 34, "a cable out for 4 seconds does not count, the next time does"))
+        bus = FakeBus((5, "drive"), (999, "other"))
+        cases.append((not wait_for_replug(60, bus.state, bus), "a camera that does not come back ends in the timeout"))
+    finally:
+        say = keep
+    for ok, what in cases:
+        say("%s  closing check: %s" % ("PASS" if ok else "FAIL", what))
+    if not all(ok for ok, _ in cases):
+        raise SystemExit("STOP: the replug check's self-test failed. Nothing was sent to any device.")
 
 
 POWER_CYCLE = ("test8", "test9")                # kit 0.5: the DFE list in the image's copy acts only if the camera core's start-up copy runs again
@@ -484,12 +549,13 @@ def closing_session(what):
     return out.get("state"), out.get("dump")
 
 
-def movie_session(what, keep_log=False):
-    """The closing read-only session, taken in movie mode (test8 / test9: after a power-switch cycle)."""
+def movie_session(what, steps, keep_log=False):
+    """The closing read-only session, taken in movie mode (test8 / test9: after a power-switch cycle): whether the steps are still in place, and what the
+    camera holds. "restarted" or "gone" when the run ends here: the camera restarted by itself, or the steps are gone for another reason."""
     say()
     say("=" * 78)
-    say("One more session, and it only READS: it records what the camera holds after the steps, for the report.")
-    say(">>> 1. Unplug the USB cable.")
+    say("One more session, and it only READS: it says whether the steps are still in place, and records what the camera holds, for the report.")
+    say(">>> 1. Unplug the USB cable. Leave it out until step 3.")
     if what in POWER_CYCLE:
         say(">>> 1b. %s NEEDS A POWER-SWITCH CYCLE: switch the camera OFF with its power switch, wait 10 seconds, switch it ON again." % what.upper())
         say("        Do NOT take the battery out (that would certainly remove everything). The camera copies its front-end lists when it")
@@ -514,9 +580,10 @@ def movie_session(what, keep_log=False):
         say(">>> KEEP-LOG IS ON: if the picture freezes, glitches or goes black, leave the camera exactly as it is and replug anyway: that")
         say("    is what this run is for (the camera core is refusing the mode and keeps retrying instead of restarting). If the camera does")
         say("    not come back as a USB drive within a few minutes, take the battery out and report what the screen did.")
-    say("Waiting for the unplug and the replug (Ctrl+C to stop; the patch stays applied either way) ...")
+    say(AWAY)
+    say(what_it_says.WAITING)
     if not wait_for_replug():
-        say("The camera did not come back as a USB drive. The steps are applied all the same.")
+        say(what_it_says.NOT_BACK)
         if keep_log:
             say(">>> Keep-log is on: take the battery out for 10 seconds now (the camera does not recover by itself).")
         return
@@ -544,13 +611,29 @@ def movie_session(what, keep_log=False):
         which, f = step_outcome()
         say()
         if rc or which != "dump" or not f:
-            say("The read-only session did not finish. The steps are applied all the same.")
+            say(what_it_says.NOT_FINISHED)
             return
     rs = f.get("restart") or {}
-    if rs.get("state") == "restarted":
+    if what in STARTSETS:                            # after a dump of its own the runner has said these lines last; in this session the probe's lines came between
+        for ln in what_it_says.block(None, f, a9m3_run.SAYS, c.PRIVATE_ROOT, kernel_restarts=rs.get("restarts")):
+            say(ln)
+    in_place, answer = what_it_says.closing(f, steps, a9m3_run.SAYS)
+    by_itself = what_it_says.verdict(f, a9m3_run.SAYS) == "stock" and what_it_says.restarted(f)      # the camera core's own log: a crash before each of its starts
+    for ln in answer:
+        say(ln)
+    if in_place is False and what not in POWER_CYCLE and not by_itself:      # half gone; or gone, and that log does not say that it restarted by itself
+        say("Please send the newest folders in camera_private: the last one holds what was read just now.")
+        say(">>> Unplug USB now, and take the battery out for 10 seconds. To try again%s run this once more."
+            % (": Movie first and back to Still, as at the start of this run, then" if what in STARTSETS else ": switch on in stills, and"))
+        return "gone"
+    if by_itself and in_place is not True:
         say("!" * 78)
-        say("THE CAMERA RESTARTED BY ITSELF after the steps (a restart can take only a few seconds and is easy to miss). A restart of the")
-        say("camera core returns the camera to stock, so the camera is now STOCK and what you saw after it was the stock picture.")
+        if in_place is False:
+            say("THE CAMERA RESTARTED BY ITSELF after the steps (a restart can take only a few seconds and is easy to miss). A restart of the")
+            say("camera core returns the camera to stock, so the camera is now STOCK and what you saw after it was the stock picture.")
+        else:                                        # test17: a dump does not look at the place it writes
+            say("THE CAMERA RESTARTED BY ITSELF since its battery was last out (a restart can take only a few seconds and is easy to miss). If the")
+            say("battery was out just before this run, that was after the steps: the camera is now STOCK, and so was the picture you saw after it.")
         for ln in a9m3_run.restart_lines(rs)[2:]:
             say(ln)
         for ln in a9m3_run.fw_report_lines(f.get("fw"), limit=15):     # kit 0.3: the FW: line names the stage that refused
@@ -565,6 +648,12 @@ def movie_session(what, keep_log=False):
         return "restarted"
     if rs.get("state") == "no restart":
         say("No restart since the cold boot (kernel log and coprocessor log agree).")
+    elif rs.get("state") == "restarted" and in_place is True:
+        say("The restart in the camera's logs came BEFORE these steps: it would have undone them.")
+    elif what_it_says.verdict(f, a9m3_run.SAYS) == "in place":
+        say("A restart would have undone them: the camera has not restarted since they were applied.")
+    elif rs.get("state") == "restarted":             # the power-switch tests, a place no dump looks at, or places that could not be read
+        say("The camera's logs hold a restart. This dump cannot say whether it came before or after these steps.")
     else:
         say("Whether the camera restarted is not known from this dump (%s)." % rs.get("state", "no log read"))
     if f.get("sensor_state"):
@@ -823,6 +912,8 @@ def one_session_apply(what, plan, shown, applying):
     n = rec.get("stopped_at")
     say()
     say("STOPPED %s: %s." % ("at step %d (%s)" % (n, plan[n - 1]) if n else "before the first step", res.get("one_session_stop") or "see the lines above"))
+    if n and plan[n - 1] not in ("check", "state"):
+        say(what_it_says.IF_IT_RESTARTED)
     if n and plan[n - 1] == "W16":                                # kit 0.6: the window step's own lines say what it left; the way back is the same
         say("W16 (the DFE list through the window) did not finish: its lines above say why and what it left (NOT DONE: every run and the")
         say("  window register put back; UNDO INCOMPLETE: something in the DFE's memory is not as it was). Either way: do NOT set Movie.")
@@ -895,7 +986,8 @@ def main():
     ap.add_argument("--selftest", action="store_true", help="each step's self-test on the simulated camera, and the whole run as ONE simulated session; nothing is sent")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug in between "
                                                           "(and the newest saved check_readonly must say READY first)")
-    ap.add_argument("--movie-check", action="store_true", help="after 4k, 5.7k or a test: end with the read-only session in movie mode (a second connection)")
+    ap.add_argument("--movie-check", action="store_true", help="after 4k, 5.7k or a test: end with the read-only session in movie mode (a second connection): are "
+                                                               "the steps still in place?")
     ap.add_argument("--no-movie-session", action="store_true", help="without the closing read-only session: the default (kept for old launchers)")
     ap.add_argument("--no-meta", action="store_true", help="with 4k: the encoder step without the MP4 header heights (N19); the headers keep saying 3840x2160")
     ap.add_argument("--no-si", action="store_true", help="with 4k: without the XAVC S-I 4K step (I19)")
@@ -942,7 +1034,7 @@ def main():
     for n, k in enumerate(steps, 1):
         say("  %d. %s  %s  (library %s...)" % (n, k, a9m3_run.WRITE_STEPS[k][2], a9m3_run.WRITE_STEPS[k][1][:16]))
     if movie:
-        say("  then one read-only session (%s) in Movie: it records the state for the report. Nothing is written in it." % ("state and dump" if a.what in STARTSETS else "dump"))
+        say("  then one read-only session (%s) in Movie: whether the steps are still in place, and the state for the report. Nothing is written in it." % ("state and dump" if a.what in STARTSETS else "dump"))
     elif a.movie_check:
         say("  (--movie-check goes with 4k, 5.7k or a test: there is no closing session after %s)" % a.what)
     if a.dry_run or a.selftest:
@@ -958,6 +1050,8 @@ def main():
         if not a.replug:
             say()
             one_session_selftest(oplan)
+        if movie:
+            replug_selftest()
         say()
         say("Self-test only: nothing was sent to any device." if a.selftest else "Dry run only: nothing was sent to any device.")
         return
@@ -1097,10 +1191,14 @@ def main():
             say()
             say("STOPPED at step %d (%s): %s" % (n, k, "the session did not finish" if rc or which != k or not f else "outcome " + f["outcome"]))
             say("Steps before it are %s. To be sure of the camera's state: cold boot it (battery out for 10 seconds)." % ("applied" if applying else "put back"))
+            say(what_it_says.IF_IT_RESTARTED)
             say("Please send the newest folders in camera_private.")
             raise SystemExit(1)
     say()
     say("All %d steps passed (%s)." % (len(steps), a.what))
+    if applying:
+        for line in what_it_says.done_means(steps, a9m3_run.SAYS):
+            say(line)
     if a.what == "test0":
         say("test0: only the column map (the 4K modes on 0x5002's full-height sensor set-up) and the read-out rows are changed; the picture")
         say("  records and every other table are stock. Set MOVIE (XAVC HS 4K or XAVC S 4K, 24p or 25p, full frame, SteadyShot OFF) and compare")
@@ -1241,10 +1339,11 @@ def main():
             say("  one) returns the camera to stock. The closing session (--movie-check, or dump_info) reads the logs and says whether one happened.")
         if not movie:
             say(">>> BEFORE you unplug: set %s. Then unplug USB." % (MOVIE_24P if a.what in STARTSETS else MOVIE))
-            say("  To find out afterwards whether the camera restarted: run dump_info before you switch it off.")
+            for line in what_it_says.TO_FIND_OUT:
+                say(line)
             if a.keep_log:
                 say("  Keep-log is on: run dump_info in this power-on, then take the battery out for 10 seconds.")
-        elif movie_session(a.what, a.keep_log) == "restarted":
+        elif movie_session(a.what, steps, a.keep_log) in ("restarted", "gone"):
             return
         elif a.keep_log:                              # its closing lines said: unplug, battery out (the lines below would contradict them)
             say("(A9 III open gate kit %s, a9m3_apply.py %s: finished)" % (KIT_VERSION, a.what))
@@ -1259,8 +1358,8 @@ def main():
             say("While a test is applied use only full-frame 4K at 24p (23.98p), or 25p on a PAL camera; %s before anything else."
                 % ("switch the camera off" if a.what in WINDOW + RECSET + ("test13", "test14") else "run test12_putback (or switch the camera off)"
                    if a.what == "test12" else "put it back (or cold boot)"))
-        say("If the camera stops or restarts later: do NOT pull the battery or switch it off. Replug USB and run dump_info (it reads the logs")
-        say("  that say why), then send camera_private.")
+        for line in what_it_says.if_it_restarts("Replug USB"):
+            say(line)
         say("To return to stock: battery out for 10 seconds%s." % (" (REQUIRED: keep-log is on, the camera does not recover by itself)" if a.keep_log else ""))
     if a.what == "keeplog-putback" or (a.keep_log and not applying):
         say("Keep-log is put back: the camera core's forced restarts are on again.")

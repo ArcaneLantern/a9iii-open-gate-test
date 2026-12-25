@@ -3,8 +3,9 @@
 **The open gate itself is UNTESTED.** On 2026-12-24 an A9 III ran kit 0.12's test17 and test18: a clean picture at the sensor's full
 height, without breaks and without purple, but only its top 16:9 part. Kit 0.14 builds the whole 3:2 picture on that, and then real
 3840 x 2560 and 5760 x 3840 files. The new steps were made from the A9 III's own firmware 4.00 files and checked in emulation only:
-**no camera has run them yet.** It is a test kit for people who accept that. This is kit 0.14; every launcher shows the kit version when
-it starts.
+**no camera has run them yet.** It is a test kit for people who accept that. This is kit 0.15; every launcher shows the kit version when
+it starts. Kit 0.15 has kit 0.14's steps, unchanged. New: the reports and the texts say whether the camera restarted by itself, and the last
+session waits until you have really unplugged the cable (point 4 of "How to run a step").
 
 What has run on a camera: test0 and test1 (kit 0.2, 2026-12-04), test3 and test4 (kit 0.3, 2026-12-05), test5 to test10 (kits 0.4 to 0.6,
 2026-12-06), test12 (kit 0.8, 2026-12-09), test15 and test16 (kit 0.11, 2026-12-21), test17 and test18 (kit 0.12, 2026-12-24), and the
@@ -44,9 +45,12 @@ on the one before it, so run them in this order, and **go on only if the last on
    From here on change no setting, and keep the camera switched on until the script says it is finished.
 3. Run the launcher. It first reads the camera twice (the read-only check, and which Movie mode ran last). It writes nothing unless both
    are right.
-4. When it asks: unplug, set the dial to Movie, look for ten seconds and take a photo. **Press REC only if the picture is right** (no band,
-   no breaks, normal colours), and record 2 seconds. Then plug the cable in again, still in Movie. A last session follows by itself; it
-   only reads. Its **PROOF** line must say that the camera core SENT the kit's sets.
+4. When it asks: unplug the cable and leave it out. Set the dial to Movie, look for ten seconds and take a photo. **Press REC only if the
+   picture is right** (no band, no breaks, normal colours), and record 2 seconds. Then plug the cable in again, still in Movie. A last
+   session follows by itself; it only reads. It says whether the steps are still in place, and its **PROOF** line must say that the camera
+   core SENT the kit's sets.
+   The script counts only a cable that has been out for 8 seconds, because the camera also leaves USB by itself for up to about 3 seconds
+   when a session ends. Kits before 0.15 could take that for your unplug and read the camera before you had set Movie.
 5. Take the **battery out for 10 seconds**. That removes everything (there is no put back launcher). Then send us the result: see
    [What to send back](#what-to-send-back).
 
@@ -54,7 +58,7 @@ on the one before it, so run them in this order, and **go on only if the last on
 
 - **A band at the bottom, breaks, or purple:** do not press REC. Take a photo, let the last session run, take the battery out, and stop there.
 - **A restart** (an odd or black picture for a few seconds, then a normal one): this does no harm, the camera is stock again. The last
-  session says so and saves the reason.
+  session says so and saves the reason. No last session? Then run `dump_info` before you switch the camera off or take the battery out.
 - **The picture freezes or stays black:** plug USB in again if the camera still answers, so that the script can take its last session. Then
   take the battery out.
 - **Step 2 is wrong, but step 1 was right:** then the autofocus part is probably the reason. You can go on without autofocus:
@@ -559,8 +563,8 @@ Everything is written into the running camera's **memory** over USB. Nothing is 
 battery out for 10 seconds returns the camera to stock.
 
 **A restart is easy to miss.** Watch the screen when you set Movie (an odd or black picture for a few seconds, then a normal one). Every run
-ends with a read-only session that reads the camera's logs and prints `THE CAMERA RESTARTED BY ITSELF` with the reason when that
-happened. After a restart the camera is stock again; nothing needs putting back.
+ends with a read-only session that says whether the steps are still in place. It reads the camera's logs and prints `THE CAMERA RESTARTED
+BY ITSELF` with the reason when that happened. After a restart the camera is stock again; nothing needs putting back.
 
 ## Requirements
 
@@ -580,7 +584,8 @@ happened. After a restart the camera is stock again; nothing needs putting back.
 | Linux | `linux/setup.sh` | `linux/*.sh` (live runs ask for your password: the card's USB driver has to be taken over) |
 | Android | install `android/A9III-OpenGate.apk`, connect the camera with a USB-C cable (phone as host) | buttons in the app |
 
-The Android app (0.14) runs this kit's own scripts and libraries. The four steps are at the top, the earlier tests under **Earlier tests**.
+The Android app (0.14) runs this kit's scripts and libraries as they were when it was built. The four steps are at the top, the earlier
+tests under **Earlier tests**.
 It sends every USB write to the camera in pieces of 16 KB, as a PC does (the fix the other kits' apps got on 2026-11-29). It has not run
 on a phone with an A9 III.
 
@@ -606,19 +611,42 @@ broke half-way: replug and run the same step with `--remove-only`).
 Every write launcher sends all its steps in **one** USB connection: plug in once and leave the cable in until the script asks you to
 unplug it. It starts with this kit's read-only check (the program `check_readonly` runs) in that connection and writes nothing unless it
 says `VERDICT READY`. Each step is one pinned program, checked against its hash before it is sent, and the run stops at the first step
-that does not end in DONE or NOTHING TO DO. The last session in Movie is a second connection, and it only reads.
+that does not end in DONE or NOTHING TO DO. DONE holds until the camera restarts ([below](#the-steps-said-done-but-the-clip-is-3840-x-2160-and-dump_info-reads-stock)).
+The last session in Movie is a second connection, and it only reads.
 
 If a run stops after some of its steps: take the battery out for 10 seconds before you do anything else, and do not set Movie before that.
+Only if the camera restarted by itself, run `dump_info` first: taking the battery out clears the log that says why.
 
 ## Read-only launchers
 
-- **`check_readonly`**: must end in `VERDICT READY` on a stock camera. It also prints `panel types: rear N (...), viewfinder N (...)`;
+- **`check_readonly`**: must say `VERDICT READY` on a stock camera. Its last lines, **WHAT THIS SAYS**, say whether the open gate is in
+  place (kit 0.15). It also prints `panel types: rear N (...), viewfinder N (...)`;
   expected is `rear 3 (3:2), viewfinder 2 (4:3)`. Every run does this check by itself, so you do not have to run it first.
-- **`dump_info`**: saves the camera's logs and some tables.
+- **`dump_info`**: saves the camera's logs and some tables. Its last lines, **WHAT THIS SAYS**, say whether the steps are still in place or
+  the camera restarted by itself (kit 0.15).
 - **`probe_state`**: what the camera core has sent to the front end. Every step of kit 0.14 runs it by itself at the end.
 
 If the camera restarts or freezes: do **not** pull the battery or switch it off yet (that wipes the logs). Plug USB in again and run
 `dump_info`, then take the battery out. The dump copies the camera's own logs, which name the cause and show whether a restart happened.
+The steps are gone after a restart, also when every one of them had said DONE.
+
+### The steps said DONE, but the clip is 3840 x 2160 and `dump_info` reads stock
+
+Both are right. DONE means that every place was written, and read back from the camera, in that USB session. It holds until the camera
+restarts. A camera that restarts by itself is back at stock: its next clip is an ordinary 3840 x 2160 one, and `dump_info` finds the
+camera's own values. The restart is easy to miss: the screen goes dark for a moment, and the camera is on again. A tester of our ZV-E10 II
+kit ran into this ([issue 17](https://github.com/ArcaneLantern/zve10ii-open-gate-test/issues/17) there). (The files of test17 to test21 are
+3840 x 2160 ones by design: there only the picture tells the difference.)
+
+Since kit 0.15 `dump_info` says so itself. Its last lines, **WHAT THIS SAYS**, compare the camera with your newest apply and read the crash
+record in the camera's own log: which task stopped, and where. The camera keeps that log over a restart. Taking the battery out clears it,
+and so does the power switch. So run `dump_info` **before** you switch the camera off or take the battery out. The Android app does not
+print these lines yet.
+
+If the crash record names the task `CAM_VD_SEQUENCE` and pc `0x0051118a`, the restart is the camera's own doing: after 11 frames that did
+not finish, its software stops on purpose and starts again. Testers' A9 IIIs have stopped that way.
+[jeromykovatana](https://github.com/jeromykovatana) worked this out on the ZV-E10 II. If yours shows a crash record, please send the folder.
+`PORT_NOTES.md` has the technical side.
 
 ## The early tests (test0, test3 to test6)
 
@@ -707,6 +735,6 @@ If you use this work, or anything taken from it (code, designs, patch sites and 
 - keep the licence: a work based on this one stays GPL-3.0-only with the NOTICE terms, so it can't be relicensed (MIT, Apache or closed source);
 - don't use the name Arcane Lantern, or our contributors' names, to promote your work or in its name: "based on Arcane Lantern's work" with the link is the credit to give.
 
-Thank you to Maximapple, leogenot (macOS layer) and gsaintmartin (Linux layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
+Thank you to Maximapple, jeromykovatana, leogenot (macOS layer) and gsaintmartin (Linux layer). Sony-PMCA-RE (MIT, ma1co) is vendored in `windows/tools/third_party`. See NOTICE for every contribution and third-party licence.
 
 Contributors keep the copyright in their own contributions (see NOTICE). Not affiliated with Sony. This kit comes with ABSOLUTELY NO WARRANTY; patching a camera is at your own risk.

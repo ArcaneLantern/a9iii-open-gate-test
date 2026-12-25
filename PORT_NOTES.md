@@ -1,6 +1,6 @@
 # A9 III 4.00 open gate: port notes
 
-Status 2026-12-24 (**kit 0.14: the picture stage opened to the whole 3:2 read-out (T16, Y16), the 3840 x 2560 file on it, and a 5760 x 3840 file (F16 / J16, P16, K19), section Kit 0.14, built and emulated, NOT run**; kit 0.13: keep-log without the byte that the camera saves, section Kit 0.13, built and emulated, NOT run; kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12: test17 and test18 RAN 2026-12-24, stock picture and a clean full-height picture, test19 not run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
+Status 2026-12-24 (kit 0.15: kit 0.14's steps, with reports that say whether the camera restarted by itself and a closing session that waits for a real unplug, last section; **kit 0.14: the picture stage opened to the whole 3:2 read-out (T16, Y16), the 3840 x 2560 file on it, and a 5760 x 3840 file (F16 / J16, P16, K19), section Kit 0.14, built and emulated, NOT run**; kit 0.13: keep-log without the byte that the camera saves, section Kit 0.13, built and emulated, NOT run; kit 0.12: Movie's two start record sets, which go out with every frame, grown in unused camera-core RAM and switched on by two words written last; 97 full-height front-end registers, the picture records and, in test19, the autofocus layouts in the same rows (A16 the control, D5 + Z16, Y5 + O16), section Kit 0.12: test17 and test18 RAN 2026-12-24, stock picture and a clean full-height picture, test19 not run; kit 0.11: one Movie record set grown to 44 records, RAN 2026-12-21: the core sent it without a restart, but it is the set sent when Movie ends, so test16 showed test6's picture, section Kit 0.11, withdrawn; kit 0.10: a read-only probe of the DFE memory's power state, the core's window locks and the window, section Kit 0.10, built and emulated, RAN 2026-12-16: the DFE memory asleep and both locks free in stills and Movie standby; kit 0.9: kit 0.8's tests and every step that writes the bank register 0xe3000470 withdrawn after test12 restarted the camera, section Kit 0.9; kit 0.8, the 4K list as a copy in unused DFE memory, switched on by its table entry: section Kit 0.8; kit 0.7's read-only register probe ran 2026-12-08. Earlier: kit 0.7, read-only register probe; kit 0.6 ran 2026-12-06: W16 refused, nothing written, section Kit 0.7; kit 0.5: test7 no picture, test8 / test9 back to stock after the power switch, section Kit 0.6): built from the firmware 4.00 files and emulated. Kit 0.1's read-only check said NOT READY on a first tester's camera (identity page 0x13ac000 holds run-time variables; kit 0.2 uses 0x13ad000). With kit 0.2 (2026-12-04) one tester ran test0 and test1: **test0 survived Movie and a recording (magenta cast); test1 (L5) restarted the camera on Movie.** With kit 0.3 (2026-12-05): **test3 (F5) held, the picture purple all over without banding; test4 (Q5) restarted like test1.** With kit 0.4 (2026-12-06): **test5 (P5) held in standby and restarted at REC; test6 (D5) held and recorded at full height, purple, with horizontal breaks;** K16 ran once with test5. No other write step has run on a camera. The cause is the DFE (kit 0.5 below).
 
 ## Kit 0.14 (2026-12-24)
 
@@ -749,3 +749,49 @@ power switch too, restores the camera core's stock state; the main processor's s
     used for; that the open-gate live view is a 16:9 frame holding the whole 3:2 area, as on the A7 IV.
 
 Pinned library hashes are in `windows/tools/camera_tests/CT6_memory_read_check/a9m3_run.py`.
+
+## The crash record in a dump (kit 0.15, 2026-12-24)
+
+A check and a dump end with WHAT THIS SAYS (`what_it_says.py`, the same file in every kit; this body's facts are `SAYS` in
+`a9m3_run.py`): the steps in place, everything at stock after a run that ended in DONE, or a mixed state (the camera core at stock, the
+encoder side not). A dump also reads the crash record. Texts and report only: no step, library, design or address of the kit changed.
+Checked on the emulated results of the kit's own check and dump libraries (53 states of a model camera), on made-up logs, and on the 13
+saved dumps of testers' A9 IIIs (29 November to 24 December 2026; private, not in the repo): 5 with this kit's values in place, 8 at
+stock, 2 of those with a crash record. The new report has not run on a camera.
+
+- **The log.** The camera core keeps its log at `0xe0000` (128 KB, `GOLK` header; the `cp_kprint_*.bin` files of a dump). It survives a
+  restart, and a crash writes a record into it first: registers, stack, task, cause. Taking the battery out clears it. The power switch
+  clears it as well on this body: in testers' dumps the main processor's own log goes on over a switch-off, while this one starts
+  afresh.
+- **The camera's own stop.** Task `CAM_VD_SEQUENCE`, data abort, pc `0x51118a`, lr `0x51117d`. The function is at `0x511104`
+  (`cpapp-b.bin`, load base `0x108000`). It counts frames that did not finish, and at 11 it writes to address 0 on purpose, right after
+  the call that writes "FW: S-Ele Refresh ng force exception". Two crash records in testers' dumps hold these addresses. jeromykovatana
+  worked out the same stop on the ZV-E10 II (zve10ii-open-gate-test issues 3, 4 and 6); donisioloswijk122-oss (issue 3 there) and
+  preston-inter (issue 9 there) confirmed it from their own cameras' dumps.
+- **The time in the text.** On the way from the function that runs at every frame, `r9` is the last frame's time stamp (2 MHz from the
+  camera core's start; 32 bits, so it wraps after 35.8 minutes) and `fp` the number of frames counted since that start. The report
+  gives a time only if the stack holds that way's return address (`0x511447` at sp + `0x14`) and the rate comes out between 20 and 130
+  frames a second.
+- **What the block looks at.** The sensor side (the picture records, the autofocus layouts, the geometry, window and read-out rows, the
+  column map), the output size, the encoder side and the screen words, each with the values of the first 3840 x 2560 design (L5, L16,
+  L19, S16). The start-set steps and the 5760 x 3840 file hold other values in some of these places: the block then names the state if
+  it can (from the output size word, or from the newest saved run) and does not call it a fault. test17's start sets, keep-log and the
+  XAVC S-I step change places that neither library reads: the block says so, and a saved run of only those does not count as the newest
+  apply. After a step on the start sets the closing session's **PROOF** line stays the proof that they went out.
+- **Two logs.** The report's first lines still count restarts in the main processor's log, which the power switch does not clear. When
+  this kit's values are in place, they now say that the restart came before the steps: a restart would have undone them. Otherwise they
+  say that it can have been in an earlier run. The closing session says "after the steps" only when the steps are gone and the camera
+  core's own log has a crash record before each of its starts. The power switch clears that log, so an old restart is not taken for a
+  new one.
+- **A fault repaired: the closing session of a test.** The closing read-only session that some tests run by themselves (`--movie-check`)
+  stopped with `TypeError: not enough arguments for format string` as soon as the camera's log held an `FW:` line: the facts come back
+  from the saved session, where the pairs have become lists. The dump was saved before that point; only the report was cut short.
+  `fw_report_lines` in `a9m3_run.py` now takes both, and a self-test line covers it.
+- **A second fault repaired: the closing session could start too early** (25 December). When a service session ends, the camera leaves USB
+  by itself and comes back as a drive. The kernel logs in testers' dumps show how long that takes: 0.8 to 3.1 seconds on this body (14
+  session ends), up to 3.0 on the A1 and A1 II (52). Kits up to 0.14 took any moment without the camera for the unplug, so the closing
+  session could read the camera while it was still in Still. That happened on an A1 II (a1ii-open-gate-test issue 2); in the saved A9 III
+  runs the closing sessions began 35 seconds or more after the write. `wait_for_replug` in `a9m3_apply.py` now wants a cable that was out
+  for 8 seconds in a row (`GONE`), as in the A1 and A1 II kits. The start-set runs still read the state probe and the dump in one
+  connection, after that wait. Every self-test and dry run with a closing session plays the wait against a made-up USB bus
+  (`replug_selftest`): a gap of 3 seconds does not count, a longer one does. Not run on a camera.
